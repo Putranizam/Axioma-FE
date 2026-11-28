@@ -168,7 +168,7 @@ export function ChatHeader({
                 >
                   <div className="w-7 h-7 rounded-full bg-zinc-200 text-zinc-900 border border-zinc-300 dark:bg-zinc-800 dark:text-zinc-100 dark:border-white/10 flex items-center justify-center text-xs font-semibold shrink-0">
                     {isAuthenticated ? (
-                      (userName || "N").trim().charAt(0).toUpperCase()
+                      <span>{(userName || "N").trim().charAt(0).toUpperCase()}</span>
                     ) : (
                       <User className="w-3.5 h-3.5 text-current" strokeWidth={1.75} />
                     )}

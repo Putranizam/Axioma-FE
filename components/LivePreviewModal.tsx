@@ -34,7 +34,7 @@ function fallbackCopyHtml(text: string): boolean {
     textarea.focus();
     textarea.select();
     const ok = document.execCommand("copy");
-    document.body.removeChild(textarea);
+    textarea.parentNode?.removeChild(textarea);
     return ok;
   } catch {
     return false;
@@ -86,7 +86,7 @@ export function LivePreviewModal({
       anchor.download = "axioma-preview.html";
       document.body.appendChild(anchor);
       anchor.click();
-      document.body.removeChild(anchor);
+      anchor.parentNode?.removeChild(anchor);
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch {
       // Ignore download errors in restricted environments

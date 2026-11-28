@@ -6,8 +6,14 @@ import { Download, Eye, Palette, Loader2, CircleAlert, RotateCw } from "lucide-r
 interface AiImageCardProps {
   src: string;
   alt: string;
+  title?: string;
   onOpenLightbox?: (url: string, name: string) => void;
 }
+
+const RAW_COMMAND_OR_PARTICLE_ONLY = new Set([
+  "dong", "donk", "ya", "yuk", "nih", "deh", "sih", "lah", "coba", "tolong", "please",
+  "gambar", "foto", "image", "photo", "visual", "buatkan", "bikinin", "buatin",
+]);
 
 function sanitizeVisualPrompt(raw: string): string {
   const cleaned = (raw || "")
@@ -15,6 +21,32 @@ function sanitizeVisualPrompt(raw: string): string {
     .replace(/\s+/g, " ")
     .trim();
   return cleaned || "detailed visual scene";
+}
+
+/**
+ * Formats a clean, concise 2–5 word title for the bottom-left card label and Lightbox header,
+ * guarding against raw user command sentences or leftover particles ("dong") from older history rows.
+ */
+export function formatCleanMediaTitle(rawTitle?: string, fallbackLabel = "Visual Studio"): string {
+  const cleaned = (rawTitle || "")
+    .replace(/^video:\s*/i, "")
+    .replace(/[\u0000-\u001f\u007f\[\]#*_`]+/g, " ")
+    .replace(/^["'«»“”]+|["'«»“”]+$/g, "")
+    .replace(
+      /^(?:tolong\s+|coba\s+|please\s+)?(?:buatkan|buatin|bikin|bikinin|gambarkan|gambarin|lukiskan|fotokan|desainkan|generate|create|draw|make)\s+(?:saya\s+|aku\s+|gue\s+|me\s+|dong\s+)?(?:sebuah\s+|satu\s+|a\s+|an\s+)?(?:gambar|foto|ilustrasi|lukisan|visual|image|photo|picture)?\s*(?:tentang\s+|bertema\s+|of\s+)?/i,
+      ""
+    )
+    .replace(/\b(dong|donk|yuk|yaa?|nih|deh|please|plis)\s*$/i, "")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  if (!cleaned || RAW_COMMAND_OR_PARTICLE_ONLY.has(cleaned.toLowerCase())) {
+    return fallbackLabel;
+  }
+
+  const words = cleaned.split(/\s+/);
+  const capped = words.length > 6 ? words.slice(0, 5).join(" ") : cleaned;
+  return capped.charAt(0).toUpperCase() + capped.slice(1);
 }
 
 function hashPromptSeed(input: string): string {
@@ -28,8 +60,7 @@ function hashPromptSeed(input: string): string {
 
 function cleanRawImageUrl(rawUrl: string): string {
   let cleaned = (rawUrl || "").trim().replace(/^['"`]+|['"`]+$/g, "");
-  // Hapus tanda kurung penutup nyasar hasil parsing markdown
-  if (cleaned.startsWith("http")) {
+  if (cleaned.startsWith("http") || cleaned.startsWith("/api/image")) {
     const openParens = (cleaned.match(/\(/g) || []).length;
     const closeParens = (cleaned.match(/\)/g) || []).length;
     if (closeParens > openParens) {
@@ -55,6 +86,10 @@ function buildInternalProxyUrl(
   return `/api/image?${params.toString()}`;
 }
 
+export function normalizeMediaUrlForClient(rawSrc: string, fallbackPrompt = "detailed visual scene"): string {
+  return extractPromptAndParams(rawSrc, fallbackPrompt).initialSrc;
+}
+
 function extractPromptAndParams(
   rawSrc: string,
   alt: string
@@ -67,25 +102,59 @@ function extractPromptAndParams(
   const cleanedUrl = cleanRawImageUrl(rawSrc);
   const altPrompt = sanitizeVisualPrompt(alt);
 
-  if (
-    !cleanedUrl ||
-    cleanedUrl.startsWith("data:") ||
-    cleanedUrl.startsWith("blob:") ||
-    cleanedUrl.startsWith("/api/image")
-  ) {
+  if (!cleanedUrl) {
     return {
-      initialSrc: cleanedUrl || buildInternalProxyUrl(altPrompt),
+      initialSrc: buildInternalProxyUrl(altPrompt),
       promptForFallback: altPrompt,
       width: 1024,
       height: 1024,
     };
   }
 
+  if (cleanedUrl.startsWith("data:") || cleanedUrl.startsWith("blob:")) {
+    return {
+      initialSrc: cleanedUrl,
+      promptForFallback: altPrompt,
+      width: 1024,
+      height: 1024,
+    };
+  }
+
+  // Server-wrapped `/api/image?prompt=...` route: preserve the exact English `prompt` param for retries!
+  if (cleanedUrl.startsWith("/api/image")) {
+    try {
+      const parsed = new URL(cleanedUrl, "https://axioma.local");
+      const queryPrompt = parsed.searchParams.get("prompt");
+      const rawWidth = Number(parsed.searchParams.get("width"));
+      const rawHeight = Number(parsed.searchParams.get("height"));
+      return {
+        initialSrc: cleanedUrl,
+        promptForFallback: queryPrompt ? sanitizeVisualPrompt(queryPrompt) : altPrompt,
+        width:
+          Number.isFinite(rawWidth) && rawWidth >= 256 && rawWidth <= 1024
+            ? Math.round(rawWidth)
+            : 1024,
+        height:
+          Number.isFinite(rawHeight) && rawHeight >= 256 && rawHeight <= 1024
+            ? Math.round(rawHeight)
+            : 1024,
+      };
+    } catch {
+      return {
+        initialSrc: cleanedUrl,
+        promptForFallback: altPrompt,
+        width: 1024,
+        height: 1024,
+      };
+    }
+  }
+
+  // Intercept any legacy `pollinations.ai` URLs from older chats so the browser NEVER hits Pollinations directly
   try {
     const parsed = new URL(cleanedUrl);
     const isPollinations = parsed.hostname.toLowerCase().includes("pollinations.ai");
     if (isPollinations) {
-      const pathMatch = parsed.pathname.match(/\/(?:prompt|p)\/(.+)/i);
+      const pathMatch = parsed.pathname.match(/\/(?:prompt|p|image)\/(.+)/i);
       let decodedPrompt = altPrompt;
       if (pathMatch?.[1]) {
         try {
@@ -115,7 +184,6 @@ function extractPromptAndParams(
       };
     }
   } catch {
-    // Jika URL rusak dan tidak bisa diparse, alihkan langsung lewat proxy prompt alt
     if (cleanedUrl.toLowerCase().includes("pollinations.ai")) {
       return {
         initialSrc: buildInternalProxyUrl(altPrompt),
@@ -134,7 +202,8 @@ function extractPromptAndParams(
   };
 }
 
-function AiImageCardInner({ src, alt, onOpenLightbox }: AiImageCardProps) {
+function AiImageCardInner({ src, alt, title, onOpenLightbox }: AiImageCardProps) {
+  const displayTitle = useMemo(() => formatCleanMediaTitle(title || alt), [title, alt]);
   const descriptor = useMemo(() => extractPromptAndParams(src, alt), [src, alt]);
   const [currentSrc, setCurrentSrc] = useState<string>(descriptor.initialSrc);
   const [isLoaded, setIsLoaded] = useState<boolean>(false);
@@ -162,7 +231,6 @@ function AiImageCardInner({ src, alt, onOpenLightbox }: AiImageCardProps) {
     }
   }, [retryAttempt, descriptor]);
 
-  // Jika browser sudah menyimpan gambar dalam cache sebelum event onLoad terpasang
   useEffect(() => {
     const imgEl = imgRef.current;
     if (imgEl && imgEl.complete && imgEl.naturalWidth > 0 && !isLoaded && !hasError) {
@@ -173,8 +241,6 @@ function AiImageCardInner({ src, alt, onOpenLightbox }: AiImageCardProps) {
     }
   }, [currentSrc, isLoaded, hasError]);
 
-  // Safety Timeout: 15 detik pada percobaan awal (auto-retry seed/engine),
-  // lalu 20 detik pada percobaan fallback sebelum menghentikan spinner secara bersih.
   useEffect(() => {
     if (isLoaded || hasError) return;
 
@@ -206,18 +272,22 @@ function AiImageCardInner({ src, alt, onOpenLightbox }: AiImageCardProps) {
     if (isDownloading) return;
     setIsDownloading(true);
 
+    const cleanName =
+      displayTitle
+        .toLowerCase()
+        .replace(/[^a-z0-9_-]/g, "-")
+        .replace(/-+/g, "-")
+        .replace(/^-|-$/g, "")
+        .slice(0, 36) || "axioma-visual";
+
     try {
       if (currentSrc.startsWith("data:")) {
         const link = document.createElement("a");
         link.href = currentSrc;
-        const cleanName = (alt || "axioma-visual")
-          .toLowerCase()
-          .replace(/[^a-z0-9_-]/g, "-")
-          .slice(0, 32);
         link.download = `${cleanName}-${Date.now()}.jpg`;
         document.body.appendChild(link);
         link.click();
-        document.body.removeChild(link);
+        link.parentNode?.removeChild(link);
       } else {
         const fetchOpts: RequestInit = currentSrc.startsWith("/")
           ? {}
@@ -227,14 +297,10 @@ function AiImageCardInner({ src, alt, onOpenLightbox }: AiImageCardProps) {
         const blobUrl = URL.createObjectURL(blob);
         const link = document.createElement("a");
         link.href = blobUrl;
-        const cleanName = (alt || "axioma-visual")
-          .toLowerCase()
-          .replace(/[^a-z0-9_-]/g, "-")
-          .slice(0, 32);
         link.download = `${cleanName}-${Date.now()}.jpg`;
         document.body.appendChild(link);
         link.click();
-        document.body.removeChild(link);
+        link.parentNode?.removeChild(link);
         setTimeout(() => URL.revokeObjectURL(blobUrl), 2000);
       }
     } catch {
@@ -242,10 +308,10 @@ function AiImageCardInner({ src, alt, onOpenLightbox }: AiImageCardProps) {
       link.href = currentSrc;
       link.target = "_blank";
       link.rel = "noopener noreferrer";
-      link.download = `${alt || "axioma-visual"}.jpg`;
+      link.download = `${cleanName}.jpg`;
       document.body.appendChild(link);
       link.click();
-      document.body.removeChild(link);
+      link.parentNode?.removeChild(link);
     } finally {
       setIsDownloading(false);
     }
@@ -257,7 +323,6 @@ function AiImageCardInner({ src, alt, onOpenLightbox }: AiImageCardProps) {
         !hasError ? "aspect-square" : ""
       }`}
     >
-      {/* Loading Skeleton Overlay (mengizinkan <img> tetap mounted tanpa display:none agar onLoad selalu terpanggil) */}
       {!isLoaded && !hasError && (
         <div className="absolute inset-0 z-10 bg-bg-elevated/80 animate-pulse flex flex-col items-center justify-center gap-2.5 text-text-muted select-none">
           <Loader2 className="w-6 h-6 animate-spin text-icon-muted" />
@@ -265,12 +330,11 @@ function AiImageCardInner({ src, alt, onOpenLightbox }: AiImageCardProps) {
         </div>
       )}
 
-      {/* Render Image: gunakan opacity-0 saat loading (BUKAN hidden/display:none) */}
       {!hasError && (
         <img
           ref={imgRef}
           src={currentSrc}
-          alt={alt}
+          alt={displayTitle}
           loading="eager"
           decoding="async"
           referrerPolicy="no-referrer"
@@ -282,7 +346,7 @@ function AiImageCardInner({ src, alt, onOpenLightbox }: AiImageCardProps) {
             }
           }}
           onError={() => triggerFallback()}
-          onClick={() => isLoaded && onOpenLightbox?.(currentSrc, alt)}
+          onClick={() => isLoaded && onOpenLightbox?.(currentSrc, displayTitle)}
           className={`w-full h-full object-cover rounded-2xl transition-opacity duration-500 ${
             isLoaded
               ? "opacity-100 cursor-pointer transition-transform group-hover/ai-img:scale-[1.01]"
@@ -291,7 +355,6 @@ function AiImageCardInner({ src, alt, onOpenLightbox }: AiImageCardProps) {
         />
       )}
 
-      {/* Top Badge Overlay */}
       {isLoaded && !hasError && (
         <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/80 text-zinc-200 text-[11px] font-medium border border-white/10 pointer-events-none shadow-sm">
           <Palette className="w-3.5 h-3.5 text-zinc-300" />
@@ -299,16 +362,18 @@ function AiImageCardInner({ src, alt, onOpenLightbox }: AiImageCardProps) {
         </div>
       )}
 
-      {/* Bottom Action Bar */}
       {isLoaded && !hasError && (
         <div className="absolute bottom-0 inset-x-0 p-3 bg-gradient-to-t from-black/85 via-black/45 to-transparent flex items-center justify-between opacity-95 sm:opacity-0 sm:group-hover/ai-img:opacity-100 transition-opacity">
-          <span className="text-xs text-white/95 truncate max-w-[60%] font-medium px-1 drop-shadow-sm select-none">
-            {alt}
+          <span
+            title={displayTitle}
+            className="text-xs text-white/95 truncate max-w-[58%] font-medium px-1 drop-shadow-sm select-none"
+          >
+            {displayTitle}
           </span>
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => onOpenLightbox?.(currentSrc, alt)}
+              onClick={() => onOpenLightbox?.(currentSrc, displayTitle)}
               title="Perbesar gambar"
               aria-label="Perbesar gambar"
               className="min-w-[40px] min-h-[40px] sm:min-w-0 sm:min-h-0 p-2 sm:p-1.5 rounded-lg bg-zinc-900/80 hover:bg-zinc-800 text-white transition-colors cursor-pointer flex items-center justify-center"
@@ -334,7 +399,6 @@ function AiImageCardInner({ src, alt, onOpenLightbox }: AiImageCardProps) {
         </div>
       )}
 
-      {/* Error Fallback with "Muat Ulang Visual" Button */}
       {hasError && (
         <div className="p-4 rounded-2xl bg-bg-elevated border border-border-subtle flex flex-col gap-3 text-text-muted">
           <div className="flex items-center gap-3">
@@ -366,7 +430,7 @@ function AiImageCardInner({ src, alt, onOpenLightbox }: AiImageCardProps) {
 }
 
 export function AiImageCard(props: AiImageCardProps) {
-  return <AiImageCardInner key={`${props.src}::${props.alt}`} {...props} />;
+  return <AiImageCardInner key={`${props.src}::${props.title || props.alt}`} {...props} />;
 }
 
 export default AiImageCard;

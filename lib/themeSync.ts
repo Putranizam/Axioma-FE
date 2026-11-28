@@ -52,10 +52,20 @@ function syncAppleStatusBarStyle(isDark: boolean): void {
   }
 }
 
-function replaceThemeColorMeta(targetColor: string): void {
-  document
-    .querySelectorAll('meta[name="theme-color"]')
-    .forEach((el) => el.remove());
+function syncThemeColorMeta(targetColor: string): void {
+  // Never call `.remove()` on Next.js / React 19 managed `<meta name="theme-color">` tags,
+  // as detaching React-tracked head Fiber nodes triggers `Cannot read properties of null (reading 'removeChild')`.
+  const existingMetas = document.querySelectorAll<HTMLMetaElement>(
+    'meta[name="theme-color"]'
+  );
+  if (existingMetas.length > 0) {
+    existingMetas.forEach((el) => {
+      if (el.getAttribute("content") !== targetColor) {
+        el.setAttribute("content", targetColor);
+      }
+    });
+    return;
+  }
 
   const meta = document.createElement("meta");
   meta.name = "theme-color";
@@ -72,16 +82,16 @@ export function syncIosSafariTheme(isDark: boolean): void {
 
   clearPendingRaf();
 
-  // 1. Synchronous update inside user click handler
+  // 1. Synchronous in-place update inside user click handler
   applyRootSurface(isDark, targetColor);
   syncAppleStatusBarStyle(isDark);
-  replaceThemeColorMeta(targetColor);
+  syncThemeColorMeta(targetColor);
 
-  // 2. Single clean re-insert on next animation frame to confirm Safari iOS chrome repaint
+  // 2. Single clean confirmation on next animation frame for Safari iOS chrome repaint
   pendingRafId = window.requestAnimationFrame(() => {
     pendingRafId = null;
     applyRootSurface(isDark, targetColor);
     syncAppleStatusBarStyle(isDark);
-    replaceThemeColorMeta(targetColor);
+    syncThemeColorMeta(targetColor);
   });
 }

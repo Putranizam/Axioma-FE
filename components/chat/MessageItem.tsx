@@ -29,10 +29,27 @@ import {
 import { AxiomaLogoMark } from "../AxiomaLogoMark";
 import { MessageActionBar } from "./MessageActionBar";
 import { FollowUpChips } from "./FollowUpChips";
+import { formatCleanMediaTitle, normalizeMediaUrlForClient } from "../AiImageCard";
 import { formatFileSize, type AttachmentItem } from "@/lib/attachments";
 import { formatForWhatsApp } from "@/utils/whatsappFormat";
 import type { AxiomaLensData } from "../AxiomaLensCard";
 import type { AdaptiveAnswerAction } from "@/constants/language";
+
+function safeMarkdownUrlTransform(url: string): string {
+  const trimmed = (url || "").trim();
+  if (!trimmed) return "";
+  if (
+    trimmed.startsWith("http://") ||
+    trimmed.startsWith("https://") ||
+    trimmed.startsWith("/") ||
+    trimmed.startsWith("#") ||
+    trimmed.startsWith("mailto:") ||
+    trimmed.startsWith("data:image/")
+  ) {
+    return trimmed;
+  }
+  return "";
+}
 
 // Module-level plugin arrays so ReactMarkdown never sees fresh array references on re-render
 const REMARK_PLUGINS = [remarkGfm, remarkMath];
@@ -236,6 +253,65 @@ export const MessageItem = memo(function MessageItem({
     fullSanitizedContent,
   ]);
 
+  const detectedMediaMeta = useMemo<{
+    kind: "image" | "video" | null;
+    downloadUrl?: string;
+    title?: string;
+  }>(() => {
+    if (message.sender !== "ai" || message.isError) {
+      return { kind: null };
+    }
+    if (message.mediaType === "video" || message.videoUrl) {
+      const vidMatch = message.content.match(/!\[video:([^\]]*)\]\(([^)\s]+)\)/i);
+      const rawUrl = message.videoUrl || vidMatch?.[2]?.trim();
+      const rawTitle = message.mediaTitle || vidMatch?.[1]?.trim();
+      return {
+        kind: "video",
+        downloadUrl: rawUrl,
+        title: formatCleanMediaTitle(rawTitle, "Video Visual"),
+      };
+    }
+    if (message.mediaType === "image" || message.imageUrl) {
+      const imgMatch = message.content.match(/!\[([^\]]*)\]\(([^)\s]+)\)/i);
+      const rawUrl = message.imageUrl || imgMatch?.[2]?.trim();
+      const rawTitle = message.mediaTitle || imgMatch?.[1]?.trim();
+      return {
+        kind: "image",
+        downloadUrl: rawUrl ? normalizeMediaUrlForClient(rawUrl, rawTitle) : undefined,
+        title: formatCleanMediaTitle(rawTitle, "Visual Studio"),
+      };
+    }
+    const contentVidMatch = message.content.match(/!\[video:([^\]]*)\]\(([^)\s]+)\)/i);
+    if (contentVidMatch) {
+      return {
+        kind: "video",
+        downloadUrl: contentVidMatch[2]?.trim(),
+        title: formatCleanMediaTitle(contentVidMatch[1], "Video Visual"),
+      };
+    }
+    const contentImgMatch = message.content.match(
+      /!\[([^\]]*)\]\(((?:https?:\/\/|\/api\/image|data:image\/)[^)\s]+)\)/i
+    );
+    if (contentImgMatch) {
+      const rawTitle = contentImgMatch[1]?.trim();
+      const rawUrl = contentImgMatch[2]?.trim();
+      return {
+        kind: "image",
+        downloadUrl: rawUrl ? normalizeMediaUrlForClient(rawUrl, rawTitle) : undefined,
+        title: formatCleanMediaTitle(rawTitle, "Visual Studio"),
+      };
+    }
+    return { kind: null };
+  }, [
+    message.sender,
+    message.isError,
+    message.mediaType,
+    message.imageUrl,
+    message.videoUrl,
+    message.mediaTitle,
+    message.content,
+  ]);
+
   const checklistDefaults = useMemo(() => {
     if (message.sender !== "ai" || message.isError || message.lensData) return [];
     const checklistMatches = message.content.match(/^\s*[-*+]\s+\[([ xX])\]/gm);
@@ -377,14 +453,21 @@ export const MessageItem = memo(function MessageItem({
           String(alt || "").toLowerCase().startsWith("video:") ||
           /\.(mp4|webm|mov)(\?.*)?$/i.test(String(src));
         if (isVideo) {
-          const videoTitle =
-            String(alt || "").replace(/^video:\s*/i, "") || "Adegan Video";
+          const videoTitle = formatCleanMediaTitle(
+            message.mediaTitle || String(alt || "").replace(/^video:\s*/i, ""),
+            "Video Visual"
+          );
           return <AiVideoCard src={String(src)} title={videoTitle} />;
         }
+        const cleanTitle = formatCleanMediaTitle(
+          message.mediaTitle || String(alt || ""),
+          "Visual Studio"
+        );
         return (
           <AiImageCard
             src={String(src)}
-            alt={String(alt || "Visual Axioma")}
+            alt={String(alt || cleanTitle)}
+            title={cleanTitle}
             onOpenLightbox={onOpenLightbox}
           />
         );
@@ -392,6 +475,7 @@ export const MessageItem = memo(function MessageItem({
     };
   }, [
     message.id,
+    message.mediaTitle,
     isVisuallyStreaming,
     activeCopiedId,
     savedChecklistMap,
@@ -501,7 +585,8 @@ export const MessageItem = memo(function MessageItem({
                       {att.original_name}
                     </p>
                     <p className="text-[11px] text-text-muted">
-                      {formatFileSize(att.size_bytes)} {att.page_count ? `· ${att.page_count} hal` : ""}
+                      <span>{formatFileSize(att.size_bytes)}</span>
+                      {att.page_count ? <span>{` · ${att.page_count} hal`}</span> : null}
                     </p>
                   </div>
                   <Download className="w-4 h-4 text-icon-muted group-hover/pdf:text-text-primary shrink-0 transition-colors" />
@@ -512,7 +597,7 @@ export const MessageItem = memo(function MessageItem({
 
           {message.content && message.content !== "(Lampiran)" && (
             <div className="relative min-w-0 max-w-full overflow-hidden px-4 py-2.5 rounded-[20px] rounded-br-[6px] bg-zinc-900 text-zinc-50 dark:bg-zinc-800 dark:text-zinc-100 text-[15.5px] leading-[1.6] tracking-[-0.005em] shadow-[0_1px_4px_rgba(0,0,0,0.06)] dark:shadow-none border border-zinc-900/10 dark:border-white/[0.06] whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
-              {message.content}
+              <span>{message.content}</span>
             </div>
           )}
 
@@ -570,11 +655,11 @@ export const MessageItem = memo(function MessageItem({
             />
             <div className="space-y-1 min-w-0">
               <div className="font-medium text-zinc-900 dark:text-zinc-100">
-                {message.content}
+                <span>{message.content}</span>
               </div>
               {message.errorDetail && (
                 <div className="text-xs text-zinc-500 dark:text-zinc-400 font-normal leading-relaxed">
-                  {message.errorDetail}
+                  <span>{message.errorDetail}</span>
                 </div>
               )}
             </div>
@@ -635,6 +720,7 @@ export const MessageItem = memo(function MessageItem({
               <ReactMarkdown
                 remarkPlugins={REMARK_PLUGINS}
                 rehypePlugins={REHYPE_PLUGINS}
+                urlTransform={safeMarkdownUrlTransform}
                 components={markdownComponents}
               >
                 {renderedMarkdownContent}
@@ -645,7 +731,8 @@ export const MessageItem = memo(function MessageItem({
                 !message.content.includes(message.imageUrl) && (
                   <AiImageCard
                     src={message.imageUrl}
-                    alt={message.mediaTitle || "Visual Axioma"}
+                    alt={message.mediaTitle || "Visual Studio"}
+                    title={formatCleanMediaTitle(message.mediaTitle, "Visual Studio")}
                     onOpenLightbox={onOpenLightbox}
                   />
                 )}
@@ -654,7 +741,7 @@ export const MessageItem = memo(function MessageItem({
                 !message.content.includes(message.videoUrl) && (
                   <AiVideoCard
                     src={message.videoUrl}
-                    title={message.mediaTitle || "Adegan Video"}
+                    title={formatCleanMediaTitle(message.mediaTitle, "Video Visual")}
                   />
                 )}
             </div>
@@ -684,6 +771,20 @@ export const MessageItem = memo(function MessageItem({
           isCopied={activeCopiedId === message.id}
           isWaCopied={activeCopiedId === `wa-${message.id}`}
           isMenuOpen={isActionMenuOpen}
+          isMediaMessage={Boolean(detectedMediaMeta.kind)}
+          mediaDownloadUrl={detectedMediaMeta.downloadUrl}
+          mediaDownloadName={detectedMediaMeta.title}
+          mediaKind={detectedMediaMeta.kind}
+          trailingSlot={
+            detectedMediaMeta.kind && isLatestAiReply && !isVisuallyStreaming && !isBusy ? (
+              <FollowUpChips
+                onSelectAction={onSelectFollowUpAction}
+                mediaKind={detectedMediaMeta.kind}
+                detectedLanguage={message.detectedLanguage}
+                inline
+              />
+            ) : undefined
+          }
           feedback={msgFeedback}
           showFeedbackSavedNotice={showFeedbackSavedNotice}
           showStructuredFeedbackThanks={showStructuredFeedbackThanks}
@@ -697,7 +798,7 @@ export const MessageItem = memo(function MessageItem({
           onFeedback={handleFeedbackThis}
         />
 
-        {isLatestAiReply && !isVisuallyStreaming && !isBusy && (
+        {!detectedMediaMeta.kind && isLatestAiReply && !isVisuallyStreaming && !isBusy && (
           <FollowUpChips onSelectAction={onSelectFollowUpAction} />
         )}
 

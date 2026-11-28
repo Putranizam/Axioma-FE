@@ -125,15 +125,22 @@ export const CodeBlock = memo(function CodeBlock({
       </div>
 
       {/* Code Body */}
-      <pre className="p-4 overflow-x-auto text-zinc-900 dark:text-zinc-100 font-mono text-[13px] leading-[1.6] m-0">
+      <pre
+        translate="no"
+        className="notranslate p-4 overflow-x-auto text-zinc-900 dark:text-zinc-100 font-mono text-[13px] leading-[1.6] m-0"
+      >
         {highlightedHtml ? (
           <code
+            key="hljs-code"
             className="hljs font-mono text-[13px] leading-[1.6] block"
             dangerouslySetInnerHTML={{ __html: highlightedHtml }}
           />
         ) : (
-          <code className="font-mono text-[13px] leading-[1.6] block whitespace-pre">
-            {rawCode}
+          <code
+            key="plain-code"
+            className="font-mono text-[13px] leading-[1.6] block whitespace-pre"
+          >
+            <span>{rawCode}</span>
           </code>
         )}
       </pre>

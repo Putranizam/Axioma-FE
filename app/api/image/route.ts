@@ -95,6 +95,40 @@ class UpstreamImageError extends Error {
   }
 }
 
+function buildPollinationsAuthHeaders(): Record<string, string> {
+  const headers: Record<string, string> = {};
+  const pollenKey = (process.env.POLLINATIONS_API_KEY || "").trim();
+  const pollenReferrer = (process.env.POLLINATIONS_REFERRER || "").trim();
+  if (pollenKey) {
+    headers["Authorization"] = `Bearer ${pollenKey}`;
+  }
+  if (pollenReferrer) {
+    headers["Referer"] = pollenReferrer;
+  }
+  return headers;
+}
+
+function buildPollinationsQuery(params: {
+  width: number;
+  height: number;
+  seed: string;
+  model: "flux" | "turbo";
+}): string {
+  const q = new URLSearchParams();
+  q.set("width", String(params.width));
+  q.set("height", String(params.height));
+  q.set("seed", params.seed);
+  q.set("model", params.model);
+  q.set("nologo", "true");
+  q.set("enhance", "false");
+  q.set("private", "true");
+  const pollenReferrer = (process.env.POLLINATIONS_REFERRER || "").trim();
+  if (pollenReferrer) {
+    q.set("referrer", pollenReferrer);
+  }
+  return q.toString();
+}
+
 async function fetchImageBinary(
   url: string,
   timeoutMs: number,
@@ -136,6 +170,98 @@ async function fetchImageBinary(
       buffer: bytes,
       contentType: detectImageMimeType(bytes, headerType),
     };
+  } finally {
+    cleanup();
+  }
+}
+
+/**
+ * Primary Optional Watermark-Free Provider:
+ * Cloudflare Workers AI (`@cf/black-forest-labs/flux-1-schnell`)
+ * Activated automatically whenever `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` are configured.
+ */
+async function generateViaCloudflareWorkersAi(
+  prompt: string,
+  seed: string,
+  parentSignal?: AbortSignal
+): Promise<{ buffer: Uint8Array; contentType: string } | null> {
+  const accountId = (process.env.CLOUDFLARE_ACCOUNT_ID || "").trim();
+  const apiToken = (process.env.CLOUDFLARE_API_TOKEN || "").trim();
+  if (!accountId || !apiToken) {
+    return null;
+  }
+
+  const parsedSeed = Number.parseInt(seed, 10);
+  const numericSeed =
+    Number.isFinite(parsedSeed) && parsedSeed > 0
+      ? parsedSeed % 2_147_483_647
+      : Math.floor(100_000 + Math.random() * 900_000_000);
+
+  const { signal, cleanup } = createLinkedSignal(parentSignal, 18_000);
+  try {
+    const cfUrl = `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(
+      accountId
+    )}/ai/run/@cf/black-forest-labs/flux-1-schnell`;
+
+    const res = await fetch(cfUrl, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiToken}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        prompt,
+        steps: 6,
+        seed: numericSeed,
+      }),
+      signal,
+    });
+
+    if (!res.ok) {
+      const errBody = await res.text().catch(() => "");
+      console.warn(
+        `[/api/image] Cloudflare Workers AI returned HTTP ${res.status}: ${errBody.slice(0, 160)}`
+      );
+      return null;
+    }
+
+    const contentType = (res.headers.get("content-type") || "").toLowerCase();
+    if (contentType.includes("application/json")) {
+      const json = (await res.json()) as {
+        success?: boolean;
+        result?: { image?: string };
+        image?: string;
+      };
+      const rawB64 = (json?.result?.image || json?.image || "").trim();
+      if (!rawB64) {
+        return null;
+      }
+      const cleanB64 = rawB64.includes(",") ? rawB64.split(",")[1] || "" : rawB64;
+      const decoded = Buffer.from(cleanB64, "base64");
+      if (decoded.byteLength >= 512) {
+        const bytes = new Uint8Array(decoded);
+        return {
+          buffer: bytes,
+          contentType: detectImageMimeType(bytes, "image/jpeg"),
+        };
+      }
+      return null;
+    }
+
+    const rawBytes = new Uint8Array(await res.arrayBuffer());
+    if (rawBytes.byteLength >= 512) {
+      return {
+        buffer: rawBytes,
+        contentType: detectImageMimeType(rawBytes, contentType || "image/png"),
+      };
+    }
+    return null;
+  } catch (err) {
+    console.warn(
+      "[/api/image] Cloudflare Workers AI failed, falling back cleanly:",
+      err instanceof Error ? err.message : err
+    );
+    return null;
   } finally {
     cleanup();
   }
@@ -239,7 +365,13 @@ async function generateViaOptionalApis(
   seed: string,
   parentSignal?: AbortSignal
 ): Promise<{ buffer: Uint8Array; contentType: string } | null> {
-  // Optional HuggingFace Inference if configured in environment
+  // 1. Primary Watermark-Free Provider: Cloudflare Workers AI (`@cf/black-forest-labs/flux-1-schnell`)
+  const cfResult = await generateViaCloudflareWorkersAi(prompt, seed, parentSignal);
+  if (cfResult) {
+    return cfResult;
+  }
+
+  // 2. Optional HuggingFace Inference if configured in environment
   const hfToken = (process.env.HF_TOKEN || process.env.HUGGINGFACE_API_KEY || "").trim();
   if (hfToken) {
     const { signal, cleanup } = createLinkedSignal(parentSignal, 18_000);
@@ -271,18 +403,15 @@ async function generateViaOptionalApis(
     }
   }
 
-  // Optional Pollinations paid/pollen key if configured in environment
+  // 3. Optional Pollinations authenticated endpoint (`POLLINATIONS_API_KEY`)
   const pollenKey = (process.env.POLLINATIONS_API_KEY || "").trim();
   if (pollenKey) {
     try {
-      const url = `https://gen.pollinations.ai/image/${encodeURIComponent(
-        prompt
-      )}?width=${width}&height=${height}&seed=${encodeURIComponent(seed)}&model=flux`;
-      return await fetchImageBinary(url, 18_000, parentSignal, {
-        Authorization: `Bearer ${pollenKey}`,
-      });
+      const query = buildPollinationsQuery({ width, height, seed, model: "flux" });
+      const url = `https://gen.pollinations.ai/image/${encodeURIComponent(prompt)}?${query}`;
+      return await fetchImageBinary(url, 18_000, parentSignal, buildPollinationsAuthHeaders());
     } catch {
-      // Continue to free engines
+      // Fall through to standard Pollinations Flux with auth headers
     }
   }
 
@@ -297,7 +426,7 @@ async function resolveImageWithFallback(
   engine: string,
   parentSignal?: AbortSignal
 ): Promise<{ buffer: Uint8Array; contentType: string }> {
-  // 0. Check optional API-keyed generators if present in env
+  // 0. Check primary Cloudflare Workers AI & optional API-keyed generators first
   const optionalResult = await generateViaOptionalApis(
     prompt,
     width,
@@ -308,15 +437,15 @@ async function resolveImageWithFallback(
   if (optionalResult) return optionalResult;
 
   const encodedPrompt = encodeURIComponent(prompt);
+  const pollinationsHeaders = buildPollinationsAuthHeaders();
   let pollinationsRateLimited = false;
 
-  // 1. Engine 1: Pollinations Flux (skipped when client explicitly requests fallback engine)
+  // 1. Fallback Engine 1: Pollinations Flux (`nologo=true&enhance=false`)
   if (engine !== "fallback") {
-    const engine1Url = `https://image.pollinations.ai/prompt/${encodedPrompt}?width=${width}&height=${height}&seed=${encodeURIComponent(
-      seed
-    )}&nologo=true&model=flux`;
+    const fluxQuery = buildPollinationsQuery({ width, height, seed, model: "flux" });
+    const engine1Url = `https://image.pollinations.ai/prompt/${encodedPrompt}?${fluxQuery}`;
     try {
-      return await fetchImageBinary(engine1Url, 20_000, parentSignal);
+      return await fetchImageBinary(engine1Url, 20_000, parentSignal, pollinationsHeaders);
     } catch (err) {
       if (err instanceof UpstreamImageError && err.status === 402) {
         pollinationsRateLimited = true;
@@ -328,15 +457,19 @@ async function resolveImageWithFallback(
     }
   }
 
-  // 2. Engine 2a: Pollinations Turbo / Standard (skip if IP already rate-limited 402 by Pollinations)
+  // 2. Fallback Engine 2: Pollinations Turbo (`nologo=true&enhance=false`)
   if (!pollinationsRateLimited) {
     const fallbackWidth = Math.min(width, 800);
     const fallbackHeight = Math.min(height, 800);
-    const engine2Url = `https://image.pollinations.ai/prompt/${encodedPrompt}?width=${fallbackWidth}&height=${fallbackHeight}&seed=${encodeURIComponent(
-      seed
-    )}&nologo=true&model=turbo`;
+    const turboQuery = buildPollinationsQuery({
+      width: fallbackWidth,
+      height: fallbackHeight,
+      seed,
+      model: "turbo",
+    });
+    const engine2Url = `https://image.pollinations.ai/prompt/${encodedPrompt}?${turboQuery}`;
     try {
-      return await fetchImageBinary(engine2Url, 15_000, parentSignal);
+      return await fetchImageBinary(engine2Url, 15_000, parentSignal, pollinationsHeaders);
     } catch (err) {
       console.warn(
         "[/api/image] Engine 2 (Pollinations Turbo) failed:",
@@ -345,7 +478,7 @@ async function resolveImageWithFallback(
     }
   }
 
-  // 3. Engine 3: Distributed Free GPU Engine (AI Horde — zero API key & bypasses Pollinations IP cooldown)
+  // 3. Engine 3: Distributed Free GPU Engine (AI Horde — zero watermark fallback)
   return await generateViaAiHorde(prompt, parentSignal);
 }
 
@@ -387,7 +520,7 @@ export async function GET(req: NextRequest) {
           status: 200,
           headers: {
             "Content-Type": cached.contentType || "image/jpeg",
-            "Cache-Control": "public, max-age=31536000, immutable",
+            "Cache-Control": "private, max-age=3600",
             "X-Content-Type-Options": "nosniff",
           },
         });

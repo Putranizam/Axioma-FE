@@ -210,7 +210,7 @@ function fallbackCopyText(text: string): boolean {
     textArea.focus();
     textArea.select();
     const successful = document.execCommand("copy");
-    document.body.removeChild(textArea);
+    textArea.parentNode?.removeChild(textArea);
     return successful;
   } catch {
     return false;
@@ -321,7 +321,12 @@ const BACKEND_URL = RAW_ENV_BACKEND_URL
   : process.env.NODE_ENV === "development"
     ? "http://localhost:8000"
     : "https://axioma-be.onrender.com";
-const TURNSTILE_SITE_KEY = (process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || "").trim();
+const RAW_TURNSTILE_SITE_KEY = (process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || "").trim();
+const TURNSTILE_SITE_KEY =
+  RAW_TURNSTILE_SITE_KEY &&
+  RAW_TURNSTILE_SITE_KEY !== "your-cloudflare-turnstile-site-key-here"
+    ? RAW_TURNSTILE_SITE_KEY
+    : "";
 // Initial response timeout 90s (for Render cold start); idle timeout 30s per chunk (#1)
 const INITIAL_RESPONSE_TIMEOUT_MS = 90_000;
 const IDLE_STREAM_TIMEOUT_MS = 30_000;
@@ -874,6 +879,26 @@ function detectMediaIntent(
   ];
   if (negativeExclusions.some((rgx) => rgx.test(raw))) {
     return { type: null, visualPrompt: raw };
+  }
+
+  // Reject subjectless media requests ("buatkan saya gambar dong", "make a video") so UI doesn't flash media spinner
+  const fillerTokens = new Set([
+    "halo", "hai", "hi", "tolong", "coba", "boleh", "bisa", "minta", "mau", "ingin", "pengen",
+    "dong", "donk", "ya", "yaa", "yuk", "nih", "deh", "sih", "lah", "please", "can", "you", "me",
+    "aku", "saya", "gue", "gua", "buat", "buatkan", "buatin", "bikin", "bikinin", "gambarin",
+    "gambari", "gambarkan", "lukis", "lukiskan", "fotokan", "desain", "desainkan", "videokan",
+    "animasikan", "generate", "create", "make", "draw", "render", "sebuah", "satu", "a", "an",
+    "the", "of", "gambar", "foto", "ilustrasi", "lukisan", "visual", "image", "photo", "picture",
+    "video", "klip", "clip", "animasi",
+  ]);
+  const plainTokens = raw
+    .replace(/^\[mode:[^\]]+\]\s*:?/i, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9\u00c0-\uffff\s]+/gi, " ")
+    .split(/\s+/)
+    .filter(Boolean);
+  if (plainTokens.length > 0 && plainTokens.every((t) => fillerTokens.has(t))) {
+    return { type: null, visualPrompt: "" };
   }
 
   // Explicit video triggers (checked first for phrases like "animasi video")
@@ -2173,16 +2198,25 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
     await loadTurnstileScript();
     if (!window.turnstile) return;
 
-    const container = document.getElementById("turnstile-container");
+    const container = document.getElementById("turnstile-container") as
+      | (HTMLElement & { __axiomaTurnstileMount?: HTMLDivElement | null })
+      | null;
     if (!container) return;
 
     // Prevent duplicate widget render in StrictMode / route changes
     if (turnstileWidgetIdRef.current) return;
 
-    container.innerHTML = "";
+    // Never mutate React-managed `container` via `innerHTML = ""` — mount into an isolated child div
+    const prevMount = container.__axiomaTurnstileMount;
+    if (prevMount?.parentNode) {
+      prevMount.parentNode.removeChild(prevMount);
+    }
+    const mountNode = document.createElement("div");
+    container.appendChild(mountNode);
+    container.__axiomaTurnstileMount = mountNode;
 
     try {
-      const widgetId = window.turnstile.render(container, {
+      const widgetId = window.turnstile.render(mountNode, {
         sitekey: TURNSTILE_SITE_KEY,
         size: "invisible",
         callback: (token: string) => {
@@ -2239,6 +2273,18 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
           window.turnstile.remove(turnstileWidgetIdRef.current);
         } catch {}
         turnstileWidgetIdRef.current = null;
+      }
+      if (typeof document !== "undefined") {
+        const container = document.getElementById("turnstile-container") as
+          | (HTMLElement & { __axiomaTurnstileMount?: HTMLDivElement | null })
+          | null;
+        const mountNode = container?.__axiomaTurnstileMount;
+        if (mountNode?.parentNode) {
+          mountNode.parentNode.removeChild(mountNode);
+        }
+        if (container) {
+          container.__axiomaTurnstileMount = null;
+        }
       }
       const resolvers = pendingTokenResolversRef.current;
       pendingTokenResolversRef.current = [];
@@ -6255,6 +6301,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
         let returnedVideoJobId: string | undefined;
         let hasReceivedContent = false;
         let hasPendingChunkUpdate = false;
+        let sseServerErrorMessage: string | null = null;
 
         // Initialize 30s idle timeout for active streaming (#1)
         resetIdleTimeout();
@@ -6517,11 +6564,18 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
             if (hasReceivedContent && (returnedImageUrl || returnedVideoUrl)) {
               return;
             }
-            const serverErrorMessage =
+            const baseServerErrorMessage =
               (typeof payload.error === "string" && payload.error.trim()) ||
               (typeof payload.message === "string" && payload.message.trim()) ||
               "Gagal menerima streaming balasan dari server.";
-            throw new Error(serverErrorMessage);
+            const devDebugSuffix =
+              process.env.NODE_ENV !== "production" &&
+              typeof payload.debugReason === "string" &&
+              payload.debugReason.trim()
+                ? ` [Debug: ${payload.debugReason.trim().slice(0, 240)}]`
+                : "";
+            sseServerErrorMessage = `${baseServerErrorMessage}${devDebugSuffix}`;
+            return;
           } else if (hasEventMedia) {
             // Handle untyped SSE media payload gracefully
             if (typeof payload.text === "string" && payload.text.trim() && !accumulatedText) {
@@ -6551,21 +6605,93 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
             buffer = events.pop() || "";
 
             for (const rawEvent of events) {
-              processRawSseEvent(rawEvent);
+              try {
+                processRawSseEvent(rawEvent);
+              } catch (sseEvtErr) {
+                console.warn("[SSE_PROCESS_WARNING]", sseEvtErr);
+                sseServerErrorMessage =
+                  sseEvtErr instanceof Error
+                    ? sseEvtErr.message
+                    : "Terjadi kendala saat memproses aliran balasan.";
+              }
+              if (sseServerErrorMessage) break;
             }
             flushIncomingStreamText();
+            if (sseServerErrorMessage) {
+              await reader.cancel().catch(() => {});
+              break;
+            }
           }
 
-          if (buffer.trim()) {
+          if (!sseServerErrorMessage && buffer.trim()) {
             for (const rawEvent of buffer.split(/\r?\n\r?\n/)) {
               if (rawEvent.trim()) {
-                processRawSseEvent(rawEvent);
+                try {
+                  processRawSseEvent(rawEvent);
+                } catch (sseEvtErr) {
+                  console.warn("[SSE_PROCESS_WARNING]", sseEvtErr);
+                  sseServerErrorMessage =
+                    sseEvtErr instanceof Error
+                      ? sseEvtErr.message
+                      : "Terjadi kendala saat memproses aliran balasan.";
+                  break;
+                }
               }
             }
           }
         } finally {
           // Ensure final buffered text is committed cleanly on done, abort, or error
           flushIncomingStreamText();
+        }
+
+        if (sseServerErrorMessage) {
+          setChatStreamingMsgId(targetChatId, null);
+          if (streamBubbleCreated && accumulatedText.trim()) {
+            setChats((prev) =>
+              prev.map((chat) =>
+                chat.id === targetChatId
+                  ? {
+                      ...chat,
+                      messages: chat.messages.map((m) =>
+                        m.id === activeAiMsgId
+                          ? {
+                              ...m,
+                              content: accumulatedText,
+                              agentId: returnedAgentId,
+                              agentName: returnedAgentName,
+                            }
+                          : m
+                      ),
+                    }
+                  : chat
+              )
+            );
+          } else if (streamBubbleCreated) {
+            setChats((prev) =>
+              prev.map((chat) =>
+                chat.id === targetChatId
+                  ? { ...chat, messages: chat.messages.filter((m) => m.id !== activeAiMsgId) }
+                  : chat
+              )
+            );
+          }
+
+          appendMessageToChat(targetChatId, {
+            id: `ai-err-${Date.now()}`,
+            sender: "ai",
+            content: "Gagal mendapat balasan, coba lagi.",
+            isError: true,
+            errorDetail: sseServerErrorMessage,
+            retryPayload: {
+              chatId: targetChatId,
+              sessionId: sessionPayloadId,
+              content: userText,
+              regenerate: options?.regenerate,
+            },
+          });
+          showToastNotice(sseServerErrorMessage, 3500, { critical: true });
+          scrollToBottom(false);
+          return;
         }
 
         const hasStructuredMedia = Boolean(returnedImageUrl || returnedVideoUrl);
@@ -6665,7 +6791,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
             return;
           }
 
-          console.error("[AXIOMA_BACKEND_HTTP_ERROR]", {
+          console.warn("[AXIOMA_BACKEND_HTTP_ERROR]", {
             status: response.status,
             statusText: response.statusText,
             url: response.url,
@@ -6816,10 +6942,10 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
         return;
       }
 
-      console.error("[AXIOMA_CHAT_ERROR]", {
+      // Use console.warn (without raw Error stack object) so Next.js Dev Overlay does not hijack handled UI errors
+      console.warn("[AXIOMA_CHAT_ERROR]", {
         message: error?.message,
         name: error?.name,
-        stack: error?.stack,
         targetChatId,
         backendUrl: BACKEND_URL,
         isOnline: typeof navigator !== "undefined" ? navigator.onLine : undefined,
@@ -7389,51 +7515,62 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
         ? textareaRef.current.value
         : inputTextRef.current;
 
-    // Stage 8 & 9: Intercept Multimodal Vision Photo or Smart PDF before standard chat flow
-    if (pendingPdfDoc) {
-      await handleSendPdfDocument(rawInput);
-      return;
-    }
-    if (pendingVisionPhoto) {
-      await handleSendVisionPhoto(rawInput);
-      return;
-    }
-
-    if (!rawInput.trim() && pendingAttachments.length === 0) {
-      return;
-    }
-
-    // Stage 7: Intercept `/lens <topic>` to render Axioma Lens 2-sided card
-    const lensMatch = rawInput.trim().match(/^\/lens\s+(.+)$/i);
-    if (lensMatch && lensMatch[1].trim()) {
-      await handleRunAxiomaLens(lensMatch[1].trim());
-      return;
-    }
-
-    const readyServerAttachments = pendingAttachments
-      .filter((a) => a.status === "ready" && a.serverAttachment)
-      .map((a) => a.serverAttachment!);
-
-    const currentMediaMode = activeMediaModeRef.current || activeMediaMode;
-    const effectiveTaskBreakdownOpt = Boolean(
-      sendOptions?.taskBreakdownMode || pendingTaskBreakdown
-    );
-    if (pendingTaskBreakdown) {
-      setPendingTaskBreakdown(false);
-    }
-    setEnhancedPromptPreview(null);
-    setActiveMediaMode(null);
-    activeMediaModeRef.current = null;
-    setPendingAttachments([]);
-    await sendTextMessage(
-      rawInput,
-      readyServerAttachments,
-      currentMediaMode || undefined,
-      {
-        ...sendOptions,
-        taskBreakdownMode: effectiveTaskBreakdownOpt || undefined,
+    try {
+      // Stage 8 & 9: Intercept Multimodal Vision Photo or Smart PDF before standard chat flow
+      if (pendingPdfDoc) {
+        await handleSendPdfDocument(rawInput);
+        return;
       }
-    );
+      if (pendingVisionPhoto) {
+        await handleSendVisionPhoto(rawInput);
+        return;
+      }
+
+      if (!rawInput.trim() && pendingAttachments.length === 0) {
+        return;
+      }
+
+      // Stage 7: Intercept `/lens <topic>` to render Axioma Lens 2-sided card
+      const lensMatch = rawInput.trim().match(/^\/lens\s+(.+)$/i);
+      if (lensMatch && lensMatch[1].trim()) {
+        await handleRunAxiomaLens(lensMatch[1].trim());
+        return;
+      }
+
+      const readyServerAttachments = pendingAttachments
+        .filter((a) => a.status === "ready" && a.serverAttachment)
+        .map((a) => a.serverAttachment!);
+
+      const currentMediaMode = activeMediaModeRef.current || activeMediaMode;
+      const effectiveTaskBreakdownOpt = Boolean(
+        sendOptions?.taskBreakdownMode || pendingTaskBreakdown
+      );
+      if (pendingTaskBreakdown) {
+        setPendingTaskBreakdown(false);
+      }
+      setEnhancedPromptPreview(null);
+      setActiveMediaMode(null);
+      activeMediaModeRef.current = null;
+      setPendingAttachments([]);
+      await sendTextMessage(
+        rawInput,
+        readyServerAttachments,
+        currentMediaMode || undefined,
+        {
+          ...sendOptions,
+          taskBreakdownMode: effectiveTaskBreakdownOpt || undefined,
+        }
+      );
+    } catch (sendErr: any) {
+      console.warn("[AXIOMA_SEND_HANDLER_WARNING]", sendErr?.message || sendErr);
+      const fallbackMsg =
+        typeof sendErr?.message === "string" && sendErr.message.trim()
+          ? sendErr.message.trim()
+          : "Gagal mengirim pesan saat ini. Silakan coba lagi.";
+      showToastNotice(fallbackMsg, 3500, { critical: true });
+      isSubmittingRef.current = false;
+      setIsSubmitting(false);
+    }
   };
 
   useEffect(() => {
@@ -7792,6 +7929,25 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
     void latestActionHandlersRef.current.handleFeedback(messageId, rating);
   }, []);
   const handleSelectFollowUpActionStable = useCallback((action: AdaptiveAnswerAction) => {
+    if (action.prefillComposer) {
+      const draftText = action.prompt;
+      inputTextRef.current = draftText;
+      setInputText(draftText);
+      const el = textareaRef.current;
+      if (el) {
+        el.value = draftText;
+        el.style.height = "auto";
+        el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
+        el.focus();
+        if (action.selectionSuffix && draftText.endsWith(action.selectionSuffix)) {
+          const selStart = draftText.length - action.selectionSuffix.length;
+          el.setSelectionRange(selStart, draftText.length);
+        } else {
+          el.setSelectionRange(draftText.length, draftText.length);
+        }
+      }
+      return;
+    }
     void latestActionHandlersRef.current.handleSendMessage(action.prompt, {
       taskBreakdownMode: action.taskBreakdownMode,
     });
@@ -7889,7 +8045,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
                         link.download = `${displayLightbox.name || "axioma-ai-image"}.jpg`;
                         document.body.appendChild(link);
                         link.click();
-                        document.body.removeChild(link);
+                        link.parentNode?.removeChild(link);
                       } else {
                         const response = await fetch(displayLightbox.url, { mode: "cors" });
                         const blob = await response.blob();
@@ -7899,7 +8055,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
                         link.download = `${displayLightbox.name || "axioma-ai-image"}.jpg`;
                         document.body.appendChild(link);
                         link.click();
-                        document.body.removeChild(link);
+                        link.parentNode?.removeChild(link);
                         setTimeout(() => URL.revokeObjectURL(blobUrl), 2000);
                       }
                     } catch {
@@ -9104,9 +9260,11 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
                           <div className="w-2/5 h-full rounded-full bg-zinc-500 dark:bg-zinc-400 animate-pulse" />
                         </div>
                         <p className="text-[11px] text-zinc-600 dark:text-zinc-500 text-right">
-                          {isImagePending
-                            ? "Membuat gambar sesuai permintaan..."
-                            : "Menyiapkan video sesuai permintaan..."}
+                          <span>
+                            {isImagePending
+                              ? "Membuat gambar sesuai permintaan..."
+                              : "Menyiapkan video sesuai permintaan..."}
+                          </span>
                         </p>
                       </div>
                     </div>
@@ -9868,7 +10026,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
                   >
                     <span className="truncate">
                       <span className="hidden min-[380px]:inline">Axioma </span>
-                      {selectedAgent.shortName}
+                      <span>{selectedAgent.shortName}</span>
                     </span>
                     <ChevronDown
                       className={`w-3.5 h-3.5 opacity-70 shrink-0 transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
@@ -10129,7 +10287,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
                 }
                 className="w-full md:w-auto min-h-[44px] md:min-h-[40px] px-4 py-2 rounded-xl text-sm md:text-xs font-semibold text-bg-primary bg-text-primary hover:opacity-90 active:scale-[0.96] transition-[opacity,transform] cursor-pointer disabled:opacity-50 shadow-xs"
               >
-                {isSubmittingEdit ? "Menghapus & Mengirim…" : "Lanjutkan & Kirim"}
+                <span>{isSubmittingEdit ? "Menghapus & Mengirim…" : "Lanjutkan & Kirim"}</span>
               </button>
             </div>
           </div>

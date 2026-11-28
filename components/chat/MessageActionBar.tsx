@@ -1,11 +1,13 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import {
   Check,
   Copy,
   CornerDownRight,
+  Download,
   GitBranch,
+  Loader2,
   MoreHorizontal,
   RotateCw,
   Share2,
@@ -20,6 +22,11 @@ interface MessageActionBarProps {
   isCopied: boolean;
   isWaCopied: boolean;
   isMenuOpen: boolean;
+  isMediaMessage?: boolean;
+  mediaDownloadUrl?: string;
+  mediaDownloadName?: string;
+  mediaKind?: "image" | "video" | null;
+  trailingSlot?: React.ReactNode;
   feedback?: "up" | "down";
   showFeedbackSavedNotice: boolean;
   showStructuredFeedbackThanks: boolean;
@@ -39,6 +46,11 @@ export const MessageActionBar = React.memo(function MessageActionBar({
   isCopied,
   isWaCopied,
   isMenuOpen,
+  isMediaMessage = false,
+  mediaDownloadUrl,
+  mediaDownloadName,
+  mediaKind = null,
+  trailingSlot,
   feedback,
   showFeedbackSavedNotice,
   showStructuredFeedbackThanks,
@@ -51,16 +63,84 @@ export const MessageActionBar = React.memo(function MessageActionBar({
   onRegenerate,
   onFeedback,
 }: MessageActionBarProps) {
+  const [isDownloadingMedia, setIsDownloadingMedia] = useState(false);
+
+  const handleQuickDownload = async () => {
+    if (!mediaDownloadUrl || isDownloadingMedia) return;
+    setIsDownloadingMedia(true);
+    const ext = mediaKind === "video" ? "mp4" : "jpg";
+    const slug =
+      (mediaDownloadName || "axioma-visual")
+        .toLowerCase()
+        .replace(/[^a-z0-9_-]/g, "-")
+        .replace(/-+/g, "-")
+        .replace(/^-|-$/g, "")
+        .slice(0, 36) || "axioma-visual";
+
+    try {
+      if (mediaDownloadUrl.startsWith("data:")) {
+        const link = document.createElement("a");
+        link.href = mediaDownloadUrl;
+        link.download = `${slug}-${Date.now()}.${ext}`;
+        document.body.appendChild(link);
+        link.click();
+        link.parentNode?.removeChild(link);
+      } else {
+        const fetchOpts: RequestInit = mediaDownloadUrl.startsWith("/") ? {} : { mode: "cors" };
+        const res = await fetch(mediaDownloadUrl, fetchOpts);
+        if (!res.ok) throw new Error("Download failed");
+        const blob = await res.blob();
+        const blobUrl = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = blobUrl;
+        link.download = `${slug}-${Date.now()}.${ext}`;
+        document.body.appendChild(link);
+        link.click();
+        link.parentNode?.removeChild(link);
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 2500);
+      }
+    } catch {
+      const link = document.createElement("a");
+      link.href = mediaDownloadUrl;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.download = `${slug}.${ext}`;
+      document.body.appendChild(link);
+      link.click();
+      link.parentNode?.removeChild(link);
+    } finally {
+      setIsDownloadingMedia(false);
+    }
+  };
+
   return (
     <div
       aria-hidden={isStreaming}
-      className={`w-full flex items-center gap-2 pt-0.5 transition-[opacity,transform] duration-200 ease-out motion-safe-transform ${
+      className={`w-full flex flex-wrap items-center gap-y-1.5 gap-x-2 pt-0.5 transition-[opacity,transform] duration-200 ease-out motion-safe-transform ${
         isStreaming
           ? "opacity-0 translate-y-1 pointer-events-none select-none"
           : "opacity-100 translate-y-0"
       }`}
     >
       <div className="flex items-center gap-1 -ml-1.5 text-zinc-500 dark:text-zinc-400">
+        {isMediaMessage && mediaDownloadUrl && (
+          <button
+            type="button"
+            onClick={handleQuickDownload}
+            disabled={isDownloadingMedia}
+            title={mediaKind === "video" ? "Unduh video" : "Unduh gambar"}
+            aria-label={mediaKind === "video" ? "Unduh video" : "Unduh gambar"}
+            className="h-8 px-2 rounded-lg text-xs font-medium tracking-tight text-zinc-500 hover:text-zinc-900 hover:bg-zinc-200/60 dark:text-zinc-400 dark:hover:text-zinc-100 dark:hover:bg-white/[0.06] active:scale-[0.96] transition-[color,background-color,transform] duration-150 cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400/50 dark:focus-visible:ring-zinc-600/60"
+          >
+            {isDownloadingMedia ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" strokeWidth={1.6} />
+            ) : (
+              <Download className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />
+            )}
+            <span>Unduh</span>
+          </button>
+        )}
+
         {/* Primary Action: Salin */}
         <button
           type="button"
@@ -106,22 +186,24 @@ export const MessageActionBar = React.memo(function MessageActionBar({
               aria-label="Aksi tambahan balasan"
               className="ios-glass absolute left-0 bottom-full mb-1.5 z-40 min-w-[192px] rounded-xl p-1 bg-white/95 dark:bg-[#141417]/95 border border-zinc-200 dark:border-white/[0.08] shadow-xl animate-axioma-scale-in"
             >
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  onCopyWhatsApp();
-                  onCloseMenu();
-                }}
-                className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs font-medium text-zinc-700 hover:text-zinc-950 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:text-zinc-100 dark:hover:bg-white/[0.08] transition-colors cursor-pointer"
-              >
-                {isWaCopied ? (
-                  <Check className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
-                ) : (
-                  <Share2 className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />
-                )}
-                <span>{isWaCopied ? "Tersalin untuk WA" : "Salin format WA"}</span>
-              </button>
+              {!isMediaMessage && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    onCopyWhatsApp();
+                    onCloseMenu();
+                  }}
+                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs font-medium text-zinc-700 hover:text-zinc-950 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:text-zinc-100 dark:hover:bg-white/[0.08] transition-colors cursor-pointer"
+                >
+                  {isWaCopied ? (
+                    <Check className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
+                  ) : (
+                    <Share2 className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />
+                  )}
+                  <span>{isWaCopied ? "Tersalin untuk WA" : "Salin format WA"}</span>
+                </button>
+              )}
 
               <button
                 type="button"
@@ -134,22 +216,24 @@ export const MessageActionBar = React.memo(function MessageActionBar({
                 className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs font-medium text-zinc-700 hover:text-zinc-950 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:text-zinc-100 dark:hover:bg-white/[0.08] transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 <RotateCw className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />
-                <span>Ulangi jawaban</span>
+                <span>{isMediaMessage ? "Buat ulang visual" : "Ulangi jawaban"}</span>
               </button>
 
-              <button
-                type="button"
-                role="menuitem"
-                disabled={isBusy}
-                onClick={() => {
-                  onCloseMenu();
-                  onContinue();
-                }}
-                className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs font-medium text-zinc-700 hover:text-zinc-950 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:text-zinc-100 dark:hover:bg-white/[0.08] transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-              >
-                <CornerDownRight className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />
-                <span>Lanjutkan</span>
-              </button>
+              {!isMediaMessage && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  disabled={isBusy}
+                  onClick={() => {
+                    onCloseMenu();
+                    onContinue();
+                  }}
+                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs font-medium text-zinc-700 hover:text-zinc-950 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:text-zinc-100 dark:hover:bg-white/[0.08] transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  <CornerDownRight className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />
+                  <span>Lanjutkan</span>
+                </button>
+              )}
 
               <button
                 type="button"
@@ -224,6 +308,16 @@ export const MessageActionBar = React.memo(function MessageActionBar({
           </span>
         )}
       </div>
+
+      {trailingSlot && (
+        <>
+          <span
+            aria-hidden="true"
+            className="hidden sm:inline-block h-3.5 w-px bg-zinc-200 dark:bg-white/[0.1] mx-0.5"
+          />
+          {trailingSlot}
+        </>
+      )}
     </div>
   );
 });

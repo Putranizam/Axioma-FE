@@ -55,10 +55,21 @@ export interface SocialTargetOption {
 }
 
 export interface AdaptiveAnswerAction {
-  id: "shorten" | "clarify" | "critique" | "breakdown" | "table" | "continue";
+  id:
+    | "shorten"
+    | "clarify"
+    | "critique"
+    | "breakdown"
+    | "table"
+    | "continue"
+    | "media_variation"
+    | "media_style"
+    | "media_background";
   label: string;
   prompt: string;
   taskBreakdownMode?: boolean;
+  prefillComposer?: boolean;
+  selectionSuffix?: string;
 }
 
 export const DEFAULT_LANGUAGE: LanguageCode = "auto";
@@ -145,6 +156,72 @@ export const ADAPTIVE_ANSWER_ACTIONS: readonly AdaptiveAnswerAction[] = [
       "Lanjutkan jawaban sebelumnya tepat dari bagian terakhir tanpa mengulang dari awal.",
   },
 ] as const;
+
+export function buildMediaQuickActions(
+  mediaType: "image" | "video",
+  detectedLanguage?: string
+): AdaptiveAnswerAction[] {
+  const lang = (detectedLanguage || "id").toLowerCase().split(/[-_]/)[0];
+  const isVideo = mediaType === "video";
+
+  if (lang === "en") {
+    return [
+      {
+        id: "media_variation",
+        label: "Create Variation",
+        prompt: isVideo
+          ? "Create a fresh variation of the previous video scene while keeping the core subject."
+          : "Create a fresh variation of the previous image with slightly different composition while keeping the core subject.",
+      },
+      {
+        id: "media_style",
+        label: "Change Style",
+        prompt: isVideo
+          ? "Change the visual style of the previous video to cinematic moody lighting"
+          : "Change the visual style of the previous image to detailed cinematic illustration",
+        prefillComposer: true,
+        selectionSuffix: isVideo ? "cinematic moody lighting" : "detailed cinematic illustration",
+      },
+      {
+        id: "media_background",
+        label: "Change Background",
+        prompt: isVideo
+          ? "Change the setting of the previous video to golden hour sunset"
+          : "Change the background of the previous image to a starry night atmosphere",
+        prefillComposer: true,
+        selectionSuffix: isVideo ? "golden hour sunset" : "a starry night atmosphere",
+      },
+    ];
+  }
+
+  return [
+    {
+      id: "media_variation",
+      label: "Buat Variasi",
+      prompt: isVideo
+        ? "Buat variasi adegan baru dari video sebelumnya dengan tetap mempertahankan subjek utamanya."
+        : "Buat variasi baru dari gambar sebelumnya dengan sudut pandang dan detail segar namun tetap mempertahankan subjek utamanya.",
+    },
+    {
+      id: "media_style",
+      label: "Ubah Gaya",
+      prompt: isVideo
+        ? "Ubah suasana visual video sebelumnya menjadi sinematik dramatis"
+        : "Ubah gaya gambar sebelumnya menjadi ilustrasi sinematik detail",
+      prefillComposer: true,
+      selectionSuffix: isVideo ? "sinematik dramatis" : "ilustrasi sinematik detail",
+    },
+    {
+      id: "media_background",
+      label: "Ganti Latar",
+      prompt: isVideo
+        ? "Ganti latar adegan video sebelumnya menjadi suasana senja keemasan"
+        : "Ganti latar belakang gambar sebelumnya menjadi suasana malam berbintang",
+      prefillComposer: true,
+      selectionSuffix: isVideo ? "suasana senja keemasan" : "suasana malam berbintang",
+    },
+  ];
+}
 
 export function isValidLanguageCode(value: unknown): value is LanguageCode {
   return (

@@ -30,7 +30,7 @@ export function AiVideoCard({ src, title }: AiVideoCardProps) {
         link.download = `${cleanTitle}-${Date.now()}.mp4`;
         document.body.appendChild(link);
         link.click();
-        document.body.removeChild(link);
+        link.parentNode?.removeChild(link);
       } else {
         const response = await fetch(src, { mode: "cors" });
         if (!response.ok) throw new Error("Fetch failed");
@@ -41,7 +41,7 @@ export function AiVideoCard({ src, title }: AiVideoCardProps) {
         link.download = `${cleanTitle}-${Date.now()}.mp4`;
         document.body.appendChild(link);
         link.click();
-        document.body.removeChild(link);
+        link.parentNode?.removeChild(link);
         setTimeout(() => URL.revokeObjectURL(blobUrl), 3000);
       }
     } catch {
@@ -53,7 +53,7 @@ export function AiVideoCard({ src, title }: AiVideoCardProps) {
       link.download = `${cleanTitle}.mp4`;
       document.body.appendChild(link);
       link.click();
-      document.body.removeChild(link);
+      link.parentNode?.removeChild(link);
     } finally {
       setIsDownloading(false);
     }
