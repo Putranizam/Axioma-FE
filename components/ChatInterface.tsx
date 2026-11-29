@@ -9252,7 +9252,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
                 ref={scrollRef}
                 onScroll={handleChatScroll}
                 className={`flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-y-contain overscroll-contain touch-auto [-webkit-overflow-scrolling:touch] scrollbar-none transition-opacity duration-300 ease-out animate-cross-fade ${hasMessages || isLoadingExistingChat
-                    ? "opacity-100 pt-4 md:pt-6 pb-[calc(9.5rem+env(safe-area-inset-bottom,0px))] md:pb-44 px-3.5 md:px-6 flex"
+                    ? "opacity-100 pt-4 md:pt-6 pb-[calc(13rem+env(safe-area-inset-bottom,0px))] md:pb-52 px-3.5 md:px-6 flex"
                     : "hidden"
                   } w-full max-w-none md:max-w-[720px] md:mx-auto flex-col gap-7`}
               >
