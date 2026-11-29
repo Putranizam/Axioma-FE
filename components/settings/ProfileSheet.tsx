@@ -17,6 +17,9 @@ export interface ProfileSheetProps {
   authUserEmail?: string | null;
   formattedDisplayName: string;
   avatarInitial: string;
+  accountTier?: "super_admin" | "user" | "guest";
+  isUnlimited?: boolean;
+  quotaSummaryLabel?: string;
   onClose: () => void;
   onOpenSettings: (expandedSection?: string | null) => void;
   onOpenAuthModal: () => void;
@@ -35,6 +38,9 @@ export function ProfileSheet({
   authUserEmail,
   formattedDisplayName,
   avatarInitial,
+  accountTier,
+  isUnlimited,
+  quotaSummaryLabel,
   onClose,
   onOpenSettings,
   onOpenAuthModal,
@@ -147,12 +153,24 @@ export function ProfileSheet({
               </div>
 
               <div className="min-w-0 flex-1 ml-4 md:ml-3">
-                <div className="text-[18px] md:text-[14px] font-semibold text-zinc-900 dark:text-white truncate">
-                  {formattedDisplayName}
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <span className="text-[18px] md:text-[14px] font-semibold text-zinc-900 dark:text-white truncate">
+                    {formattedDisplayName}
+                  </span>
+                  {(accountTier === "super_admin" || isUnlimited) && (
+                    <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 text-[10px] font-semibold leading-none shrink-0">
+                      Super Admin
+                    </span>
+                  )}
                 </div>
                 <div className="text-[13px] md:text-[12px] leading-relaxed text-zinc-500 dark:text-zinc-400 truncate mt-0.5 md:mt-0">
-                  {authUserEmail || "Mode Tamu (Lokal)"}
+                  {authUserEmail || "Mode Tamu"}
                 </div>
+                {quotaSummaryLabel && (
+                  <div className="text-[11.5px] font-medium text-zinc-700 dark:text-zinc-300 truncate mt-0.5 tabular-nums">
+                    {quotaSummaryLabel}
+                  </div>
+                )}
               </div>
             </div>
 
@@ -168,6 +186,19 @@ export function ProfileSheet({
               <ChevronDown className="w-4 h-4 md:w-3.5 md:h-3.5" />
             </button>
           </div>
+
+          {!isAuthenticated && (
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                onOpenAuthModal();
+              }}
+              className="w-full mb-3 md:mb-2 h-10 md:h-9 rounded-2xl md:rounded-xl bg-zinc-950 hover:bg-zinc-800 text-white dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 text-[13.5px] md:text-xs font-semibold transition-colors cursor-pointer flex items-center justify-center shadow-xs"
+            >
+              <span>Hubungkan Akun</span>
+            </button>
+          )}
 
           {/* Separate Standalone Capsule Buttons */}
           <div className="space-y-2.5 md:space-y-1.5">

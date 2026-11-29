@@ -37,7 +37,19 @@ export interface QuotaTierDefinition {
   highlights?: readonly string[];
 }
 
+export interface QuotaBucketInfo {
+  used: number;
+  limit: number | null;
+  remaining: number | null;
+}
+
 export interface QuotaModalInfo {
+  tier?: "super_admin" | "user" | "guest";
+  isAdmin?: boolean;
+  isUnlimited?: boolean;
+  tokens?: QuotaBucketInfo;
+  images?: QuotaBucketInfo;
+  videos?: QuotaBucketInfo;
   plan?: "free" | "pro";
   unit?: "token";
   dailyLimit?: number;
@@ -61,6 +73,21 @@ export interface QuotaModalInfo {
     topup?: QuotaTierDefinition;
   };
   topupPacks?: readonly QuotaTopupPack[];
+}
+
+export function formatCompactTokensId(amount: number): string {
+  const safe = Math.max(0, Math.round(amount));
+  if (safe >= 1_000_000) {
+    const jt = safe / 1_000_000;
+    const str = Number.isInteger(jt) ? String(jt) : jt.toFixed(1).replace(/\.0$/, "").replace(".", ",");
+    return `${str}jt`;
+  }
+  if (safe >= 1_000) {
+    const rb = safe / 1_000;
+    const str = Number.isInteger(rb) ? String(rb) : rb.toFixed(1).replace(/\.0$/, "").replace(".", ",");
+    return `${str}rb`;
+  }
+  return safe.toLocaleString("id-ID");
 }
 
 export function formatIdrCurrency(amount: number): string {

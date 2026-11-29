@@ -6,6 +6,7 @@ import { Download, Maximize2, Loader2, CircleAlert } from "lucide-react";
 interface AiVideoCardProps {
   src: string;
   title?: string;
+  aspectRatio?: string;
 }
 
 const RAW_ENV_BACKEND_URL = (process.env.NEXT_PUBLIC_BACKEND_URL || "").trim();
@@ -24,13 +25,21 @@ export function resolveVideoClientUrl(rawSrc: string): string {
   return trimmed;
 }
 
-export function AiVideoCard({ src, title }: AiVideoCardProps) {
+export function AiVideoCard({ src, title, aspectRatio }: AiVideoCardProps) {
   const [isLoaded, setIsLoaded] = useState<boolean>(false);
   const [hasError, setHasError] = useState<boolean>(false);
   const [isDownloading, setIsDownloading] = useState<boolean>(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
 
   const resolvedSrc = useMemo(() => resolveVideoClientUrl(src), [src]);
+  const videoAspectClass = useMemo(() => {
+    const r = (aspectRatio || "").trim();
+    if (r === "9:16") return "aspect-[9/16]";
+    if (r === "1:1") return "aspect-square";
+    return "aspect-video";
+  }, [aspectRatio]);
+  const cardWidthClass =
+    (aspectRatio || "").trim() === "9:16" ? "max-w-[280px]" : "max-w-xl";
 
   const cleanTitle = (title || "video-axioma")
     .toLowerCase()
@@ -95,10 +104,14 @@ export function AiVideoCard({ src, title }: AiVideoCardProps) {
   };
 
   return (
-    <div className="my-3 max-w-xl w-full group/ai-video relative rounded-2xl overflow-hidden border border-zinc-200 dark:border-white/10 bg-white dark:bg-zinc-950 shadow-sm dark:shadow-lg transition-all hover:border-zinc-300 dark:hover:border-white/20">
+    <div
+      className={`my-3 ${cardWidthClass} w-full group/ai-video relative rounded-2xl overflow-hidden border border-zinc-200 dark:border-white/10 bg-white dark:bg-zinc-950 shadow-sm dark:shadow-lg transition-all hover:border-zinc-300 dark:hover:border-white/20`}
+    >
       {/* Shimmer Loading Skeleton (no overlay badge) */}
       {!isLoaded && !hasError && (
-        <div className="w-full aspect-video bg-zinc-100 dark:bg-zinc-900/90 animate-pulse flex flex-col items-center justify-center gap-2.5 text-zinc-500 dark:text-zinc-400 select-none">
+        <div
+          className={`w-full ${videoAspectClass} bg-zinc-100 dark:bg-zinc-900/90 animate-pulse flex flex-col items-center justify-center gap-2.5 text-zinc-500 dark:text-zinc-400 select-none`}
+        >
           <Loader2 className="w-6 h-6 animate-spin text-zinc-500 dark:text-zinc-400" strokeWidth={1.5} />
           <span className="text-xs font-medium tracking-tight">Memuat video...</span>
         </div>
@@ -119,7 +132,7 @@ export function AiVideoCard({ src, title }: AiVideoCardProps) {
             setIsLoaded(false);
             setHasError(true);
           }}
-          className={`w-full rounded-t-2xl bg-zinc-100 dark:bg-zinc-900 aspect-video object-cover transition-opacity duration-500 ${
+          className={`w-full rounded-t-2xl bg-zinc-100 dark:bg-zinc-900 ${videoAspectClass} object-cover transition-opacity duration-500 ${
             isLoaded ? "opacity-100 block" : "opacity-0 h-0 overflow-hidden pointer-events-none"
           }`}
         />

@@ -51,6 +51,7 @@ export interface DesktopSettingsViewProps {
   // Quota (Token-based)
   isQuotaInitialLoading: boolean;
   hasLoadedQuota: boolean;
+  isSuperAdmin?: boolean;
   quotaPlan: "free" | "pro";
   quotaExpiresAt?: string;
   dailyTokenLimit: number;
@@ -105,6 +106,7 @@ export function DesktopSettingsView({
   onUpdateRequirementLockItems,
   isQuotaInitialLoading,
   hasLoadedQuota,
+  isSuperAdmin = false,
   quotaPlan,
   quotaExpiresAt,
   dailyTokenLimit,
@@ -360,7 +362,9 @@ export function DesktopSettingsView({
                   )}
                 </div>
                 <div className="text-[13.5px] leading-relaxed text-zinc-500 dark:text-zinc-400 tabular-nums">
-                  {isQuotaInitialLoading ? (
+                  {isSuperAdmin ? (
+                    <>Super Admin · Token: ∞ Unlimited</>
+                  ) : isQuotaInitialLoading ? (
                     "Memuat kuota token harian..."
                   ) : !hasLoadedQuota ? (
                     "Gagal memuat status kuota token."
@@ -377,23 +381,25 @@ export function DesktopSettingsView({
                     </>
                   ) : (
                     <>
-                      Paket Gratis (Free) · {formatTokenNumber(remainingTokensCount)} token tersisa
-                      · Reset {quotaResetLabel}
+                      Pengguna · {formatTokenNumber(remainingTokensCount)} token tersisa · Reset{" "}
+                      {quotaResetLabel}
                     </>
                   )}
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={onOpenSubscriptionModal}
-                className={`shrink-0 px-4 py-2 rounded-xl text-[13px] font-medium transition-colors cursor-pointer active:scale-[0.98] ${
-                  isProPlan
-                    ? "border border-zinc-300 dark:border-white/15 bg-transparent hover:bg-zinc-100 dark:hover:bg-white/[0.06] text-zinc-800 dark:text-zinc-200"
-                    : "bg-zinc-950 text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
-                }`}
-              >
-                {isProPlan ? "Kelola Paket" : "Upgrade ke Pro — Segera Hadir"}
-              </button>
+              {!isSuperAdmin && (
+                <button
+                  type="button"
+                  onClick={onOpenSubscriptionModal}
+                  className={`shrink-0 px-4 py-2 rounded-xl text-[13px] font-medium transition-colors cursor-pointer active:scale-[0.98] ${
+                    isProPlan
+                      ? "border border-zinc-300 dark:border-white/15 bg-transparent hover:bg-zinc-100 dark:hover:bg-white/[0.06] text-zinc-800 dark:text-zinc-200"
+                      : "bg-zinc-950 text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
+                  }`}
+                >
+                  {isProPlan ? "Kelola Paket" : "Upgrade ke Pro — Segera Hadir"}
+                </button>
+              )}
             </div>
 
             <div className="py-4 flex items-center justify-between gap-4">
@@ -475,6 +481,7 @@ export function DesktopSettingsView({
               ) : (
                 <TokenUsageDiagram
                   plan={quotaPlan}
+                  isUnlimited={isSuperAdmin}
                   dailyLimit={dailyTokenLimit}
                   usedTokens={usedTokensCount}
                   remainingTokens={remainingTokensCount}
@@ -484,7 +491,7 @@ export function DesktopSettingsView({
                   completionTokensUsed={completionTokensUsedCount}
                   resetLabel={quotaResetLabel}
                   tariffNote={quotaTariffNote}
-                  onOpenSubscriptionModal={onOpenSubscriptionModal}
+                  onOpenSubscriptionModal={isSuperAdmin ? undefined : onOpenSubscriptionModal}
                 />
               )
             ) : (
@@ -498,7 +505,7 @@ export function DesktopSettingsView({
                   </span>
                 </div>
                 <div className="text-2xl font-semibold tracking-tight text-zinc-950 dark:text-white tabular-nums">
-                  {Math.max(0, guestMaxMessages - guestMessageCount)} / {guestMaxMessages} pesan
+                  {hasLoadedQuota ? formatTokenNumber(remainingTokensCount) : "10.000"} token
                   tersisa
                 </div>
                 <div className="w-full h-2.5 rounded-full bg-zinc-200/90 dark:bg-white/[0.08] overflow-hidden">
@@ -508,9 +515,9 @@ export function DesktopSettingsView({
                         0,
                         Math.min(
                           100,
-                          Math.round(
-                            ((guestMaxMessages - guestMessageCount) / guestMaxMessages) * 100
-                          )
+                          hasLoadedQuota && dailyTokenLimit > 0
+                            ? Math.round((remainingTokensCount / dailyTokenLimit) * 100)
+                            : 100
                         )
                       )}%`,
                     }}
@@ -518,11 +525,10 @@ export function DesktopSettingsView({
                   />
                 </div>
                 <p className="text-[13.5px] text-zinc-600 dark:text-zinc-300 leading-relaxed">
-                  Mode Tamu dibatasi maksimal {guestMaxMessages} pesan gratis. Masuk ke akun Anda
-                  untuk mendapatkan{" "}
+                  Hubungkan akun Anda untuk mendapatkan{" "}
                   {typeof guestFreeDailyTokens === "number" && guestFreeDailyTokens > 0
                     ? `${formatTokenNumber(guestFreeDailyTokens)} token harian`
-                    : "kuota token gratis harian"}{" "}
+                    : "500.000 token harian"}{" "}
                   yang direset otomatis {quotaResetLabel}.
                 </p>
                 <button

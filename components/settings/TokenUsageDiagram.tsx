@@ -6,6 +6,7 @@ import { formatTokenNumber, formatUsagePercentLabel } from "@/constants/appInfo"
 
 export interface TokenUsageDiagramProps {
   plan: "free" | "pro";
+  isUnlimited?: boolean;
   dailyLimit: number;
   usedTokens: number;
   remainingTokens: number;
@@ -21,6 +22,7 @@ export interface TokenUsageDiagramProps {
 
 export function TokenUsageDiagram({
   plan,
+  isUnlimited = false,
   dailyLimit,
   usedTokens,
   remainingTokens,
@@ -33,6 +35,43 @@ export function TokenUsageDiagram({
   compact = false,
   onOpenSubscriptionModal,
 }: TokenUsageDiagramProps) {
+  if (isUnlimited) {
+    return (
+      <div
+        className={`w-full font-sans ${
+          compact
+            ? "space-y-4 md:rounded-xl md:border md:border-zinc-200/85 md:dark:border-white/[0.08] md:bg-white md:dark:bg-[#141416] md:p-4"
+            : "rounded-2xl border border-zinc-200/85 dark:border-white/[0.08] bg-white dark:bg-[#141416] p-5 sm:p-6 space-y-5"
+        }`}
+      >
+        <div className="flex items-center justify-between gap-2.5 flex-wrap">
+          <div>
+            <div className="text-[11px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+              Status Akses
+            </div>
+            <div className="mt-0.5 text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+              Super Admin
+            </div>
+          </div>
+          <span className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 text-[10.5px] font-semibold tracking-wider uppercase px-2.5 py-0.5 rounded-full">
+            Super Admin
+          </span>
+        </div>
+
+        <div className="rounded-xl border border-zinc-200/80 dark:border-white/[0.07] bg-zinc-50/70 dark:bg-white/[0.025] p-4 flex items-center justify-between gap-3">
+          <div className="space-y-0.5">
+            <div className="text-xs text-zinc-500 dark:text-zinc-400">Kapasitas Akun</div>
+            <div className="text-base font-bold text-zinc-950 dark:text-white tracking-tight">
+              Token: ∞ Unlimited
+            </div>
+          </div>
+          <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400">
+            Semua fitur &amp; model terbuka penuh
+          </span>
+        </div>
+      </div>
+    );
+  }
   const isProPlan = plan === "pro";
   const clampedPercent = Number.isFinite(usagePercent)
     ? Math.min(100, Math.max(0, usagePercent))

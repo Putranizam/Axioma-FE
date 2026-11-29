@@ -76,6 +76,7 @@ export interface SettingsModalProps {
   // Quota (Token-based)
   isQuotaInitialLoading: boolean;
   hasLoadedQuota: boolean;
+  isSuperAdmin?: boolean;
   quotaPlan: "free" | "pro";
   dailyTokenLimit: number;
   usedTokensCount: number;
@@ -136,6 +137,7 @@ export function SettingsModal({
   onUpdateRequirementLockItems,
   isQuotaInitialLoading,
   hasLoadedQuota,
+  isSuperAdmin = false,
   quotaPlan,
   dailyTokenLimit,
   usedTokensCount,
@@ -349,25 +351,29 @@ export function SettingsModal({
                             )}
                           </div>
                           <p className="text-[11.5px] text-zinc-500 dark:text-zinc-400 leading-relaxed tabular-nums">
-                            {isQuotaInitialLoading
+                            {isSuperAdmin
+                              ? "Super Admin · Token: ∞ Unlimited"
+                              : isQuotaInitialLoading
                               ? "Memuat kuota token harian..."
                               : !hasLoadedQuota
                                 ? "Gagal memuat status kuota token."
                                 : isProPlan
                                   ? `Axioma Pro · ${formatTokenNumber(remainingTokensCount)} token tersisa · Reset ${quotaResetLabel}`
-                                  : `Paket Gratis (Free) · ${formatTokenNumber(remainingTokensCount)} token tersisa · Reset ${quotaResetLabel}`}
+                                  : `Pengguna · ${formatTokenNumber(remainingTokensCount)} token tersisa · Reset ${quotaResetLabel}`}
                           </p>
-                          <button
-                            type="button"
-                            onClick={onOpenSubscriptionModal}
-                            className={`w-full h-9 rounded-xl text-xs font-medium transition-colors cursor-pointer ${
-                              isProPlan
-                                ? "border border-zinc-300 dark:border-white/15 text-zinc-800 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-white/[0.06]"
-                                : "bg-zinc-950 text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
-                            }`}
-                          >
-                            {isProPlan ? "Kelola Paket" : "Upgrade ke Pro — Segera Hadir"}
-                          </button>
+                          {!isSuperAdmin && (
+                            <button
+                              type="button"
+                              onClick={onOpenSubscriptionModal}
+                              className={`w-full h-9 rounded-xl text-xs font-medium transition-colors cursor-pointer ${
+                                isProPlan
+                                  ? "border border-zinc-300 dark:border-white/15 text-zinc-800 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-white/[0.06]"
+                                  : "bg-zinc-950 text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
+                              }`}
+                            >
+                              {isProPlan ? "Kelola Paket" : "Upgrade ke Pro — Segera Hadir"}
+                            </button>
+                          )}
                         </div>
                       )}
                       {isAuthenticated && authUserEmail && (
@@ -550,13 +556,17 @@ export function SettingsModal({
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
                       <span className="text-[12.5px] md:text-xs text-zinc-500 dark:text-zinc-400 tabular-nums whitespace-nowrap">
-                        {isAuthenticated
+                        {isSuperAdmin
+                          ? "∞ Unlimited"
+                          : isAuthenticated
                           ? isQuotaInitialLoading
                             ? "..."
                             : !hasLoadedQuota
                               ? "—"
                               : quotaRowSummary
-                          : `${Math.max(0, guestMaxMessages - guestMessageCount)}/${guestMaxMessages}`}
+                          : hasLoadedQuota
+                            ? `${formatTokenNumber(remainingTokensCount)} token`
+                            : "Mode Tamu"}
                       </span>
                       <ChevronRight
                         className={`w-5 h-5 md:w-3.5 md:h-3.5 text-zinc-400 shrink-0 transition-transform ${
@@ -607,6 +617,7 @@ export function SettingsModal({
                         ) : (
                           <TokenUsageDiagram
                             plan={quotaPlan}
+                            isUnlimited={isSuperAdmin}
                             dailyLimit={dailyTokenLimit}
                             usedTokens={usedTokensCount}
                             remainingTokens={remainingTokensCount}
@@ -617,7 +628,7 @@ export function SettingsModal({
                             resetLabel={quotaResetLabel}
                             tariffNote={quotaTariffNote}
                             compact
-                            onOpenSubscriptionModal={onOpenSubscriptionModal}
+                            onOpenSubscriptionModal={isSuperAdmin ? undefined : onOpenSubscriptionModal}
                           />
                         )
                       ) : (
@@ -631,8 +642,8 @@ export function SettingsModal({
                             </span>
                           </div>
                           <div className="text-lg font-semibold tracking-tight text-zinc-950 dark:text-white tabular-nums">
-                            {Math.max(0, guestMaxMessages - guestMessageCount)} / {guestMaxMessages}{" "}
-                            pesan tersisa
+                            {hasLoadedQuota ? formatTokenNumber(remainingTokensCount) : "10.000"} token
+                            tersisa
                           </div>
                           <div className="w-full h-2 rounded-full bg-zinc-200/90 dark:bg-white/[0.08] overflow-hidden">
                             <div
@@ -641,10 +652,9 @@ export function SettingsModal({
                                   0,
                                   Math.min(
                                     100,
-                                    Math.round(
-                                      ((guestMaxMessages - guestMessageCount) / guestMaxMessages) *
-                                        100
-                                    )
+                                    hasLoadedQuota && dailyTokenLimit > 0
+                                      ? Math.round((remainingTokensCount / dailyTokenLimit) * 100)
+                                      : 100
                                   )
                                 )}%`,
                               }}
@@ -652,11 +662,11 @@ export function SettingsModal({
                             />
                           </div>
                           <p className="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed">
-                            Masuk ke akun untuk mendapatkan{" "}
+                            Hubungkan akun untuk mendapatkan{" "}
                             {typeof guestFreeDailyTokens === "number" && guestFreeDailyTokens > 0
-                              ? `${formatTokenNumber(guestFreeDailyTokens)} token gratis`
-                              : "kuota token gratis"}{" "}
-                            setiap hari yang direset otomatis {quotaResetLabel}.
+                              ? `${formatTokenNumber(guestFreeDailyTokens)} token harian`
+                              : "500.000 token harian"}{" "}
+                            yang direset otomatis {quotaResetLabel}.
                           </p>
                           <button
                             type="button"

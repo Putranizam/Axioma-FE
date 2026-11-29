@@ -89,11 +89,13 @@ export interface ChatMessageRecord {
   agentName?: string;
   attachments?: AttachmentItem[];
   isError?: boolean;
+  requiresAuth?: boolean;
   errorDetail?: string;
   retryPayload?: RetryPayloadRecord;
   lensData?: AxiomaLensData;
   imageUrl?: string;
   videoUrl?: string;
+  aspectRatio?: string;
   mediaType?: "image" | "video";
   mediaTitle?: string;
   mediaPrompt?: string;
@@ -170,6 +172,7 @@ interface MessageItemProps {
   onFeedbackCommentDraftChange: (messageId: string, value: string) => void;
   onSubmitFeedbackComment: (messageId: string) => void;
   onCloseFeedbackComment: () => void;
+  onOpenAuthModal?: () => void;
 }
 
 export const MessageItem = memo(function MessageItem({
@@ -215,6 +218,7 @@ export const MessageItem = memo(function MessageItem({
   onFeedbackCommentDraftChange,
   onSubmitFeedbackComment,
   onCloseFeedbackComment,
+  onOpenAuthModal,
 }: MessageItemProps) {
   const checkboxCounterRef = useRef(0);
 
@@ -478,19 +482,26 @@ export const MessageItem = memo(function MessageItem({
         if (isVideo) {
           const videoTitle = formatCleanMediaTitle(
             message.mediaTitle || String(alt || "").replace(/^video:\s*/i, ""),
-            "Video Visual"
+            "Video"
           );
-          return <AiVideoCard src={String(src)} title={videoTitle} />;
+          return (
+            <AiVideoCard
+              src={String(src)}
+              title={videoTitle}
+              aspectRatio={message.aspectRatio}
+            />
+          );
         }
         const cleanTitle = formatCleanMediaTitle(
           message.mediaTitle || String(alt || ""),
-          "Visual Studio"
+          "Gambar"
         );
         return (
           <AiImageCard
             src={String(src)}
             alt={String(alt || cleanTitle)}
             title={cleanTitle}
+            aspectRatio={message.aspectRatio}
             onOpenLightbox={onOpenLightbox}
           />
         );
@@ -499,6 +510,7 @@ export const MessageItem = memo(function MessageItem({
   }, [
     message.id,
     message.mediaTitle,
+    message.aspectRatio,
     isVisuallyStreaming,
     activeCopiedId,
     savedChecklistMap,
@@ -666,8 +678,55 @@ export const MessageItem = memo(function MessageItem({
     );
   }
 
-  // 2. Error Message Card
+  // 2. Error / Guest Auth CTA Card
   if (message.isError) {
+    if (message.requiresAuth) {
+      return (
+        <div className="flex justify-start animate-axioma-fade-up w-full">
+          <div className="w-full max-w-xl rounded-2xl border border-zinc-200/90 dark:border-white/[0.1] bg-white dark:bg-[#141417] px-4 py-4 space-y-3 shadow-sm">
+            <div className="flex items-start gap-2.5 text-sm">
+              <CircleAlert
+                className="w-4 h-4 text-zinc-700 dark:text-zinc-300 shrink-0 mt-0.5"
+                strokeWidth={1.5}
+              />
+              <div className="space-y-1 min-w-0">
+                <div className="font-semibold text-zinc-900 dark:text-zinc-100">
+                  <span>Kuota Mode Tamu Telah Habis</span>
+                </div>
+                <div className="text-xs text-zinc-600 dark:text-zinc-400 font-normal leading-relaxed">
+                  <span>{message.errorDetail || message.content}</span>
+                </div>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 pt-0.5">
+              {onOpenAuthModal && (
+                <button
+                  type="button"
+                  onClick={onOpenAuthModal}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-zinc-950 text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 transition-colors active:scale-95 cursor-pointer shadow-xs"
+                >
+                  <span>Hubungkan Akun</span>
+                </button>
+              )}
+              {(message.retryPayload || fallbackRetryUserContent) && (
+                <button
+                  type="button"
+                  disabled={isBusy}
+                  onClick={() =>
+                    onRetryError(message.id, message.retryPayload, fallbackRetryUserContent)
+                  }
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium border border-zinc-200 dark:border-white/10 text-zinc-700 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-white/[0.06] transition-colors active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                >
+                  <RotateCw className="w-3.5 h-3.5" strokeWidth={1.5} />
+                  <span>Coba Lagi</span>
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
     return (
       <div className="flex justify-start animate-error-shake w-full">
         <div className="w-full max-w-xl rounded-2xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-[#0e0e10] px-4 py-3.5 space-y-2.5 shadow-sm">
@@ -760,6 +819,7 @@ export const MessageItem = memo(function MessageItem({
                       message.mediaTitle || extractedInlineDataImage?.alt,
                       "Gambar"
                     )}
+                    aspectRatio={message.aspectRatio}
                     onOpenLightbox={onOpenLightbox}
                   />
                 )}
@@ -769,6 +829,7 @@ export const MessageItem = memo(function MessageItem({
                   <AiVideoCard
                     src={message.videoUrl}
                     title={formatCleanMediaTitle(message.mediaTitle, "Video")}
+                    aspectRatio={message.aspectRatio}
                   />
                 )}
             </div>

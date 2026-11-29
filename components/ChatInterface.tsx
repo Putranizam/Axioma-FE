@@ -25,7 +25,7 @@ import {
   saveActiveWorkspaceId,
 } from "./WorkspaceSidebarSection";
 import type { AxiomaLensData } from "./AxiomaLensCard";
-import type { QuotaModalInfo } from "./UpgradeModal";
+import { formatCompactTokensId, type QuotaModalInfo } from "./UpgradeModal";
 import {
   formatQuotaResetLabel,
   formatTokenNumber,
@@ -473,11 +473,13 @@ interface Message {
   agentName?: string;
   attachments?: AttachmentItem[];
   isError?: boolean;
+  requiresAuth?: boolean;
   errorDetail?: string;
   retryPayload?: RetryPayload;
   lensData?: AxiomaLensData;
   imageUrl?: string;
   videoUrl?: string;
+  aspectRatio?: string;
   mediaType?: "image" | "video";
   mediaTitle?: string;
   mediaPrompt?: string;
@@ -965,6 +967,7 @@ function detectMediaIntent(
 function extractStructuredMediaPayload(payload: any): {
   imageUrl?: string;
   videoUrl?: string;
+  aspectRatio?: string;
   mediaType?: "image" | "video";
   mediaTitle?: string;
   mediaPrompt?: string;
@@ -1020,6 +1023,14 @@ function extractStructuredMediaPayload(payload: any): {
       ? payload.mediaPrompt.trim()
       : typeof payload.media_prompt === "string" && payload.media_prompt.trim()
         ? payload.media_prompt.trim()
+        : typeof payload.prompt === "string" && payload.prompt.trim()
+          ? payload.prompt.trim()
+          : undefined;
+  const aspectRatio =
+    typeof payload.aspectRatio === "string" && payload.aspectRatio.trim()
+      ? payload.aspectRatio.trim()
+      : typeof payload.aspect_ratio === "string" && payload.aspect_ratio.trim()
+        ? payload.aspect_ratio.trim()
         : undefined;
   const revisedPrompt =
     mediaPrompt ||
@@ -1056,6 +1067,7 @@ function extractStructuredMediaPayload(payload: any): {
   return {
     imageUrl: explicitImageUrl,
     videoUrl: explicitVideoUrl,
+    aspectRatio,
     mediaType,
     mediaTitle,
     mediaPrompt: mediaPrompt || revisedPrompt,
@@ -1230,6 +1242,12 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
   const [activeLoadingContext, setActiveLoadingContext] = useState<
     "chat" | "lens" | "pdf" | "vision" | "image" | "video" | null
   >(null);
+  const [activeMediaStatus, setActiveMediaStatus] = useState<{
+    mediaType: "image" | "video";
+    aspectRatio: string;
+    stage?: string;
+    progress?: number;
+  } | null>(null);
   const [pendingVisionPhoto, setPendingVisionPhoto] = useState<{
     previewUrl: string;
     base64: string;
@@ -2474,9 +2492,12 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
       options?: { triggeredByLimit?: boolean; markSyncedNow?: boolean }
     ) => {
       const hasTokenFields =
+        data.isUnlimited === true ||
+        data.tier === "super_admin" ||
         typeof data.remainingTokens === "number" ||
         typeof data.usedTokens === "number" ||
-        typeof data.dailyLimit === "number";
+        typeof data.dailyLimit === "number" ||
+        (data.tokens && typeof data.tokens === "object");
       if (!hasTokenFields) return false;
 
       if (options?.markSyncedNow !== false) {
@@ -2511,23 +2532,54 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
       const nextTiers =
         data.tiers && typeof data.tiers === "object" ? data.tiers : undefined;
       const nextTopupPacks = Array.isArray(data.topupPacks) ? data.topupPacks : undefined;
+      const resolvedTier: "super_admin" | "user" | "guest" | undefined =
+        data.tier === "super_admin" || data.tier === "user" || data.tier === "guest"
+          ? data.tier
+          : undefined;
+      const resolvedUnlimited =
+        typeof data.isUnlimited === "boolean"
+          ? data.isUnlimited
+          : resolvedTier === "super_admin"
+            ? true
+            : undefined;
+      const tokBucket =
+        data.tokens && typeof data.tokens === "object" ? data.tokens : undefined;
 
       setQuotaInfo((prev) => ({
         ...(prev || {}),
+        tier: resolvedTier ?? prev?.tier,
+        isAdmin:
+          typeof data.isAdmin === "boolean"
+            ? data.isAdmin
+            : resolvedTier === "super_admin"
+              ? true
+              : prev?.isAdmin,
+        isUnlimited: resolvedUnlimited ?? prev?.isUnlimited,
+        tokens: tokBucket ?? prev?.tokens,
+        images:
+          data.images && typeof data.images === "object" ? data.images : prev?.images,
+        videos:
+          data.videos && typeof data.videos === "object" ? data.videos : prev?.videos,
         plan: data.plan === "pro" ? "pro" : data.plan === "free" ? "free" : prev?.plan,
         unit: "token",
         dailyLimit:
           typeof data.dailyLimit === "number" && Number.isFinite(data.dailyLimit)
             ? data.dailyLimit
-            : prev?.dailyLimit,
+            : typeof tokBucket?.limit === "number" && Number.isFinite(tokBucket.limit)
+              ? tokBucket.limit
+              : prev?.dailyLimit,
         usedTokens:
           typeof data.usedTokens === "number" && Number.isFinite(data.usedTokens)
             ? Math.max(0, data.usedTokens)
-            : prev?.usedTokens,
+            : typeof tokBucket?.used === "number" && Number.isFinite(tokBucket.used)
+              ? Math.max(0, tokBucket.used)
+              : prev?.usedTokens,
         remainingTokens:
           typeof data.remainingTokens === "number" && Number.isFinite(data.remainingTokens)
             ? Math.max(0, data.remainingTokens)
-            : prev?.remainingTokens,
+            : typeof tokBucket?.remaining === "number" && Number.isFinite(tokBucket.remaining)
+              ? Math.max(0, tokBucket.remaining)
+              : prev?.remainingTokens,
         bonusTokens:
           typeof data.bonusTokens === "number" && Number.isFinite(data.bonusTokens)
             ? Math.max(0, data.bonusTokens)
@@ -2584,13 +2636,6 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
 
   const fetchUserQuota = useCallback(
     async (options?: { force?: boolean }) => {
-      if (!authUser) {
-        setQuotaInfo(null);
-        setQuotaFetchStatus("idle");
-        hasQuotaLoadedRef.current = false;
-        lastQuotaFetchedAtRef.current = 0;
-        return;
-      }
       if (quotaInFlightRef.current) return;
       const now = Date.now();
       const shouldForce = options?.force ?? true;
@@ -2603,7 +2648,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
       }
       try {
         const headers = await buildAuthHeaders();
-        const response = await fetch(`${BACKEND_URL}/api/quota`, {
+        const response = await fetch(`${BACKEND_URL}/api/me`, {
           method: "GET",
           headers,
           credentials: "include",
@@ -2630,22 +2675,18 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
         quotaInFlightRef.current = false;
       }
     },
-    [authUser, buildAuthHeaders, applyTokenQuotaPayload]
+    [buildAuthHeaders, applyTokenQuotaPayload]
   );
 
   useEffect(() => {
-    if (authUser) {
-      void fetchUserQuota({ force: true });
-    } else {
-      hasQuotaLoadedRef.current = false;
-      setQuotaFetchStatus("idle");
-      setQuotaInfo(null);
-    }
-  }, [authUser, fetchUserQuota]);
+    hasQuotaLoadedRef.current = false;
+    lastQuotaFetchedAtRef.current = 0;
+    void fetchUserQuota({ force: true });
+  }, [authUser?.id, fetchUserQuota]);
 
   // Real-time quota sync when returning to the browser tab (30s cooldown prevents burst double-fetch)
   useEffect(() => {
-    if (!authUser || typeof document === "undefined") return;
+    if (typeof document === "undefined") return;
     const handleVisibilityOrFocus = () => {
       if (document.visibilityState === "visible") {
         void fetchUserQuota({ force: false });
@@ -2657,34 +2698,41 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
       document.removeEventListener("visibilitychange", handleVisibilityOrFocus);
       window.removeEventListener("focus", handleVisibilityOrFocus);
     };
-  }, [authUser, fetchUserQuota]);
+  }, [fetchUserQuota]);
 
   useEffect(() => {
     if (
-      authUser &&
-      (desktopSettingsPage === "account" ||
-        desktopSettingsPage === "quota" ||
-        expandedSettingsSection === "account" ||
-        expandedSettingsSection === "quota" ||
-        isSettingsModalOpen)
+      desktopSettingsPage === "account" ||
+      desktopSettingsPage === "quota" ||
+      expandedSettingsSection === "account" ||
+      expandedSettingsSection === "quota" ||
+      isSettingsModalOpen
     ) {
       void fetchUserQuota({ force: true });
     }
   }, [
-    authUser,
     desktopSettingsPage,
     expandedSettingsSection,
     isSettingsModalOpen,
     fetchUserQuota,
   ]);
 
+  const accountTier: "super_admin" | "user" | "guest" =
+    quotaInfo?.tier === "super_admin" || quotaInfo?.isUnlimited
+      ? "super_admin"
+      : authUser
+        ? "user"
+        : "guest";
+  const isSuperAdmin = accountTier === "super_admin";
+
   const hasLoadedQuota = Boolean(
-    quotaInfo &&
-      (typeof quotaInfo.remainingTokens === "number" ||
-        typeof quotaInfo.dailyLimit === "number")
+    isSuperAdmin ||
+      (quotaInfo &&
+        (typeof quotaInfo.remainingTokens === "number" ||
+          typeof quotaInfo.dailyLimit === "number"))
   );
   const isQuotaInitialLoading = Boolean(
-    authUser && !hasLoadedQuota && quotaFetchStatus !== "error"
+    !hasLoadedQuota && quotaFetchStatus !== "error"
   );
   const quotaPlan: "free" | "pro" = quotaInfo?.plan === "pro" ? "pro" : "free";
   const dailyTokenLimit =
@@ -2720,7 +2768,16 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
     Number.isFinite(quotaInfo.completionTokensUsed)
       ? Math.max(0, Math.round(quotaInfo.completionTokensUsed))
       : 0;
-  const quotaRowSummary = `${formatUsagePercentLabel(tokenUsagePercent)} terpakai`;
+  const quotaRowSummary = isSuperAdmin
+    ? "∞ Unlimited"
+    : `${formatUsagePercentLabel(tokenUsagePercent)} terpakai`;
+  const sidebarQuotaSummaryLabel = isSuperAdmin
+    ? "Token: ∞ Unlimited"
+    : hasLoadedQuota
+      ? `${formatCompactTokensId(remainingTokensCount)} token tersisa`
+      : authUser
+        ? "500rb token tersisa"
+        : "10rb token tersisa";
 
   const formatWeightMultiplier = (val: number): string =>
     Number.isInteger(val) ? `${val}×` : `${String(val).replace(".", ",")}×`;
@@ -5737,11 +5794,6 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
       sentAttachments?: AttachmentItem[];
     }> => {
       if (!authUser) {
-        const currentCount = getGuestMessageCount();
-        if (currentCount >= GUEST_MAX_MESSAGES) {
-          setIsGuestLimitModalOpen(true);
-          throw new Error("Batas pesan tamu tercapai. Silakan masuk untuk melanjutkan.");
-        }
         const nextCount = incrementGuestMessageCount();
         setGuestMessageCount(nextCount);
       }
@@ -6266,14 +6318,24 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
       // Sync remaining tokens immediately when exposed by backend header
       const remainingTokensHeader = response.headers.get("X-Axioma-Remaining-Tokens");
       if (remainingTokensHeader !== null && remainingTokensHeader.trim() !== "") {
-        const parsedTokens = Number(remainingTokensHeader);
-        if (Number.isFinite(parsedTokens) && parsedTokens >= 0) {
+        if (remainingTokensHeader.trim().toLowerCase() === "unlimited") {
           setQuotaInfo((prev) => ({
             ...(prev || {}),
-            unit: "token",
-            remainingTokens: Math.round(parsedTokens),
+            tier: "super_admin",
+            isAdmin: true,
+            isUnlimited: true,
             triggeredByLimit: false,
           }));
+        } else {
+          const parsedTokens = Number(remainingTokensHeader);
+          if (Number.isFinite(parsedTokens) && parsedTokens >= 0) {
+            setQuotaInfo((prev) => ({
+              ...(prev || {}),
+              unit: "token",
+              remainingTokens: Math.round(parsedTokens),
+              triggeredByLimit: false,
+            }));
+          }
         }
       }
 
@@ -6295,6 +6357,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
         let returnedMessageId: string | undefined;
         let returnedImageUrl: string | undefined;
         let returnedVideoUrl: string | undefined;
+        let returnedAspectRatio: string | undefined;
         let returnedMediaType: "image" | "video" | undefined;
         let returnedMediaTitle: string | undefined;
         let returnedMediaPrompt: string | undefined;
@@ -6305,11 +6368,13 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
         let hasPendingChunkUpdate = false;
         let sseServerErrorMessage: string | null = null;
         let sseServerErrorCode: string | null = null;
+        let sseServerRequiresAuth = false;
 
         // Initialize 30s idle timeout for active streaming (#1)
         resetIdleTimeout();
 
         const upsertStreamMediaBubble = () => {
+          setActiveMediaStatus(null);
           const fallbackCaption =
             accumulatedText.trim() || "Berikut visualisasi sesuai permintaan Anda:";
           if (!streamBubbleCreated) {
@@ -6326,6 +6391,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
               agentName: returnedAgentName,
               imageUrl: returnedImageUrl,
               videoUrl: returnedVideoUrl,
+              aspectRatio: returnedAspectRatio,
               mediaType: returnedMediaType,
               mediaTitle: returnedMediaTitle,
               mediaPrompt: returnedMediaPrompt ?? returnedRevisedPrompt,
@@ -6348,6 +6414,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
                               content: accumulatedText || m.content || fallbackCaption,
                               imageUrl: returnedImageUrl ?? m.imageUrl,
                               videoUrl: returnedVideoUrl ?? m.videoUrl,
+                              aspectRatio: returnedAspectRatio ?? m.aspectRatio,
                               mediaType: returnedMediaType ?? m.mediaType,
                               mediaTitle: returnedMediaTitle ?? m.mediaTitle,
                               mediaPrompt:
@@ -6383,6 +6450,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
                             content: currentText,
                             imageUrl: returnedImageUrl ?? m.imageUrl,
                             videoUrl: returnedVideoUrl ?? m.videoUrl,
+                            aspectRatio: returnedAspectRatio ?? m.aspectRatio,
                             mediaType: returnedMediaType ?? m.mediaType,
                             mediaTitle: returnedMediaTitle ?? m.mediaTitle,
                             mediaPrompt:
@@ -6426,6 +6494,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
           const hasEventMedia = Boolean(extractedMedia.imageUrl || extractedMedia.videoUrl);
           if (extractedMedia.imageUrl) returnedImageUrl = extractedMedia.imageUrl;
           if (extractedMedia.videoUrl) returnedVideoUrl = extractedMedia.videoUrl;
+          if (extractedMedia.aspectRatio) returnedAspectRatio = extractedMedia.aspectRatio;
           if (extractedMedia.mediaType) returnedMediaType = extractedMedia.mediaType;
           if (extractedMedia.mediaTitle) returnedMediaTitle = extractedMedia.mediaTitle;
           if (extractedMedia.mediaPrompt) returnedMediaPrompt = extractedMedia.mediaPrompt;
@@ -6439,25 +6508,46 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
             hasReceivedContent = true;
           }
 
-          if (payload.type === "status") {
+          if (payload.type === "media_status" || payload.type === "status") {
             const explicitStatusMedia = payload.mediaType;
-            const lowerStatus = typeof payload.text === "string" ? payload.text.toLowerCase() : "";
-            if (typeof payload.progress === "number" && Number.isFinite(payload.progress)) {
-              setVideoRenderProgress(Math.min(98, Math.max(5, Math.round(payload.progress))));
+            const stageLabel =
+              typeof payload.stage === "string" && payload.stage.trim()
+                ? payload.stage.trim()
+                : typeof payload.text === "string" && payload.text.trim()
+                  ? payload.text.trim()
+                  : undefined;
+            const lowerStatus = (stageLabel || "").toLowerCase();
+            const clampedProg =
+              typeof payload.progress === "number" && Number.isFinite(payload.progress)
+                ? Math.min(98, Math.max(5, Math.round(payload.progress)))
+                : undefined;
+            if (clampedProg !== undefined) {
+              setVideoRenderProgress(clampedProg);
             }
-            if (
+            const isImgStatus =
               explicitStatusMedia === "image" ||
               lowerStatus.includes("gambar") ||
               lowerStatus.includes("foto") ||
               lowerStatus.includes("image") ||
-              lowerStatus.includes("visual")
-            ) {
-              setActiveLoadingContext("image");
-            } else if (
-              explicitStatusMedia === "video" ||
-              lowerStatus.includes("video")
-            ) {
-              setActiveLoadingContext("video");
+              lowerStatus.includes("visual");
+            const isVidStatus =
+              explicitStatusMedia === "video" || lowerStatus.includes("video");
+
+            if (isImgStatus || isVidStatus) {
+              const kind: "image" | "video" = isVidStatus ? "video" : "image";
+              const ratio =
+                typeof payload.aspectRatio === "string" && payload.aspectRatio.trim()
+                  ? payload.aspectRatio.trim()
+                  : kind === "video"
+                    ? "16:9"
+                    : "1:1";
+              setActiveLoadingContext(kind);
+              setActiveMediaStatus({
+                mediaType: kind,
+                aspectRatio: ratio,
+                stage: stageLabel,
+                progress: clampedProg,
+              });
             }
             return;
           }
@@ -6488,6 +6578,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
             payload.type === "video" ||
             payload.type === "media"
           ) {
+            setActiveMediaStatus(null);
             if (typeof payload.text === "string" && payload.text.trim() && !accumulatedText) {
               accumulatedText = payload.text;
             }
@@ -6513,6 +6604,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
                 agentName: returnedAgentName,
                 imageUrl: returnedImageUrl,
                 videoUrl: returnedVideoUrl,
+                aspectRatio: returnedAspectRatio,
                 mediaType: returnedMediaType,
                 mediaTitle: returnedMediaTitle,
                 revisedPrompt: returnedRevisedPrompt,
@@ -6522,6 +6614,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
               hasPendingChunkUpdate = true;
             }
           } else if (payload.type === "done") {
+            setActiveMediaStatus(null);
             flushIncomingStreamText();
             if (
               typeof payload.data === "string" &&
@@ -6545,6 +6638,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
               returnedMessageId = realAiId;
             }
             if (
+              payload.isUnlimited === true ||
               typeof payload.remainingTokens === "number" ||
               typeof payload.usedTokens === "number"
             ) {
@@ -6562,6 +6656,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
               upsertStreamMediaBubble();
             }
           } else if (payload.type === "error") {
+            setActiveMediaStatus(null);
             flushIncomingStreamText();
             if (process.env.NODE_ENV !== "production") {
               console.warn("[SSE_EVENT_ERROR]", { rawEvent, payload });
@@ -6571,8 +6666,8 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
               return;
             }
             const baseServerErrorMessage =
-              (typeof payload.error === "string" && payload.error.trim()) ||
               (typeof payload.message === "string" && payload.message.trim()) ||
+              (typeof payload.error === "string" && payload.error.trim()) ||
               "Gagal menerima streaming balasan dari server.";
             const devDebugSuffix =
               process.env.NODE_ENV !== "production" &&
@@ -6581,6 +6676,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
                 ? ` [Debug: ${payload.debugReason.trim().slice(0, 240)}]`
                 : "";
             sseServerErrorCode = typeof payload.code === "string" ? payload.code : null;
+            sseServerRequiresAuth = Boolean(payload.requiresAuth);
             sseServerErrorMessage = `${baseServerErrorMessage}${devDebugSuffix}`;
             return;
           } else if (hasEventMedia) {
@@ -6683,10 +6779,16 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
             );
           }
 
+          const isQuotaExceededErr =
+            String(sseServerErrorCode || "").toLowerCase() === "quota_exceeded";
           const isNeutralMediaUnavailable =
             sseServerErrorCode === "media_billing_or_quota" ||
             sseServerErrorCode === "media_gen_failed";
-          const errHeading = isNeutralMediaUnavailable
+          const errHeading = isQuotaExceededErr
+            ? sseServerRequiresAuth
+              ? "Kuota Mode Tamu Telah Habis"
+              : sseServerErrorMessage
+            : isNeutralMediaUnavailable
             ? "Layanan pembuatan media sedang tidak tersedia sementara. Silakan coba lagi beberapa saat nanti."
             : sseServerErrorCode === "media_safety_blocked"
             ? "Permintaan Media Dibatasi Kebijakan Keamanan"
@@ -6701,6 +6803,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
             sender: "ai",
             content: errHeading,
             isError: true,
+            requiresAuth: Boolean(isQuotaExceededErr && sseServerRequiresAuth),
             errorDetail: cleanedErrDetail,
             retryPayload: {
               chatId: targetChatId,
@@ -6709,7 +6812,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
               regenerate: options?.regenerate,
             },
           });
-          showToastNotice(sseServerErrorMessage, 3500, { critical: true });
+          showToastNotice(sseServerErrorMessage, 3500, { critical: !sseServerRequiresAuth });
           scrollToBottom(false);
           return;
         }
@@ -6740,6 +6843,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
             agentName: returnedAgentName,
             imageUrl: returnedImageUrl,
             videoUrl: returnedVideoUrl,
+            aspectRatio: returnedAspectRatio,
             mediaType: returnedMediaType,
             mediaTitle: returnedMediaTitle,
             mediaPrompt: returnedMediaPrompt ?? returnedRevisedPrompt,
@@ -6768,6 +6872,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
                             agentName: returnedAgentName,
                             imageUrl: returnedImageUrl ?? m.imageUrl,
                             videoUrl: returnedVideoUrl ?? m.videoUrl,
+                            aspectRatio: returnedAspectRatio ?? m.aspectRatio,
                             mediaType: returnedMediaType ?? m.mediaType,
                             mediaTitle: returnedMediaTitle ?? m.mediaTitle,
                             mediaPrompt:
@@ -6795,19 +6900,50 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
         const hasJsonMedia = Boolean(jsonMedia.imageUrl || jsonMedia.videoUrl);
 
         if (!response.ok || (!result?.success && !hasJsonMedia)) {
-          if (response.status === 429 && result?.code === "QUOTA_EXCEEDED") {
+          const errCodeLower = String(result?.code || "").toLowerCase();
+          if (response.status === 429 && errCodeLower === "quota_exceeded") {
+            const quotaMsg =
+              (typeof result?.message === "string" && result.message.trim()) ||
+              (typeof result?.error === "string" && result.error.trim()) ||
+              "Batas token harian tercapai. Kuota akan otomatis di-reset besok.";
+            if (result?.requiresAuth) {
+              appendMessageToChat(targetChatId, {
+                id: `ai-err-${Date.now()}`,
+                sender: "ai",
+                content: "Kuota Mode Tamu Telah Habis",
+                isError: true,
+                requiresAuth: true,
+                errorDetail: quotaMsg,
+                retryPayload: {
+                  chatId: targetChatId,
+                  sessionId: sessionPayloadId,
+                  content: userText,
+                  regenerate: options?.regenerate,
+                },
+              });
+              showToastNotice(quotaMsg, 3500);
+              scrollToBottom(false);
+              return;
+            }
             applyTokenQuotaPayload(result, {
               triggeredByLimit: true,
               markSyncedNow: true,
             });
             receivedRealtimeTokenSummary = true;
-            showToastNotice(
-              typeof result?.message === "string" && result.message.trim()
-                ? result.message
-                : "Kuota token harian Anda telah habis.",
-              3500
-            );
-            setIsUpgradeModalOpen(true);
+            appendMessageToChat(targetChatId, {
+              id: `ai-err-${Date.now()}`,
+              sender: "ai",
+              content: quotaMsg,
+              isError: true,
+              retryPayload: {
+                chatId: targetChatId,
+                sessionId: sessionPayloadId,
+                content: userText,
+                regenerate: options?.regenerate,
+              },
+            });
+            showToastNotice(quotaMsg, 3500);
+            scrollToBottom(false);
             return;
           }
 
@@ -7054,15 +7190,16 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
       setChatGenerating(targetChatId, false);
       setChatStreamingMsgId(targetChatId, null);
       setVideoRenderProgress(null);
+      setActiveMediaStatus(null);
       setActiveLoadingContext((prev) =>
         prev === "image" || prev === "video" || prev === "chat" ? null : prev
       );
       isSubmittingRef.current = false;
       setIsSubmitting(false);
       focusDesktopTextarea();
-      // Sync sidebar & daily token quota with backend after AI reply completes (skip redundant fetch if SSE done already synced)
+      // Sync sidebar & daily 3-tier quota (`/api/me`) after AI reply completes for Guest, User, & Super Admin
       void refreshChatHistory();
-      if (authUser && !receivedRealtimeTokenSummary) {
+      if (!receivedRealtimeTokenSummary) {
         void fetchUserQuota({ force: true });
       }
     }
@@ -7073,11 +7210,6 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
     if (!trimmed || isSubmittingEdit) return;
 
     if (!authUser) {
-      const currentCount = getGuestMessageCount();
-      if (currentCount >= GUEST_MAX_MESSAGES) {
-        setIsGuestLimitModalOpen(true);
-        return;
-      }
       const nextCount = incrementGuestMessageCount();
       setGuestMessageCount(nextCount);
     }
@@ -7150,11 +7282,6 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
     if (isLoading || isGenerating) return;
 
     if (!authUser) {
-      const currentCount = getGuestMessageCount();
-      if (currentCount >= GUEST_MAX_MESSAGES) {
-        setIsGuestLimitModalOpen(true);
-        return;
-      }
       const nextCount = incrementGuestMessageCount();
       setGuestMessageCount(nextCount);
     }
@@ -7394,11 +7521,6 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
     }
 
     if (!authUser) {
-      const currentCount = getGuestMessageCount();
-      if (currentCount >= GUEST_MAX_MESSAGES) {
-        setIsGuestLimitModalOpen(true);
-        return;
-      }
       const nextCount = incrementGuestMessageCount();
       setGuestMessageCount(nextCount);
     }
@@ -8242,6 +8364,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
           onUpdateRequirementLockItems={handleUpdateRequirementLockItems}
           isQuotaInitialLoading={isQuotaInitialLoading}
           hasLoadedQuota={hasLoadedQuota}
+          isSuperAdmin={isSuperAdmin}
           quotaPlan={quotaPlan}
           dailyTokenLimit={dailyTokenLimit}
           usedTokensCount={usedTokensCount}
@@ -8291,6 +8414,9 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
               ? (userName || "N").trim().charAt(0).toUpperCase()
               : toTitleCase(userName)?.charAt(0) || "T"
           }
+          accountTier={accountTier}
+          isUnlimited={isSuperAdmin}
+          quotaSummaryLabel={sidebarQuotaSummaryLabel}
           onClose={() => setIsProfileDropdownOpen(false)}
           onOpenSettings={(expandedSection) => openSettingsModal("main", expandedSection ?? null)}
           onOpenAuthModal={() => setIsAuthModalOpen(true)}
@@ -8703,52 +8829,92 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
                     : "md:max-lg:hidden"
               }`}
             >
-              <button
-                type="button"
-                onClick={() => {
-                  if (typeof window !== "undefined" && window.innerWidth >= 768) {
-                    if (isProfileDropdownOpen && profileAnchor === "sidebar") {
-                      setIsProfileDropdownOpen(false);
-                    } else {
-                      setProfileAnchor("sidebar");
-                      setIsProfileDropdownOpen(true);
-                    }
-                  } else {
-                    setIsSettingsMenuOpen((prev) => !prev);
-                  }
-                }}
-                className="min-w-0 flex-1 truncate text-left text-[14.5px] font-medium leading-none text-zinc-900 dark:text-zinc-100 cursor-pointer font-sans"
-              >
-                {authUser ? userName : "Mode Tamu"}
-              </button>
-              {authUser &&
-                (quotaPlan === "pro" ? (
+              <div className="min-w-0 flex-1 flex flex-col gap-0.5">
+                <div className="min-w-0 flex items-center gap-1.5">
                   <button
                     type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      openQuotaSettings();
+                    onClick={() => {
+                      if (typeof window !== "undefined" && window.innerWidth >= 768) {
+                        if (isProfileDropdownOpen && profileAnchor === "sidebar") {
+                          setIsProfileDropdownOpen(false);
+                        } else {
+                          setProfileAnchor("sidebar");
+                          setIsProfileDropdownOpen(true);
+                        }
+                      } else {
+                        setIsSettingsMenuOpen((prev) => !prev);
+                      }
                     }}
-                    title="Lihat Batas penggunaan"
-                    aria-label="Status paket PRO, buka Batas penggunaan"
-                    className="inline-flex items-center bg-zinc-950 text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 text-[10px] font-semibold leading-none tracking-wider uppercase px-1.5 py-1 rounded shrink-0 transition-colors cursor-pointer font-sans"
+                    className="min-w-0 flex-1 truncate text-left text-[14px] font-medium leading-tight text-zinc-900 dark:text-zinc-100 cursor-pointer font-sans"
                   >
-                    PRO
+                    {authUser ? userName : "Mode Tamu"}
                   </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      openQuotaSettings();
-                    }}
-                    title="Lihat Batas penggunaan"
-                    aria-label="Status paket FREE, buka Batas penggunaan"
-                    className="inline-flex items-center border border-zinc-300 hover:border-zinc-500 dark:border-zinc-700 dark:hover:border-zinc-500 text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100 text-[10px] font-medium leading-none uppercase px-1.5 py-1 rounded shrink-0 transition-colors cursor-pointer font-sans"
-                  >
-                    FREE
-                  </button>
-                ))}
+                  {isSuperAdmin ? (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        openQuotaSettings();
+                      }}
+                      title="Super Admin — Token Unlimited"
+                      aria-label="Status Super Admin"
+                      className="inline-flex items-center bg-emerald-500/15 text-emerald-700 hover:bg-emerald-500/25 dark:text-emerald-300 border border-emerald-500/30 text-[9.5px] font-semibold leading-none tracking-wide uppercase px-1.5 py-1 rounded shrink-0 transition-colors cursor-pointer font-sans"
+                    >
+                      Super Admin
+                    </button>
+                  ) : authUser ? (
+                    quotaPlan === "pro" ? (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          openQuotaSettings();
+                        }}
+                        title="Lihat Batas penggunaan"
+                        aria-label="Status paket PRO, buka Batas penggunaan"
+                        className="inline-flex items-center bg-zinc-950 text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 text-[10px] font-semibold leading-none tracking-wider uppercase px-1.5 py-1 rounded shrink-0 transition-colors cursor-pointer font-sans"
+                      >
+                        PRO
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          openQuotaSettings();
+                        }}
+                        title="Lihat Batas penggunaan"
+                        aria-label="Status paket FREE, buka Batas penggunaan"
+                        className="inline-flex items-center border border-zinc-300 hover:border-zinc-500 dark:border-zinc-700 dark:hover:border-zinc-500 text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100 text-[10px] font-medium leading-none uppercase px-1.5 py-1 rounded shrink-0 transition-colors cursor-pointer font-sans"
+                      >
+                        FREE
+                      </button>
+                    )
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setIsAuthModalOpen(true);
+                      }}
+                      title="Hubungkan Akun"
+                      className="inline-flex items-center bg-zinc-900 text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 text-[9.5px] font-semibold leading-none px-2 py-1 rounded-md shrink-0 transition-colors cursor-pointer font-sans"
+                    >
+                      Hubungkan Akun
+                    </button>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    openQuotaSettings();
+                  }}
+                  className="text-left text-[11px] font-normal leading-tight text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200 truncate tabular-nums cursor-pointer"
+                >
+                  <span>{sidebarQuotaSummaryLabel}</span>
+                </button>
+              </div>
             </div>
           </div>
 
@@ -9051,6 +9217,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
               onUpdateRequirementLockItems={handleUpdateRequirementLockItems}
               isQuotaInitialLoading={isQuotaInitialLoading}
               hasLoadedQuota={hasLoadedQuota}
+              isSuperAdmin={isSuperAdmin}
               quotaPlan={quotaPlan}
               quotaExpiresAt={quotaInfo?.expiresAt}
               dailyTokenLimit={dailyTokenLimit}
@@ -9195,6 +9362,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
                   onFeedbackCommentDraftChange={handleFeedbackCommentDraftChange}
                   onSubmitFeedbackComment={handleSubmitFeedbackCommentStable}
                   onCloseFeedbackComment={handleCloseFeedbackComment}
+                  onOpenAuthModal={() => setIsAuthModalOpen(true)}
                 />
               );
             })}
@@ -9209,13 +9377,36 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
               const lastUserHasAttachment = Boolean(lastUserMsgObj?.attachments?.length);
               const mediaIntent = detectMediaIntent(lastUserMsg, lastUserHasAttachment);
               const isImagePending =
+                activeMediaStatus?.mediaType === "image" ||
                 activeLoadingContext === "image" ||
                 activeMediaModeRef.current === "image" ||
                 (!lastUserHasAttachment && mediaIntent.type === "image");
               const isVideoPending =
+                activeMediaStatus?.mediaType === "video" ||
                 activeLoadingContext === "video" ||
                 activeMediaModeRef.current === "video" ||
                 (!lastUserHasAttachment && mediaIntent.type === "video");
+
+              const pendingRatio =
+                activeMediaStatus?.aspectRatio || (isVideoPending ? "16:9" : "1:1");
+              const shimmerGeometryClass =
+                pendingRatio === "9:16"
+                  ? "aspect-[9/16] max-w-[230px] sm:max-w-[260px]"
+                  : pendingRatio === "3:4"
+                  ? "aspect-[3/4] max-w-[260px] sm:max-w-[310px]"
+                  : pendingRatio === "4:3"
+                  ? "aspect-[4/3] max-w-[330px] sm:max-w-[420px]"
+                  : pendingRatio === "16:9"
+                  ? "aspect-video max-w-[340px] sm:max-w-[460px]"
+                  : "aspect-square max-w-[300px] sm:max-w-[360px]";
+
+              const stageMessage =
+                activeMediaStatus?.stage ||
+                (isImagePending
+                  ? "Merender visual beresolusi tinggi..."
+                  : "Menyiapkan video sesuai permintaan...");
+              const effectiveVideoProgress =
+                activeMediaStatus?.progress ?? videoRenderProgress;
 
               let thinkingText = "Menyusun jawaban...";
               if (activeLoadingContext === "pdf") {
@@ -9223,9 +9414,9 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
               } else if (activeLoadingContext === "vision") {
                 thinkingText = "Mengekstrak informasi dari gambar...";
               } else if (isImagePending) {
-                thinkingText = "Membuat gambar sesuai permintaan...";
+                thinkingText = stageMessage;
               } else if (isVideoPending) {
-                thinkingText = "Menyiapkan video sesuai permintaan...";
+                thinkingText = stageMessage;
               } else if (activeLoadingContext === "lens" || thinkingMode === "critical") {
                 thinkingText = "Menganalisis peluang & celah...";
               } else if (waitingSeconds >= 25) {
@@ -9250,7 +9441,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
                       </div>
                     ) : isVideoPending ? (
                       <div className="w-6 h-6 rounded-md bg-zinc-200/70 border border-zinc-300/80 dark:bg-white/[0.06] dark:border-white/10 flex items-center justify-center shrink-0">
-                        <Video className="w-3.5 h-3.5 text-zinc-700 dark:text-zinc-300 animate-axioma-breathe" strokeWidth={1.5} />
+                        <Video className="w-3.5 h-3.5 text-zinc-700 dark:text-zinc-400 animate-axioma-breathe" strokeWidth={1.5} />
                       </div>
                     ) : (
                       <AxiomaLogoMark className="w-5 h-5 shrink-0 animate-axioma-breathe" />
@@ -9260,49 +9451,47 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
                     </span>
                   </div>
 
-                  {/* Clean Shimmer Box & Video Progress Bar during visual/video rendering */}
+                  {/* Clean Aspect-Aware Shimmer Placeholder Card & Progress Bar */}
                   {(isImagePending || isVideoPending) && (
-                    <div className="ml-0 sm:ml-9 w-full max-w-[340px] sm:max-w-[440px] aspect-video rounded-2xl bg-zinc-100 border border-zinc-200 dark:bg-zinc-900/80 dark:border-white/10 overflow-hidden relative p-4 flex flex-col justify-between shadow-sm dark:shadow-lg">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2">
+                    <div
+                      className={`ml-0 sm:ml-9 w-full ${shimmerGeometryClass} rounded-2xl bg-gradient-to-br from-zinc-100 via-zinc-200/60 to-zinc-100 dark:from-zinc-900/90 dark:via-zinc-800/60 dark:to-zinc-900/90 border border-zinc-200/90 dark:border-white/10 overflow-hidden relative p-4 flex flex-col justify-between shadow-sm dark:shadow-lg animate-pulse`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
                           {isImagePending ? (
-                            <Palette className="w-4 h-4 text-zinc-600 dark:text-zinc-400 animate-pulse" strokeWidth={1.5} />
+                            <Palette className="w-4 h-4 text-zinc-600 dark:text-zinc-400 shrink-0" strokeWidth={1.5} />
                           ) : (
-                            <Video className="w-4 h-4 text-zinc-600 dark:text-zinc-400 animate-pulse" strokeWidth={1.5} />
+                            <Video className="w-4 h-4 text-zinc-600 dark:text-zinc-400 shrink-0" strokeWidth={1.5} />
                           )}
-                          <span className="text-xs text-zinc-600 dark:text-zinc-400 font-medium">
+                          <span className="text-xs text-zinc-700 dark:text-zinc-300 font-medium truncate">
                             <span>{isImagePending ? "Menyiapkan Gambar" : "Merender Video"}</span>
                           </span>
                         </div>
-                        <span className="text-[11px] text-zinc-600 dark:text-zinc-500 animate-pulse tabular-nums">
+                        <span className="text-[11px] text-zinc-500 dark:text-zinc-400 tabular-nums shrink-0">
                           <span>
-                            {isVideoPending && videoRenderProgress !== null
-                              ? `${videoRenderProgress}%`
-                              : "Memproses..."}
+                            {isVideoPending && effectiveVideoProgress !== null && effectiveVideoProgress !== undefined
+                              ? `${effectiveVideoProgress}%`
+                              : pendingRatio}
                           </span>
                         </span>
                       </div>
                       <div className="w-full space-y-1.5">
-                        <div className="w-full h-1.5 rounded-full bg-zinc-200 dark:bg-white/10 overflow-hidden">
+                        <div className="w-full h-1.5 rounded-full bg-zinc-200/90 dark:bg-white/10 overflow-hidden">
                           <div
                             style={
-                              isVideoPending && videoRenderProgress !== null
-                                ? { width: `${videoRenderProgress}%` }
+                              isVideoPending && effectiveVideoProgress !== null && effectiveVideoProgress !== undefined
+                                ? { width: `${effectiveVideoProgress}%` }
                                 : undefined
                             }
                             className={`${
-                              isVideoPending && videoRenderProgress !== null
+                              isVideoPending && effectiveVideoProgress !== null && effectiveVideoProgress !== undefined
                                 ? "transition-[width] duration-500 ease-out"
                                 : "w-2/5"
-                            } h-full rounded-full bg-zinc-500 dark:bg-zinc-400 animate-pulse`}
+                            } h-full rounded-full bg-zinc-700 dark:bg-zinc-300`}
                           />
                         </div>
-                        <p className="text-[11px] text-zinc-600 dark:text-zinc-500 text-right">
-                          <span>
-                            {isImagePending
-                              ? "Membuat gambar sesuai permintaan..."
-                              : "Menyiapkan video sesuai permintaan..."}
-                          </span>
+                        <p className="text-[11px] text-zinc-600 dark:text-zinc-400 text-right truncate">
+                          <span>{stageMessage}</span>
                         </p>
                       </div>
                     </div>

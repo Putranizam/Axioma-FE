@@ -7,6 +7,7 @@ interface AiImageCardProps {
   src: string;
   alt: string;
   title?: string;
+  aspectRatio?: string;
   onOpenLightbox?: (url: string, name: string) => void;
 }
 
@@ -71,9 +72,17 @@ export function normalizeMediaUrlForClient(
   return cleanRawMediaUrl(rawSrc);
 }
 
-function AiImageCardInner({ src, alt, title, onOpenLightbox }: AiImageCardProps) {
+function AiImageCardInner({ src, alt, title, aspectRatio, onOpenLightbox }: AiImageCardProps) {
   const displayTitle = useMemo(() => formatCleanMediaTitle(title || alt), [title, alt]);
   const resolvedSrc = useMemo(() => cleanRawMediaUrl(src), [src]);
+  const skeletonAspectClass = useMemo(() => {
+    const r = (aspectRatio || "").trim();
+    if (r === "16:9") return "aspect-video";
+    if (r === "9:16") return "aspect-[9/16]";
+    if (r === "4:3") return "aspect-[4/3]";
+    if (r === "3:4") return "aspect-[3/4]";
+    return "aspect-square";
+  }, [aspectRatio]);
   const [currentSrc, setCurrentSrc] = useState<string>(resolvedSrc);
   const [isLoaded, setIsLoaded] = useState<boolean>(false);
   const [hasError, setHasError] = useState<boolean>(false);
@@ -166,7 +175,9 @@ function AiImageCardInner({ src, alt, title, onOpenLightbox }: AiImageCardProps)
     >
       {/* Shimmer Loading Skeleton */}
       {!isLoaded && !hasError && (
-        <div className="aspect-square w-full bg-bg-elevated/80 animate-pulse flex flex-col items-center justify-center gap-2.5 text-text-muted select-none">
+        <div
+          className={`${skeletonAspectClass} w-full bg-bg-elevated/80 animate-pulse flex flex-col items-center justify-center gap-2.5 text-text-muted select-none`}
+        >
           <Loader2 className="w-6 h-6 animate-spin text-icon-muted" />
           <span className="text-xs font-medium tracking-tight">Menyiapkan gambar...</span>
         </div>
