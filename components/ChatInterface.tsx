@@ -6683,19 +6683,25 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
             );
           }
 
-          const errHeading =
-            sseServerErrorCode === "media_billing_or_quota"
-              ? "Layanan Media Memerlukan Billing / Kuota API"
-              : sseServerErrorCode === "media_safety_blocked"
-              ? "Permintaan Media Dibatasi Kebijakan Keamanan"
-              : "Gagal mendapat balasan, coba lagi.";
+          const isNeutralMediaUnavailable =
+            sseServerErrorCode === "media_billing_or_quota" ||
+            sseServerErrorCode === "media_gen_failed";
+          const errHeading = isNeutralMediaUnavailable
+            ? "Layanan pembuatan media sedang tidak tersedia sementara. Silakan coba lagi beberapa saat nanti."
+            : sseServerErrorCode === "media_safety_blocked"
+            ? "Permintaan Media Dibatasi Kebijakan Keamanan"
+            : "Gagal mendapat balasan, coba lagi.";
+          const cleanedErrDetail =
+            sseServerErrorMessage && sseServerErrorMessage.trim() !== errHeading
+              ? sseServerErrorMessage
+              : undefined;
 
           appendMessageToChat(targetChatId, {
             id: `ai-err-${Date.now()}`,
             sender: "ai",
             content: errHeading,
             isError: true,
-            errorDetail: sseServerErrorMessage,
+            errorDetail: cleanedErrDetail,
             retryPayload: {
               chatId: targetChatId,
               sessionId: sessionPayloadId,

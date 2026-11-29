@@ -46,7 +46,7 @@ export async function GET(req: NextRequest) {
         {
           error:
             (typeof errJson?.error === "string" && errJson.error) ||
-            "Layanan pembuatan gambar memerlukan aktivasi billing atau kuota API sudah mencapai batas.",
+            "Layanan pembuatan media sedang tidak tersedia sementara. Silakan coba lagi beberapa saat nanti.",
           code: errJson?.code || "media_gen_failed",
         },
         { status: upstreamRes.status }
