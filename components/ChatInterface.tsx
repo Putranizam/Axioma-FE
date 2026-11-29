@@ -814,6 +814,26 @@ function getTimeGroupLabel(timestampMs: number, now: Date): TimeGroupLabel {
   return "Lebih lama";
 }
 
+function resolveAccountDefaultName(user: {
+  email?: string | null;
+  user_metadata?: Record<string, unknown>;
+} | null | undefined): string {
+  if (!user) return "";
+  const explicitMeta =
+    (typeof user.user_metadata?.display_name === "string" && user.user_metadata.display_name.trim()) ||
+    (typeof user.user_metadata?.full_name === "string" && user.user_metadata.full_name.trim()) ||
+    (typeof user.user_metadata?.name === "string" && user.user_metadata.name.trim()) ||
+    "";
+  if (explicitMeta) {
+    return explicitMeta;
+  }
+  const email = typeof user.email === "string" ? user.email.trim() : "";
+  if (email.toLowerCase() === "axiomamyid@gmail.com") {
+    return "Axioma";
+  }
+  return email ? email.split("@")[0] || "" : "";
+}
+
 function toTitleCase(str: string): string {
   if (!str) return "";
   return str
@@ -1209,13 +1229,15 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
   const avatarUrl = authUser
     ? authUser.user_metadata?.avatar_url || authUser.user_metadata?.picture || null
     : null;
+  const effectiveStoredDisplayName =
+    authUser?.email?.toLowerCase() === "axiomamyid@gmail.com" &&
+    displayName.trim().toLowerCase() === "axiomamyid"
+      ? "Axioma"
+      : displayName;
   const rawUserName = authUser
-    ? displayName ||
-    authUser.user_metadata?.display_name ||
-    authUser.user_metadata?.full_name ||
-    authUser.user_metadata?.name ||
-    authUser.email?.split("@")[0] ||
-    "Pengguna"
+    ? effectiveStoredDisplayName ||
+      resolveAccountDefaultName(authUser) ||
+      "Pengguna"
     : "Mode Tamu";
   const userName = toTitleCase(rawUserName);
 
@@ -2057,10 +2079,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
           typeof session.user.user_metadata?.display_name === "string"
             ? session.user.user_metadata.display_name.trim()
             : "";
-        const fallbackName =
-          session.user.user_metadata?.full_name ||
-          session.user.user_metadata?.name ||
-          session.user.email?.split("@")[0];
+        const fallbackName = resolveAccountDefaultName(session.user);
         const resolvedName = explicitDisplayName || (fallbackName ? toTitleCase(fallbackName) : "");
         const prev = lastAuthIdentityRef.current;
         if (
@@ -2903,10 +2922,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
             showToastNotice(`Gagal memproses sesi login: ${error.message}`);
           } else if (user) {
             setAuthUser(user);
-            const name =
-              user.user_metadata?.full_name ||
-              user.user_metadata?.name ||
-              user.email?.split("@")[0];
+            const name = resolveAccountDefaultName(user);
             if (name) {
               const formatted = toTitleCase(name);
               setDisplayName(formatted);
@@ -8421,7 +8437,11 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
           isAuthenticated={Boolean(authUser)}
           authUserEmail={authUser?.email || null}
           formattedDisplayName={
-            displayName ? toTitleCase(displayName) : authUser ? "Pengguna" : "Mode Tamu"
+            effectiveStoredDisplayName
+              ? toTitleCase(effectiveStoredDisplayName)
+              : authUser
+                ? userName || "Pengguna"
+                : "Mode Tamu"
           }
           avatarInitial={
             authUser
@@ -10640,10 +10660,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
             setAuthToken(accessToken);
           }
           setAuthUser(user);
-          const fullName =
-            user.user_metadata?.full_name ||
-            user.user_metadata?.name ||
-            user.email?.split("@")[0];
+          const fullName = resolveAccountDefaultName(user);
           if (fullName) {
             const formatted = toTitleCase(fullName);
             setDisplayName(formatted);

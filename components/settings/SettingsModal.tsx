@@ -359,7 +359,7 @@ export function SettingsModal({
                           </div>
                           <p className="text-[11.5px] text-zinc-500 dark:text-zinc-400 leading-relaxed tabular-nums">
                             {isSuperAdmin
-                              ? "Super Admin · Token: ∞ Unlimited · Gambar: ∞ Unlimited"
+                              ? "Axioma Team · Token: ∞ Unlimited · Gambar: ∞ Unlimited"
                               : isQuotaInitialLoading
                               ? "Memuat kuota harian..."
                               : !hasLoadedQuota

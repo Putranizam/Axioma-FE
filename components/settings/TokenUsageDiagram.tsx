@@ -56,11 +56,11 @@ export function TokenUsageDiagram({
               Status Akun
             </div>
             <div className="mt-0.5 text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-              Super Admin
+              Axioma Team
             </div>
           </div>
-          <span className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 text-[10.5px] font-semibold tracking-wider uppercase px-2.5 py-0.5 rounded-full">
-            Super Admin
+          <span className="bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-400/30 text-[10.5px] font-semibold tracking-wider uppercase px-2.5 py-0.5 rounded-full">
+            Axioma Team
           </span>
         </div>
 

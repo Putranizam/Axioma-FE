@@ -370,7 +370,7 @@ export function DesktopSettingsView({
                 </div>
                 <div className="text-[13.5px] leading-relaxed text-zinc-500 dark:text-zinc-400 tabular-nums">
                   {isSuperAdmin ? (
-                    <>Super Admin · Token: ∞ Unlimited · Gambar: ∞ Unlimited</>
+                    <>Axioma Team · Token: ∞ Unlimited · Gambar: ∞ Unlimited</>
                   ) : isQuotaInitialLoading ? (
                     "Memuat kuota harian..."
                   ) : !hasLoadedQuota ? (

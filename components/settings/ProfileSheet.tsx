@@ -158,8 +158,8 @@ export function ProfileSheet({
                     {formattedDisplayName}
                   </span>
                   {(accountTier === "super_admin" || isUnlimited) && (
-                    <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 text-[10px] font-semibold leading-none shrink-0">
-                      Super Admin
+                    <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-400/30 text-[10px] font-semibold leading-none shrink-0">
+                      Axioma Team
                     </span>
                   )}
                 </div>
