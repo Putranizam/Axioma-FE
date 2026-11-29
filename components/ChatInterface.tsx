@@ -6735,8 +6735,11 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
             if (process.env.NODE_ENV !== "production") {
               console.warn("[SSE_EVENT_ERROR]", { rawEvent, payload });
             }
-            // If media was already delivered cleanly, do not discard it with a trailing error
-            if (hasReceivedContent && (returnedImageUrl || returnedVideoUrl)) {
+            // If media (image, video, or infographic SVG/URL) was already delivered cleanly, do not discard it with a trailing error
+            if (
+              hasReceivedContent &&
+              (returnedImageUrl || returnedVideoUrl || returnedInfographicSvg)
+            ) {
               return;
             }
             const baseServerErrorMessage =
@@ -6817,7 +6820,8 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
             }
           }
         } finally {
-          // Ensure final buffered text is committed cleanly on done, abort, or error
+          // Ensure final buffered text is committed cleanly and loading status always stops on done, abort, or error
+          setActiveMediaStatus(null);
           flushIncomingStreamText();
         }
 

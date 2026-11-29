@@ -311,7 +311,7 @@ export function AiInfographicCard({
             setHasError(true);
           }}
           onClick={() => isLoaded && onOpenLightbox?.(displayUrl, displayTitle)}
-          className={`w-full h-auto block bg-zinc-50 dark:bg-zinc-900 transition-opacity duration-300 ${
+          className={`w-full h-auto block rounded-xl bg-zinc-50 dark:bg-zinc-900 transition-opacity duration-300 ${
             isLoaded
               ? "opacity-100 cursor-pointer"
               : "opacity-0 h-0 overflow-hidden pointer-events-none"
