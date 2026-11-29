@@ -30,6 +30,7 @@ import { AxiomaLogoMark } from "../AxiomaLogoMark";
 import { MessageActionBar } from "./MessageActionBar";
 import { FollowUpChips } from "./FollowUpChips";
 import { formatCleanMediaTitle, normalizeMediaUrlForClient } from "../AiImageCard";
+import { resolveVideoClientUrl } from "../AiVideoCard";
 import { formatFileSize, type AttachmentItem } from "@/lib/attachments";
 import { formatForWhatsApp } from "@/utils/whatsappFormat";
 import type { AxiomaLensData } from "../AxiomaLensCard";
@@ -228,20 +229,36 @@ export const MessageItem = memo(function MessageItem({
     onProgressTick: onStreamProgressTick,
   });
 
-  const fullSanitizedContent = useMemo(
-    () =>
-      message.sender === "ai" && !message.isError
-        ? sanitizeAxiomaMessageContent(message.content)
-        : "",
-    [message.sender, message.isError, message.content]
-  );
+  // Extract inline `![title](data:image/...)` before passing to ReactMarkdown so `remark` never parses large base64 strings
+  const extractedInlineDataImage = useMemo<{ alt: string; dataUrl: string } | null>(() => {
+    if (message.sender !== "ai" || message.isError || !message.content.includes("data:image/")) {
+      return null;
+    }
+    const match = message.content.match(/!\[([^\]]*)\]\((data:image\/[^)\s]+)\)/i);
+    if (!match) return null;
+    return {
+      alt: match[1]?.trim() || message.mediaTitle || "Gambar",
+      dataUrl: match[2].trim(),
+    };
+  }, [message.sender, message.isError, message.content, message.mediaTitle]);
+
+  const fullSanitizedContent = useMemo(() => {
+    if (message.sender !== "ai" || message.isError) return "";
+    const withoutInlineDataImg = extractedInlineDataImage
+      ? message.content.replace(/!\[[^\]]*\]\(data:image\/[^)\s]+\)/gi, "").trim()
+      : message.content;
+    return sanitizeAxiomaMessageContent(withoutInlineDataImg);
+  }, [message.sender, message.isError, message.content, extractedInlineDataImage]);
 
   const renderedMarkdownContent = useMemo(() => {
     if (message.sender !== "ai" || message.isError) return "";
     if (!isVisuallyStreaming) {
       return fullSanitizedContent;
     }
-    const cleanPartial = sanitizeAxiomaMessageContent(displayedText, {
+    const partialWithoutInlineData = displayedText.includes("data:image/")
+      ? displayedText.replace(/!\[[^\]]*\]\(data:image\/[^)\s]*\)?/gi, "")
+      : displayedText;
+    const cleanPartial = sanitizeAxiomaMessageContent(partialWithoutInlineData, {
       preserveTrailingSpace: true,
     });
     return stabilizeStreamingMarkdown(cleanPartial, true);
@@ -267,30 +284,35 @@ export const MessageItem = memo(function MessageItem({
       const rawTitle = message.mediaTitle || vidMatch?.[1]?.trim();
       return {
         kind: "video",
-        downloadUrl: rawUrl,
-        title: formatCleanMediaTitle(rawTitle, "Video Visual"),
+        downloadUrl: rawUrl ? resolveVideoClientUrl(rawUrl) : undefined,
+        title: formatCleanMediaTitle(rawTitle, "Video"),
       };
     }
-    if (message.mediaType === "image" || message.imageUrl) {
-      const imgMatch = message.content.match(/!\[([^\]]*)\]\(([^)\s]+)\)/i);
-      const rawUrl = message.imageUrl || imgMatch?.[2]?.trim();
-      const rawTitle = message.mediaTitle || imgMatch?.[1]?.trim();
+    if (message.mediaType === "image" || message.imageUrl || extractedInlineDataImage) {
+      const imgMatch = !extractedInlineDataImage
+        ? message.content.match(/!\[([^\]]*)\]\(([^)\s]+)\)/i)
+        : null;
+      const rawUrl =
+        message.imageUrl || extractedInlineDataImage?.dataUrl || imgMatch?.[2]?.trim();
+      const rawTitle =
+        message.mediaTitle || extractedInlineDataImage?.alt || imgMatch?.[1]?.trim();
       return {
         kind: "image",
         downloadUrl: rawUrl ? normalizeMediaUrlForClient(rawUrl, rawTitle) : undefined,
-        title: formatCleanMediaTitle(rawTitle, "Visual Studio"),
+        title: formatCleanMediaTitle(rawTitle, "Gambar"),
       };
     }
     const contentVidMatch = message.content.match(/!\[video:([^\]]*)\]\(([^)\s]+)\)/i);
     if (contentVidMatch) {
+      const rawUrl = contentVidMatch[2]?.trim();
       return {
         kind: "video",
-        downloadUrl: contentVidMatch[2]?.trim(),
-        title: formatCleanMediaTitle(contentVidMatch[1], "Video Visual"),
+        downloadUrl: rawUrl ? resolveVideoClientUrl(rawUrl) : undefined,
+        title: formatCleanMediaTitle(contentVidMatch[1], "Video"),
       };
     }
     const contentImgMatch = message.content.match(
-      /!\[([^\]]*)\]\(((?:https?:\/\/|\/api\/image|data:image\/)[^)\s]+)\)/i
+      /!\[([^\]]*)\]\(((?:https?:\/\/|\/api\/|data:image\/)[^)\s]+)\)/i
     );
     if (contentImgMatch) {
       const rawTitle = contentImgMatch[1]?.trim();
@@ -298,7 +320,7 @@ export const MessageItem = memo(function MessageItem({
       return {
         kind: "image",
         downloadUrl: rawUrl ? normalizeMediaUrlForClient(rawUrl, rawTitle) : undefined,
-        title: formatCleanMediaTitle(rawTitle, "Visual Studio"),
+        title: formatCleanMediaTitle(rawTitle, "Gambar"),
       };
     }
     return { kind: null };
@@ -310,6 +332,7 @@ export const MessageItem = memo(function MessageItem({
     message.videoUrl,
     message.mediaTitle,
     message.content,
+    extractedInlineDataImage,
   ]);
 
   const checklistDefaults = useMemo(() => {
@@ -727,21 +750,25 @@ export const MessageItem = memo(function MessageItem({
               </ReactMarkdown>
 
               {!isVisuallyStreaming &&
-                message.imageUrl &&
-                !message.content.includes(message.imageUrl) && (
+                (message.imageUrl || extractedInlineDataImage?.dataUrl) &&
+                (Boolean(extractedInlineDataImage?.dataUrl) ||
+                  (message.imageUrl ? !renderedMarkdownContent.includes(message.imageUrl) : false)) && (
                   <AiImageCard
-                    src={message.imageUrl}
-                    alt={message.mediaTitle || "Visual Studio"}
-                    title={formatCleanMediaTitle(message.mediaTitle, "Visual Studio")}
+                    src={message.imageUrl || extractedInlineDataImage!.dataUrl}
+                    alt={message.mediaTitle || extractedInlineDataImage?.alt || "Gambar"}
+                    title={formatCleanMediaTitle(
+                      message.mediaTitle || extractedInlineDataImage?.alt,
+                      "Gambar"
+                    )}
                     onOpenLightbox={onOpenLightbox}
                   />
                 )}
               {!isVisuallyStreaming &&
                 message.videoUrl &&
-                !message.content.includes(message.videoUrl) && (
+                !renderedMarkdownContent.includes(message.videoUrl) && (
                   <AiVideoCard
                     src={message.videoUrl}
-                    title={formatCleanMediaTitle(message.mediaTitle, "Video Visual")}
+                    title={formatCleanMediaTitle(message.mediaTitle, "Video")}
                   />
                 )}
             </div>

@@ -1520,6 +1520,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
   // Offline status & phased waiting timer states (Items 3 & 5)
   const [isOnline, setIsOnline] = useState<boolean>(true);
   const [waitingSeconds, setWaitingSeconds] = useState<number>(0);
+  const [videoRenderProgress, setVideoRenderProgress] = useState<number | null>(null);
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -6094,6 +6095,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
 
     // Ensure MessageItem chunk is loaded before the first SSE token arrives
     preloadMessageItemChunk();
+    setVideoRenderProgress(null);
 
     const promoteChatToTop = (chatId: string, title?: string) => {
       const nowIso = new Date().toISOString();
@@ -6302,6 +6304,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
         let hasReceivedContent = false;
         let hasPendingChunkUpdate = false;
         let sseServerErrorMessage: string | null = null;
+        let sseServerErrorCode: string | null = null;
 
         // Initialize 30s idle timeout for active streaming (#1)
         resetIdleTimeout();
@@ -6439,6 +6442,9 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
           if (payload.type === "status") {
             const explicitStatusMedia = payload.mediaType;
             const lowerStatus = typeof payload.text === "string" ? payload.text.toLowerCase() : "";
+            if (typeof payload.progress === "number" && Number.isFinite(payload.progress)) {
+              setVideoRenderProgress(Math.min(98, Math.max(5, Math.round(payload.progress))));
+            }
             if (
               explicitStatusMedia === "image" ||
               lowerStatus.includes("gambar") ||
@@ -6574,6 +6580,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
               payload.debugReason.trim()
                 ? ` [Debug: ${payload.debugReason.trim().slice(0, 240)}]`
                 : "";
+            sseServerErrorCode = typeof payload.code === "string" ? payload.code : null;
             sseServerErrorMessage = `${baseServerErrorMessage}${devDebugSuffix}`;
             return;
           } else if (hasEventMedia) {
@@ -6676,10 +6683,17 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
             );
           }
 
+          const errHeading =
+            sseServerErrorCode === "media_billing_or_quota"
+              ? "Layanan Media Memerlukan Billing / Kuota API"
+              : sseServerErrorCode === "media_safety_blocked"
+              ? "Permintaan Media Dibatasi Kebijakan Keamanan"
+              : "Gagal mendapat balasan, coba lagi.";
+
           appendMessageToChat(targetChatId, {
             id: `ai-err-${Date.now()}`,
             sender: "ai",
-            content: "Gagal mendapat balasan, coba lagi.",
+            content: errHeading,
             isError: true,
             errorDetail: sseServerErrorMessage,
             retryPayload: {
@@ -7033,6 +7047,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
       setChatLoading(targetChatId, false);
       setChatGenerating(targetChatId, false);
       setChatStreamingMsgId(targetChatId, null);
+      setVideoRenderProgress(null);
       setActiveLoadingContext((prev) =>
         prev === "image" || prev === "video" || prev === "chat" ? null : prev
       );
@@ -9239,7 +9254,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
                     </span>
                   </div>
 
-                  {/* Elegant Skeleton Shimmer Box during visual/video rendering */}
+                  {/* Clean Shimmer Box & Video Progress Bar during visual/video rendering */}
                   {(isImagePending || isVideoPending) && (
                     <div className="ml-0 sm:ml-9 w-full max-w-[340px] sm:max-w-[440px] aspect-video rounded-2xl bg-zinc-100 border border-zinc-200 dark:bg-zinc-900/80 dark:border-white/10 overflow-hidden relative p-4 flex flex-col justify-between shadow-sm dark:shadow-lg">
                       <div className="flex items-center justify-between">
@@ -9250,14 +9265,31 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
                             <Video className="w-4 h-4 text-zinc-600 dark:text-zinc-400 animate-pulse" strokeWidth={1.5} />
                           )}
                           <span className="text-xs text-zinc-600 dark:text-zinc-400 font-medium">
-                            {isImagePending ? "Studio Visual" : "Studio Video"}
+                            <span>{isImagePending ? "Menyiapkan Gambar" : "Merender Video"}</span>
                           </span>
                         </div>
-                        <span className="text-[11px] text-zinc-600 dark:text-zinc-500 animate-pulse">Memproses...</span>
+                        <span className="text-[11px] text-zinc-600 dark:text-zinc-500 animate-pulse tabular-nums">
+                          <span>
+                            {isVideoPending && videoRenderProgress !== null
+                              ? `${videoRenderProgress}%`
+                              : "Memproses..."}
+                          </span>
+                        </span>
                       </div>
                       <div className="w-full space-y-1.5">
                         <div className="w-full h-1.5 rounded-full bg-zinc-200 dark:bg-white/10 overflow-hidden">
-                          <div className="w-2/5 h-full rounded-full bg-zinc-500 dark:bg-zinc-400 animate-pulse" />
+                          <div
+                            style={
+                              isVideoPending && videoRenderProgress !== null
+                                ? { width: `${videoRenderProgress}%` }
+                                : undefined
+                            }
+                            className={`${
+                              isVideoPending && videoRenderProgress !== null
+                                ? "transition-[width] duration-500 ease-out"
+                                : "w-2/5"
+                            } h-full rounded-full bg-zinc-500 dark:bg-zinc-400 animate-pulse`}
+                          />
                         </div>
                         <p className="text-[11px] text-zinc-600 dark:text-zinc-500 text-right">
                           <span>
