@@ -124,50 +124,51 @@ export function AiVideoCard({ src, title, aspectRatio }: AiVideoCardProps) {
           src={resolvedSrc}
           controls
           playsInline
-          autoPlay
-          loop
-          muted
+          preload="metadata"
+          onLoadedMetadata={() => setIsLoaded(true)}
           onLoadedData={() => setIsLoaded(true)}
+          onCanPlay={() => setIsLoaded(true)}
           onError={() => {
             setIsLoaded(false);
             setHasError(true);
           }}
-          className={`w-full rounded-t-2xl bg-zinc-100 dark:bg-zinc-900 ${videoAspectClass} object-cover transition-opacity duration-500 ${
+          className={`w-full rounded-t-2xl bg-zinc-950 ${videoAspectClass} object-cover transition-opacity duration-300 ${
             isLoaded ? "opacity-100 block" : "opacity-0 h-0 overflow-hidden pointer-events-none"
           }`}
         />
       )}
 
-      {/* Clean Bottom Action Bar (Fullscreen & Download) */}
+      {/* Clean Bottom Action Bar (Fullscreen & Download MP4) */}
       {isLoaded && !hasError && (
-        <div className="p-3 bg-zinc-50 dark:bg-zinc-900/90 border-t border-zinc-200 dark:border-white/10 flex items-center justify-between gap-2">
-          <span className="text-xs text-zinc-900 dark:text-zinc-100 truncate max-w-[58%] font-medium">
+        <div className="p-3 bg-zinc-50 dark:bg-zinc-900/90 border-t border-zinc-200 dark:border-white/10 flex items-center justify-between gap-2 flex-wrap">
+          <span className="text-xs text-zinc-900 dark:text-zinc-100 truncate max-w-[48%] font-medium">
             {title || "Video"}
           </span>
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-2 shrink-0 ml-auto">
             <button
               type="button"
               onClick={handleFullscreen}
-              title="Layar penuh"
-              aria-label="Perbesar video layar penuh"
-              className="p-1.5 rounded-xl bg-zinc-200/80 hover:bg-zinc-300/80 text-zinc-800 dark:bg-white/[0.08] dark:hover:bg-white/[0.15] dark:text-zinc-100 transition-colors cursor-pointer flex items-center justify-center"
+              title="Layar Penuh"
+              aria-label="Layar Penuh"
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-zinc-200/80 hover:bg-zinc-300/80 text-zinc-800 dark:bg-white/[0.08] dark:hover:bg-white/[0.15] dark:text-zinc-100 text-xs font-medium transition-colors cursor-pointer"
             >
-              <Maximize2 className="w-3.5 h-3.5" strokeWidth={1.6} />
+              <Maximize2 className="w-3.5 h-3.5 shrink-0" strokeWidth={1.6} />
+              <span>Layar Penuh</span>
             </button>
             <button
               type="button"
               onClick={handleDownload}
               disabled={isDownloading}
-              title="Unduh video"
-              aria-label="Unduh video"
+              title="Unduh Video (.mp4)"
+              aria-label="Unduh Video (.mp4)"
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-zinc-950 text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 font-medium text-xs active:scale-95 transition-all shadow-xs cursor-pointer disabled:opacity-50"
             >
               {isDownloading ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin" strokeWidth={1.5} />
+                <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" strokeWidth={1.5} />
               ) : (
-                <Download className="w-3.5 h-3.5" strokeWidth={1.5} />
+                <Download className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />
               )}
-              <span>Unduh</span>
+              <span>Unduh Video (.mp4)</span>
             </button>
           </div>
         </div>

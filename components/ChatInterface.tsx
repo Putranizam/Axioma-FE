@@ -989,7 +989,9 @@ function extractStructuredMediaPayload(payload: any): {
         : undefined;
   const isGenericMediaVideo =
     Boolean(genericMediaUrl) &&
-    (rawType === "video" || /\.(mp4|webm|mov)(\?.*)?$/i.test(genericMediaUrl || ""));
+    (rawType === "video" ||
+      (genericMediaUrl || "").includes("/api/media/video/") ||
+      /\.(mp4|webm|mov)(\?.*)?$/i.test(genericMediaUrl || ""));
 
   const explicitImageUrl =
     typeof payload.imageUrl === "string" && payload.imageUrl.trim()
@@ -2716,8 +2718,12 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
     fetchUserQuota,
   ]);
 
+  const isJwtSuperAdmin =
+    Boolean(authUser) &&
+    typeof authUser?.app_metadata?.role === "string" &&
+    authUser.app_metadata.role.trim().toLowerCase() === "super_admin";
   const accountTier: "super_admin" | "user" | "guest" =
-    quotaInfo?.tier === "super_admin" || quotaInfo?.isUnlimited
+    quotaInfo?.tier === "super_admin" || quotaInfo?.isUnlimited || isJwtSuperAdmin
       ? "super_admin"
       : authUser
         ? "user"
@@ -6531,12 +6537,17 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
             }
             const isImgStatus =
               explicitStatusMedia === "image" ||
-              lowerStatus.includes("gambar") ||
-              lowerStatus.includes("foto") ||
-              lowerStatus.includes("image") ||
-              lowerStatus.includes("visual");
+              (!explicitStatusMedia &&
+                (lowerStatus.includes("gambar") ||
+                  lowerStatus.includes("foto") ||
+                  lowerStatus.includes("image") ||
+                  lowerStatus.includes("visual")));
             const isVidStatus =
-              explicitStatusMedia === "video" || lowerStatus.includes("video");
+              explicitStatusMedia === "video" ||
+              (!explicitStatusMedia &&
+                (lowerStatus.includes("video") ||
+                  lowerStatus.includes("storyboard") ||
+                  lowerStatus.includes("adegan")));
 
             if (isImgStatus || isVidStatus) {
               const kind: "image" | "video" = isVidStatus ? "video" : "image";

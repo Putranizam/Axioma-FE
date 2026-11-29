@@ -90,7 +90,7 @@ export interface SettingsModalProps {
   dailyImageLimit: number;
   usedImagesCount: number;
   remainingImagesCount: number;
-  quotaRowSummary: string;
+  quotaRowSummary?: string;
   quotaTariffNote: string;
   quotaResetLabel: string;
   guestFreeDailyTokens?: number;
@@ -154,7 +154,6 @@ export function SettingsModal({
   dailyImageLimit,
   usedImagesCount,
   remainingImagesCount,
-  quotaRowSummary,
   quotaTariffNote,
   quotaResetLabel,
   guestFreeDailyTokens,
@@ -541,14 +540,19 @@ export function SettingsModal({
                     </span>
                   </button>
 
-                  {/* Batas Pengguna (pemakaian token & gambar harian real-time dari /api/me) */}
+                  {/* Batas Pengguna (detail kuota ditampilkan setelah diklik) */}
                   <button
                     type="button"
                     onClick={() => {
                       if (typeof window !== "undefined" && window.innerWidth >= 768) {
+                        onRefreshQuota();
                         onOpenDesktopSettingsPage("quota");
                       } else {
-                        onChangeExpandedSection((prev) => (prev === "quota" ? null : "quota"));
+                        const willOpen = expandedSettingsSection !== "quota";
+                        onChangeExpandedSection(willOpen ? "quota" : null);
+                        if (willOpen) {
+                          onRefreshQuota();
+                        }
                       }
                     }}
                     className="w-full flex items-center justify-between gap-3 px-4 py-4 min-h-[54px] text-left font-sans rounded-none transition-colors hover:bg-zinc-50 dark:hover:bg-white/[0.04] cursor-pointer md:px-3 md:py-2 md:min-h-0 md:rounded-xl md:text-[13.5px] md:text-zinc-800 md:dark:text-zinc-200 md:hover:bg-zinc-100 md:dark:hover:bg-white/[0.06] md:duration-150"
@@ -562,25 +566,12 @@ export function SettingsModal({
                         Batas Pengguna
                       </span>
                     </div>
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      <span className="text-[12.5px] md:text-xs text-zinc-500 dark:text-zinc-400 tabular-nums whitespace-nowrap">
-                        {isSuperAdmin
-                          ? "∞ Unlimited"
-                          : isAuthenticated
-                          ? isQuotaInitialLoading
-                            ? "..."
-                            : !hasLoadedQuota
-                              ? "—"
-                              : `${formatCompactTokensId(remainingTokensCount)} / ${formatCompactTokensId(Math.max(1, dailyTokenLimit + bonusTokensCount))} token`
-                          : `${formatCompactTokensId(hasLoadedQuota ? remainingTokensCount : 10_000)} / ${formatCompactTokensId(hasLoadedQuota && dailyTokenLimit > 0 ? dailyTokenLimit : 10_000)} token`}
-                      </span>
-                      <ChevronRight
-                        className={`w-5 h-5 md:w-3.5 md:h-3.5 text-zinc-400 shrink-0 transition-transform ${
-                          expandedSettingsSection === "quota" ? "rotate-90" : ""
-                        }`}
-                        strokeWidth={1.5}
-                      />
-                    </div>
+                    <ChevronRight
+                      className={`w-5 h-5 md:w-3.5 md:h-3.5 text-zinc-400 shrink-0 transition-transform ${
+                        expandedSettingsSection === "quota" ? "rotate-90" : ""
+                      }`}
+                      strokeWidth={1.5}
+                    />
                   </button>
 
                   {/* Expandable Batas Pengguna Body (Mobile full-bleed edge-to-edge) */}

@@ -478,6 +478,7 @@ export const MessageItem = memo(function MessageItem({
         if (!src) return null;
         const isVideo =
           String(alt || "").toLowerCase().startsWith("video:") ||
+          String(src).includes("/api/media/video/") ||
           /\.(mp4|webm|mov)(\?.*)?$/i.test(String(src));
         if (isVideo) {
           const videoTitle = formatCleanMediaTitle(
