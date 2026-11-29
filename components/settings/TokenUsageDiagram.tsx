@@ -45,11 +45,10 @@ export function TokenUsageDiagram({
   if (isUnlimited) {
     return (
       <div
-        className={`w-full font-sans ${
-          compact
-            ? "space-y-3.5 md:rounded-xl md:border md:border-zinc-200/85 md:dark:border-white/[0.08] md:bg-white md:dark:bg-[#141416] md:p-4"
-            : "rounded-2xl border border-zinc-200/85 dark:border-white/[0.08] bg-white dark:bg-[#141416] p-5 sm:p-6 space-y-4"
-        }`}
+        className={`w-full font-sans ${compact
+          ? "space-y-3.5 md:rounded-xl md:border md:border-zinc-200/85 md:dark:border-white/[0.08] md:bg-white md:dark:bg-[#141416] md:p-4"
+          : "rounded-2xl border border-zinc-200/85 dark:border-white/[0.08] bg-white dark:bg-[#141416] p-5 sm:p-6 space-y-4"
+          }`}
       >
         <div className="flex items-center justify-between gap-2.5 flex-wrap">
           <div>
@@ -136,13 +135,38 @@ export function TokenUsageDiagram({
   const completionSharePct =
     splitTotal > 0 ? Math.max(0, 100 - promptSharePct) : 0;
 
+  const totalTokenAllowance = Math.max(
+    1,
+    Math.max(0, Math.round(dailyLimit)) + Math.max(0, Math.round(bonusTokens))
+  );
+  const tokenRemainingPercent = Math.min(
+    100,
+    Math.max(0, Math.round((Math.max(0, remainingTokens) / totalTokenAllowance) * 100))
+  );
+
+  const safeImageLimit = Math.max(1, Math.round(dailyImageLimit));
+  const safeUsedImages = Math.max(0, Math.round(usedImages));
+  const safeRemainingImages =
+    typeof remainingImages === "number" && Number.isFinite(remainingImages)
+      ? Math.max(0, Math.round(remainingImages))
+      : Math.max(0, safeImageLimit - safeUsedImages);
+  const imageRemainingPercent = Math.min(
+    100,
+    Math.max(0, Math.round((safeRemainingImages / safeImageLimit) * 100))
+  );
+  const imageBarColorClass =
+    safeRemainingImages === 0
+      ? "bg-red-500 dark:bg-red-400"
+      : imageRemainingPercent <= 20
+        ? "bg-amber-500 dark:bg-amber-400"
+        : "bg-indigo-500 dark:bg-indigo-400";
+
   return (
     <div
-      className={`w-full font-sans ${
-        compact
-          ? "space-y-4 md:rounded-xl md:border md:border-zinc-200/85 md:dark:border-white/[0.08] md:bg-white md:dark:bg-[#141416] md:p-4"
-          : "rounded-2xl border border-zinc-200/85 dark:border-white/[0.08] bg-white dark:bg-[#141416] p-5 sm:p-6 space-y-5"
-      }`}
+      className={`w-full font-sans ${compact
+        ? "space-y-4 md:rounded-xl md:border md:border-zinc-200/85 md:dark:border-white/[0.08] md:bg-white md:dark:bg-[#141416] md:p-4"
+        : "rounded-2xl border border-zinc-200/85 dark:border-white/[0.08] bg-white dark:bg-[#141416] p-5 sm:p-6 space-y-5"
+        }`}
     >
       {/* Header: Status Paket & Indikator */}
       <div className="flex items-center justify-between gap-2.5 flex-wrap">
@@ -174,9 +198,8 @@ export function TokenUsageDiagram({
 
       {/* Main Visualization: Pure SVG Donut Chart + Key Token Stats */}
       <div
-        className={`flex flex-col ${
-          compact ? "items-center gap-4" : "sm:flex-row sm:items-center gap-5 sm:gap-6"
-        }`}
+        className={`flex flex-col ${compact ? "items-center gap-4" : "sm:flex-row sm:items-center gap-5 sm:gap-6"
+          }`}
       >
         {/* Pure SVG Radial Ring / Donut */}
         <div
@@ -184,9 +207,8 @@ export function TokenUsageDiagram({
           aria-label={`Pemakaian kuota token harian ${percentDisplay} terpakai, ${formatTokenNumber(
             usedTokens
           )} dari ${formatTokenNumber(dailyLimit)} token`}
-          className={`relative shrink-0 flex items-center justify-center ${
-            compact ? "w-[124px] h-[124px]" : "w-[136px] h-[136px] self-center sm:self-auto"
-          }`}
+          className={`relative shrink-0 flex items-center justify-center ${compact ? "w-[124px] h-[124px]" : "w-[136px] h-[136px] self-center sm:self-auto"
+            }`}
         >
           <svg
             viewBox="0 0 120 120"
@@ -220,9 +242,8 @@ export function TokenUsageDiagram({
           {/* Center Percentage Readout */}
           <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-2 select-none">
             <span
-              className={`${
-                compact ? "text-[22px]" : "text-[26px]"
-              } font-bold leading-none tracking-tight text-zinc-950 dark:text-white tabular-nums`}
+              className={`${compact ? "text-[22px]" : "text-[26px]"
+                } font-bold leading-none tracking-tight text-zinc-950 dark:text-white tabular-nums`}
             >
               {percentDisplay}
             </span>
@@ -234,6 +255,29 @@ export function TokenUsageDiagram({
 
         {/* Numeric Token Breakdown */}
         <div className="w-full flex-1 min-w-0 divide-y divide-zinc-200/70 dark:divide-white/[0.06] rounded-xl border border-zinc-200/80 dark:border-white/[0.07] bg-zinc-50/70 dark:bg-white/[0.025] px-3.5">
+          <div className="py-2.5 space-y-1.5">
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-xs font-medium text-zinc-600 dark:text-zinc-300">
+                Kuota Token Harian
+              </span>
+              <span className="text-[13.5px] font-semibold text-zinc-950 dark:text-white tabular-nums text-right">
+                {formatCompactTokensId(remainingTokens)} /{" "}
+                {formatCompactTokensId(totalTokenAllowance)} token tersisa
+              </span>
+            </div>
+            <div className="w-full h-1.5 rounded-full bg-zinc-200/90 dark:bg-white/[0.08] overflow-hidden">
+              <div
+                style={{ width: `${tokenRemainingPercent}%` }}
+                className={`h-full rounded-full transition-[width] duration-500 ease-out ${
+                  clampedPercent >= 90
+                    ? "bg-red-500 dark:bg-red-400"
+                    : clampedPercent >= 70
+                      ? "bg-amber-500 dark:bg-amber-400"
+                      : "bg-indigo-500 dark:bg-indigo-400"
+                }`}
+              />
+            </div>
+          </div>
           <div className="py-2.5 flex items-center justify-between gap-3">
             <span className="text-xs text-zinc-500 dark:text-zinc-400">
               Token Terpakai
@@ -244,20 +288,42 @@ export function TokenUsageDiagram({
           </div>
           <div className="py-2.5 flex items-center justify-between gap-3">
             <span className="text-xs text-zinc-500 dark:text-zinc-400">
-              Token Tersisa
-            </span>
-            <span className="text-[13.5px] font-semibold text-zinc-950 dark:text-white tabular-nums text-right">
-              {formatTokenNumber(remainingTokens)} token
-            </span>
-          </div>
-          <div className="py-2.5 flex items-center justify-between gap-3">
-            <span className="text-xs text-zinc-500 dark:text-zinc-400">
               Total Kuota Harian
             </span>
             <span className="text-[13px] font-medium text-zinc-700 dark:text-zinc-300 tabular-nums text-right">
               {formatTokenNumber(dailyLimit)} token / hari
             </span>
           </div>
+        </div>
+      </div>
+
+      {/* Kuota Gambar Harian */}
+      <div className="rounded-xl border border-zinc-200/80 dark:border-white/[0.07] bg-zinc-50/70 dark:bg-white/[0.025] px-3.5 py-3 space-y-2">
+        <div className="flex items-center justify-between gap-3">
+          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-700 dark:text-zinc-200">
+            <Palette className="w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400 shrink-0" strokeWidth={1.75} />
+            <span>Kuota Gambar Harian</span>
+          </span>
+          <span className="text-[13.5px] font-semibold text-zinc-950 dark:text-white tabular-nums text-right">
+            {safeRemainingImages} / {safeImageLimit} gambar tersisa
+          </span>
+        </div>
+        <div
+          role="progressbar"
+          aria-valuenow={safeRemainingImages}
+          aria-valuemin={0}
+          aria-valuemax={safeImageLimit}
+          aria-label={`Kuota gambar harian: ${safeRemainingImages} dari ${safeImageLimit} gambar tersisa`}
+          className="w-full h-2 rounded-full bg-zinc-200/90 dark:bg-white/[0.08] overflow-hidden"
+        >
+          <div
+            style={{ width: `${imageRemainingPercent}%` }}
+            className={`h-full rounded-full ${imageBarColorClass} transition-[width] duration-500 ease-out`}
+          />
+        </div>
+        <div className="flex items-center justify-between gap-2 text-[11px] text-zinc-500 dark:text-zinc-400 tabular-nums">
+          <span>{safeUsedImages} gambar digunakan hari ini</span>
+          <span>Reset otomatis setiap hari {resetLabel}</span>
         </div>
       </div>
 
@@ -368,9 +434,8 @@ export function TokenUsageDiagram({
           <button
             type="button"
             onClick={onOpenSubscriptionModal}
-            className={`${
-              compact ? "w-full" : "shrink-0 px-4"
-            } h-9 rounded-xl bg-zinc-950 text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 text-xs sm:text-[13px] font-medium inline-flex items-center justify-center gap-1.5 transition-colors active:scale-[0.98] cursor-pointer`}
+            className={`${compact ? "w-full" : "shrink-0 px-4"
+              } h-9 rounded-xl bg-zinc-950 text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 text-xs sm:text-[13px] font-medium inline-flex items-center justify-center gap-1.5 transition-colors active:scale-[0.98] cursor-pointer`}
           >
             <span>
               {isProPlan ? "Lihat Rincian Paket" : "Upgrade ke Pro — Segera Hadir"}

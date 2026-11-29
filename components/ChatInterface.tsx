@@ -252,7 +252,7 @@ function loadTurnstileScript(): Promise<void> {
 }
 
 function scheduleIdleWork(task: () => void, fallbackDelayMs = 1500): () => void {
-  if (typeof window === "undefined") return () => {};
+  if (typeof window === "undefined") return () => { };
   const w = window as Window & {
     requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
     cancelIdleCallback?: (id: number) => void;
@@ -274,7 +274,7 @@ export function generateId(requireUuid = false): string {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
     try {
       return crypto.randomUUID();
-    } catch {}
+    } catch { }
   }
 
   if (typeof crypto !== "undefined" && typeof crypto.getRandomValues === "function") {
@@ -285,7 +285,7 @@ export function generateId(requireUuid = false): string {
       bytes[8] = (bytes[8] & 0x3f) | 0x80; // Variant 10xx
       const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
       return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20, 32)}`;
-    } catch {}
+    } catch { }
   }
 
   if (requireUuid) {
@@ -324,7 +324,7 @@ const BACKEND_URL = RAW_ENV_BACKEND_URL
 const RAW_TURNSTILE_SITE_KEY = (process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || "").trim();
 const TURNSTILE_SITE_KEY =
   RAW_TURNSTILE_SITE_KEY &&
-  RAW_TURNSTILE_SITE_KEY !== "your-cloudflare-turnstile-site-key-here"
+    RAW_TURNSTILE_SITE_KEY !== "your-cloudflare-turnstile-site-key-here"
     ? RAW_TURNSTILE_SITE_KEY
     : "";
 // Initial response timeout 90s (for Render cold start); idle timeout 30s per chunk (#1)
@@ -386,7 +386,7 @@ function resetGuestMessageCount(): void {
   if (typeof window === "undefined") return;
   try {
     localStorage.removeItem(STORAGE_KEYS.GUEST_MSG_COUNT);
-  } catch {}
+  } catch { }
 }
 
 function getGuestChats(): ChatHistoryItem[] {
@@ -403,7 +403,7 @@ function saveGuestChats(chats: ChatHistoryItem[]): void {
   if (typeof window === "undefined") return;
   try {
     localStorage.setItem(STORAGE_KEYS.GUEST_CHATS, JSON.stringify(chats));
-  } catch {}
+  } catch { }
 }
 
 function getGuestMessages(chatId: string): Message[] {
@@ -420,7 +420,7 @@ function saveGuestMessages(chatId: string, messages: Message[]): void {
   if (typeof window === "undefined") return;
   try {
     localStorage.setItem(`${STORAGE_KEYS.GUEST_MSG_PREFIX}${chatId}`, JSON.stringify(messages));
-  } catch {}
+  } catch { }
 }
 
 function deleteGuestChat(chatId: string): void {
@@ -429,7 +429,7 @@ function deleteGuestChat(chatId: string): void {
     const chats = getGuestChats().filter((c) => c.id !== chatId);
     saveGuestChats(chats);
     localStorage.removeItem(`${STORAGE_KEYS.GUEST_MSG_PREFIX}${chatId}`);
-  } catch {}
+  } catch { }
 }
 
 function formatMessageTime(isoOrTimestamp?: string): string {
@@ -735,7 +735,7 @@ function safeRemoveLocalStorage(key: string): void {
   try {
     if (typeof window === "undefined") return;
     window.localStorage.removeItem(key);
-  } catch {}
+  } catch { }
 }
 
 function safeGetChatDraft(chatKey: string): string {
@@ -772,7 +772,7 @@ function safeAddPendingDelete(id: string): void {
     if (!current.includes(id)) {
       safeSetLocalStorage(STORAGE_KEYS.PENDING_DELETES, JSON.stringify([...current, id]));
     }
-  } catch {}
+  } catch { }
 }
 
 function safeRemovePendingDelete(id: string): void {
@@ -782,7 +782,7 @@ function safeRemovePendingDelete(id: string): void {
       STORAGE_KEYS.PENDING_DELETES,
       JSON.stringify(current.filter((item) => item !== id))
     );
-  } catch {}
+  } catch { }
 }
 
 function appendStoppedNotice(rawText: string): string {
@@ -1091,9 +1091,9 @@ function UserAvatar({ url, name, className = "" }: UserAvatarProps) {
 
   const cleanUrl =
     typeof url === "string" &&
-    url.trim().length > 0 &&
-    url !== "null" &&
-    url !== "undefined"
+      url.trim().length > 0 &&
+      url !== "null" &&
+      url !== "undefined"
       ? url.trim()
       : null;
 
@@ -1209,11 +1209,11 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
     : null;
   const rawUserName = authUser
     ? displayName ||
-      authUser.user_metadata?.display_name ||
-      authUser.user_metadata?.full_name ||
-      authUser.user_metadata?.name ||
-      authUser.email?.split("@")[0] ||
-      "Pengguna"
+    authUser.user_metadata?.display_name ||
+    authUser.user_metadata?.full_name ||
+    authUser.user_metadata?.name ||
+    authUser.email?.split("@")[0] ||
+    "Pengguna"
     : "Mode Tamu";
   const userName = toTitleCase(rawUserName);
 
@@ -1407,7 +1407,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
   const slashMenuRuntimeRef = useRef<SlashMenuRuntimeRef>({
     matches: [],
     selectedIndex: 0,
-    setSelectedIndex: () => {},
+    setSelectedIndex: () => { },
   });
   const setInputText = useCallback(
     (next: string | ((prev: string) => string)) => {
@@ -1518,7 +1518,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
   const recordingTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const dictationActionRef = useRef<"stop" | "send">("stop");
   const hasSpokenRef = useRef<boolean>(false);
-  const handleSendMessageRef = useRef<(textOverride?: string) => Promise<void>>(async () => {});
+  const handleSendMessageRef = useRef<(textOverride?: string) => Promise<void>>(async () => { });
 
   // Sidebar chat item menu (⋯), inline rename, and undo delete states
   const [openChatMenuId, setOpenChatMenuId] = useState<string | null>(null);
@@ -1789,8 +1789,8 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
         prev !== null
           ? prev
           : typeof window !== "undefined" &&
-            window.innerWidth >= 768 &&
-            window.innerWidth < 1024;
+          window.innerWidth >= 768 &&
+          window.innerWidth < 1024;
       const next = !effectiveCurrent;
       safeSetLocalStorage(STORAGE_KEYS.SIDEBAR_COLLAPSED, String(next));
       return next;
@@ -1857,16 +1857,16 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
 
     const hasInitialChatRoute = Boolean(
       (initialChatId && VALID_UUID_REGEX.test(initialChatId)) ||
-        (typeof window !== "undefined" && UUID_PATH_REGEX.test(window.location.pathname))
+      (typeof window !== "undefined" && UUID_PATH_REGEX.test(window.location.pathname))
     );
     const savedSelected = safeGetLocalStorage(STORAGE_KEYS.SELECTED_AGENT);
     const resolvedInitialAgent = hasInitialChatRoute
       ? AVAILABLE_AGENTS.find((a) => a.id === savedSelected) ||
-        validDefault ||
-        AVAILABLE_AGENTS[0]
+      validDefault ||
+      AVAILABLE_AGENTS[0]
       : validDefault ||
-        AVAILABLE_AGENTS.find((a) => a.id === savedSelected) ||
-        AVAILABLE_AGENTS[0];
+      AVAILABLE_AGENTS.find((a) => a.id === savedSelected) ||
+      AVAILABLE_AGENTS[0];
     if (resolvedInitialAgent) {
       setSelectedAgent(resolvedInitialAgent);
       if (!hasInitialChatRoute) {
@@ -1933,8 +1933,8 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
 
       const hasMediaDevices = Boolean(
         typeof navigator !== "undefined" &&
-          navigator.mediaDevices &&
-          typeof navigator.mediaDevices.getUserMedia === "function"
+        navigator.mediaDevices &&
+        typeof navigator.mediaDevices.getUserMedia === "function"
       );
       const hasMediaRecorder = typeof window.MediaRecorder !== "undefined";
       setIsSpeechSupported(hasMediaDevices && hasMediaRecorder);
@@ -1985,7 +1985,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
               },
               keepalive: true,
             });
-          } catch {}
+          } catch { }
         }
       };
       window.addEventListener("pagehide", handlePageUnload);
@@ -2002,7 +2002,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
               if (uId) headers["X-User-Id"] = uId;
               await fetch(`${BACKEND_URL}/api/chats/${id}`, { method: "DELETE", headers });
               safeRemovePendingDelete(id);
-            } catch {}
+            } catch { }
           });
         }
       }, 2000);
@@ -2206,7 +2206,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
         void fetch(`${BACKEND_URL}/api/health`, {
           method: "GET",
           cache: "no-store",
-        }).catch(() => {});
+        }).catch(() => { });
       }
     }, 2500);
   }, []);
@@ -2250,7 +2250,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
           if (turnstileWidgetIdRef.current && window.turnstile) {
             try {
               window.turnstile.reset(turnstileWidgetIdRef.current);
-            } catch {}
+            } catch { }
           }
         },
         "error-callback": () => {
@@ -2264,7 +2264,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
               if (turnstileWidgetIdRef.current && window.turnstile) {
                 try {
                   window.turnstile.reset(turnstileWidgetIdRef.current);
-                } catch {}
+                } catch { }
               }
             }, 2000);
           }
@@ -2290,7 +2290,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
       if (turnstileWidgetIdRef.current && window.turnstile) {
         try {
           window.turnstile.remove(turnstileWidgetIdRef.current);
-        } catch {}
+        } catch { }
         turnstileWidgetIdRef.current = null;
       }
       if (typeof document !== "undefined") {
@@ -2326,7 +2326,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
           turnstileTokenRef.current = resp;
           return resolve(resp);
         }
-      } catch {}
+      } catch { }
 
       let timer: ReturnType<typeof setTimeout> | null = null;
       const resolverItem = {
@@ -2371,7 +2371,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
           turnstileTokenRef.current = existing;
           return existing;
         }
-      } catch {}
+      } catch { }
     }
 
     if (!turnstileWidgetIdRef.current || !window.turnstile) {
@@ -2390,7 +2390,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
     if (turnstileWidgetIdRef.current && window.turnstile) {
       try {
         window.turnstile.reset(turnstileWidgetIdRef.current);
-      } catch {}
+      } catch { }
     }
     turnstileTokenRef.current = null;
 
@@ -2417,9 +2417,9 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
 
     let activeToken =
       typeof authToken === "string" &&
-      authToken.trim() !== "" &&
-      authToken !== "null" &&
-      authToken !== "undefined"
+        authToken.trim() !== "" &&
+        authToken !== "null" &&
+        authToken !== "undefined"
         ? authToken.trim()
         : "";
     let activeUserId = authUser?.id ? authUser.id.trim() : "";
@@ -2509,24 +2509,24 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
       const nextWeights =
         data.weights && typeof data.weights === "object"
           ? {
-              omni:
-                typeof data.weights.omni === "number" && Number.isFinite(data.weights.omni)
-                  ? data.weights.omni
-                  : undefined,
-              pro:
-                typeof data.weights.pro === "number" && Number.isFinite(data.weights.pro)
-                  ? data.weights.pro
-                  : undefined,
-              architect:
-                typeof data.weights.architect === "number" &&
+            omni:
+              typeof data.weights.omni === "number" && Number.isFinite(data.weights.omni)
+                ? data.weights.omni
+                : undefined,
+            pro:
+              typeof data.weights.pro === "number" && Number.isFinite(data.weights.pro)
+                ? data.weights.pro
+                : undefined,
+            architect:
+              typeof data.weights.architect === "number" &&
                 Number.isFinite(data.weights.architect)
-                  ? data.weights.architect
-                  : undefined,
-              media:
-                typeof data.weights.media === "number" && Number.isFinite(data.weights.media)
-                  ? data.weights.media
-                  : undefined,
-            }
+                ? data.weights.architect
+                : undefined,
+            media:
+              typeof data.weights.media === "number" && Number.isFinite(data.weights.media)
+                ? data.weights.media
+                : undefined,
+          }
           : undefined;
 
       const nextTiers =
@@ -2594,7 +2594,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
             : prev?.promptTokensUsed,
         completionTokensUsed:
           typeof data.completionTokensUsed === "number" &&
-          Number.isFinite(data.completionTokensUsed)
+            Number.isFinite(data.completionTokensUsed)
             ? Math.max(0, data.completionTokensUsed)
             : prev?.completionTokensUsed,
         requiredTokens:
@@ -2702,8 +2702,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
 
   useEffect(() => {
     if (
-      desktopSettingsPage === "account" ||
-      desktopSettingsPage === "quota" ||
+      Boolean(desktopSettingsPage) ||
       expandedSettingsSection === "account" ||
       expandedSettingsSection === "quota" ||
       isSettingsModalOpen
@@ -2727,9 +2726,9 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
 
   const hasLoadedQuota = Boolean(
     isSuperAdmin ||
-      (quotaInfo &&
-        (typeof quotaInfo.remainingTokens === "number" ||
-          typeof quotaInfo.dailyLimit === "number"))
+    (quotaInfo &&
+      (typeof quotaInfo.remainingTokens === "number" ||
+        typeof quotaInfo.dailyLimit === "number"))
   );
   const isQuotaInitialLoading = Boolean(
     !hasLoadedQuota && quotaFetchStatus !== "error"
@@ -2737,8 +2736,8 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
   const quotaPlan: "free" | "pro" = quotaInfo?.plan === "pro" ? "pro" : "free";
   const dailyTokenLimit =
     typeof quotaInfo?.dailyLimit === "number" &&
-    Number.isFinite(quotaInfo.dailyLimit) &&
-    quotaInfo.dailyLimit > 0
+      Number.isFinite(quotaInfo.dailyLimit) &&
+      quotaInfo.dailyLimit > 0
       ? Math.round(quotaInfo.dailyLimit)
       : 0;
   const usedTokensCount =
@@ -2765,19 +2764,27 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
       : 0;
   const completionTokensUsedCount =
     typeof quotaInfo?.completionTokensUsed === "number" &&
-    Number.isFinite(quotaInfo.completionTokensUsed)
+      Number.isFinite(quotaInfo.completionTokensUsed)
       ? Math.max(0, Math.round(quotaInfo.completionTokensUsed))
       : 0;
+  const defaultDailyImageLimit = authUser ? 100 : 5;
+  const dailyImageLimit =
+    typeof quotaInfo?.images?.limit === "number" &&
+    Number.isFinite(quotaInfo.images.limit) &&
+    quotaInfo.images.limit > 0
+      ? Math.round(quotaInfo.images.limit)
+      : defaultDailyImageLimit;
+  const usedImagesCount =
+    typeof quotaInfo?.images?.used === "number" && Number.isFinite(quotaInfo.images.used)
+      ? Math.max(0, Math.round(quotaInfo.images.used))
+      : 0;
+  const remainingImagesCount =
+    typeof quotaInfo?.images?.remaining === "number" && Number.isFinite(quotaInfo.images.remaining)
+      ? Math.max(0, Math.round(quotaInfo.images.remaining))
+      : Math.max(0, dailyImageLimit - usedImagesCount);
   const quotaRowSummary = isSuperAdmin
     ? "∞ Unlimited"
     : `${formatUsagePercentLabel(tokenUsagePercent)} terpakai`;
-  const sidebarQuotaSummaryLabel = isSuperAdmin
-    ? "Token: ∞ Unlimited"
-    : hasLoadedQuota
-      ? `${formatCompactTokensId(remainingTokensCount)} token tersisa`
-      : authUser
-        ? "500rb token tersisa"
-        : "10rb token tersisa";
 
   const formatWeightMultiplier = (val: number): string =>
     Number.isInteger(val) ? `${val}×` : `${String(val).replace(".", ",")}×`;
@@ -2799,8 +2806,8 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
   const quotaResetLabel = formatQuotaResetLabel(quotaInfo?.resetAt);
   const guestFreeDailyTokens =
     typeof quotaInfo?.tiers?.free?.tokens === "number" &&
-    Number.isFinite(quotaInfo.tiers.free.tokens) &&
-    quotaInfo.tiers.free.tokens > 0
+      Number.isFinite(quotaInfo.tiers.free.tokens) &&
+      quotaInfo.tiers.free.tokens > 0
       ? quotaInfo.tiers.free.tokens
       : undefined;
 
@@ -2809,10 +2816,8 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
     setIsProfileDropdownOpen(false);
     setIsSettingsMenuOpen(false);
     openSettingsModal("main", "quota");
-    if (authUser) {
-      void fetchUserQuota();
-    }
-  }, [authUser, fetchUserQuota, openSettingsModal]);
+    void fetchUserQuota({ force: true });
+  }, [fetchUserQuota, openSettingsModal]);
 
   const openSubscriptionModal = useCallback(() => {
     setIsSettingsModalOpen(false);
@@ -2858,7 +2863,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
       try {
         sessionStorage.removeItem("axioma_google_auth_error");
         localStorage.removeItem("axioma_google_auth_error");
-      } catch {}
+      } catch { }
       showToastNotice(`Gagal masuk dengan Google: ${storedError}`);
       if (window.location.search.includes("auth=")) {
         window.history.replaceState({}, document.title, window.location.pathname);
@@ -2879,7 +2884,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
         localStorage.removeItem("axioma_pending_google_id_token");
         sessionStorage.removeItem("axioma_google_raw_nonce");
         localStorage.removeItem("axioma_google_raw_nonce");
-      } catch {}
+      } catch { }
 
       if (window.location.search.includes("auth=")) {
         window.history.replaceState({}, document.title, window.location.pathname);
@@ -3205,8 +3210,8 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
           typeof payload?.revisedText === "string"
             ? payload.revisedText.trim()
             : typeof payload?.data?.revisedText === "string"
-            ? payload.data.revisedText.trim()
-            : "";
+              ? payload.data.revisedText.trim()
+              : "";
         if (!response.ok || !revised) {
           throw new Error(payload?.error || "Gagal merevisi teks terpilih.");
         }
@@ -3217,10 +3222,10 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
         setSelectionEdit((prev) =>
           prev
             ? {
-                ...prev,
-                isLoading: false,
-                error: err?.message || "Gagal merevisi teks terpilih.",
-              }
+              ...prev,
+              isLoading: false,
+              error: err?.message || "Gagal merevisi teks terpilih.",
+            }
             : null
         );
       }
@@ -3310,7 +3315,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
         if (response.status === 429 || payload?.code === "RATE_LIMIT_EXCEEDED") {
           throw new Error(
             payload?.message ||
-              "Kuota pemakaian sementara tercapai. Coba lagi beberapa saat lagi atau besok."
+            "Kuota pemakaian sementara tercapai. Coba lagi beberapa saat lagi atau besok."
           );
         }
         if (!response.ok || !payload?.success) {
@@ -3536,15 +3541,15 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
         if (response.status === 429 || payload?.code === "RATE_LIMIT_EXCEEDED") {
           throw new Error(
             payload?.message ||
-              "Kuota pemakaian sementara tercapai. Coba lagi beberapa saat lagi atau besok."
+            "Kuota pemakaian sementara tercapai. Coba lagi beberapa saat lagi atau besok."
           );
         }
         const resultText =
           typeof payload?.result === "string"
             ? payload.result.trim()
             : typeof payload?.data?.result === "string"
-            ? payload.data.result.trim()
-            : "";
+              ? payload.data.result.trim()
+              : "";
 
         if (!response.ok || !resultText) {
           throw new Error(
@@ -3671,15 +3676,15 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
         if (response.status === 429 || payload?.code === "RATE_LIMIT_EXCEEDED") {
           throw new Error(
             payload?.message ||
-              "Kuota pemakaian sementara tercapai. Coba lagi beberapa saat lagi atau besok."
+            "Kuota pemakaian sementara tercapai. Coba lagi beberapa saat lagi atau besok."
           );
         }
         const resultText =
           typeof payload?.result === "string"
             ? payload.result.trim()
             : typeof payload?.data?.result === "string"
-            ? payload.data.result.trim()
-            : "";
+              ? payload.data.result.trim()
+              : "";
 
         if (!response.ok || !resultText) {
           throw new Error(
@@ -3834,8 +3839,8 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
         typeof payload?.enhancedPrompt === "string"
           ? payload.enhancedPrompt.trim()
           : typeof payload?.data?.enhancedPrompt === "string"
-          ? payload.data.enhancedPrompt.trim()
-          : "";
+            ? payload.data.enhancedPrompt.trim()
+            : "";
       if (!response.ok || !enhanced) {
         throw new Error(payload?.error || "Gagal merapikan prompt.");
       }
@@ -3994,7 +3999,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
     if (dictationRecorderRef.current && dictationRecorderRef.current.state !== "inactive") {
       try {
         dictationRecorderRef.current.stop();
-      } catch {}
+      } catch { }
     }
     dictationRecorderRef.current = null;
 
@@ -4002,7 +4007,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
       dictationStreamRef.current.getTracks().forEach((t) => {
         try {
           t.stop();
-        } catch {}
+        } catch { }
       });
       dictationStreamRef.current = null;
     }
@@ -4010,7 +4015,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
     if (dictationAudioContextRef.current && dictationAudioContextRef.current.state !== "closed") {
       try {
         void dictationAudioContextRef.current.close();
-      } catch {}
+      } catch { }
     }
     dictationAudioContextRef.current = null;
     dictationAnalyserRef.current = null;
@@ -4063,7 +4068,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
       if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
         navigator.vibrate(10);
       }
-    } catch {}
+    } catch { }
 
     // Preload voice utilities dynamically in parallel with gesture-bound AudioContext/getUserMedia
     const voiceModPromise = import("../lib/voice");
@@ -4076,8 +4081,8 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
 
     const hasMediaDevices = Boolean(
       typeof navigator !== "undefined" &&
-        navigator.mediaDevices &&
-        typeof navigator.mediaDevices.getUserMedia === "function"
+      navigator.mediaDevices &&
+      typeof navigator.mediaDevices.getUserMedia === "function"
     );
     if (!hasMediaDevices) {
       setIsSpeechSupported(false);
@@ -4153,7 +4158,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
           dictationStreamRef.current.getTracks().forEach((t) => {
             try {
               t.stop();
-            } catch {}
+            } catch { }
           });
           dictationStreamRef.current = null;
         }
@@ -4161,7 +4166,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
         if (dictationAudioContextRef.current && dictationAudioContextRef.current.state !== "closed") {
           try {
             void dictationAudioContextRef.current.close();
-          } catch {}
+          } catch { }
         }
         dictationAudioContextRef.current = null;
         dictationAnalyserRef.current = null;
@@ -4355,7 +4360,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
           voiceAudioRef.current.src = getSilentUnlockWavUri();
           voiceAudioRef.current.muted = false;
           voiceAudioRef.current.volume = 1.0;
-          void voiceAudioRef.current.play().catch(() => {});
+          void voiceAudioRef.current.play().catch(() => { });
         }
 
         // 2. Unlock/resume shared AudioContext synchronously inside user gesture
@@ -4367,7 +4372,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
             voiceAudioContextRef.current = new AudioCtxClass();
           }
           if (voiceAudioContextRef.current.state === "suspended") {
-            void voiceAudioContextRef.current.resume().catch(() => {});
+            void voiceAudioContextRef.current.resume().catch(() => { });
           }
         }
 
@@ -4379,7 +4384,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
           unlockSpeechSynthesis();
         });
       }
-    } catch {}
+    } catch { }
 
     setIsVoiceModeOpen(true);
   }, [isRecording, cancelVoiceRecording, getSilentUnlockWavUri]);
@@ -4486,7 +4491,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
     if (desktopSettingsPage) {
       const pageTitles: Record<NonNullable<typeof desktopSettingsPage>, string> = {
         account: "Kelola Akun",
-        quota: "Batas penggunaan",
+        quota: "Batas Pengguna",
         notifications: "Notifikasi",
         agent: "Model Default",
         storage: "Penyimpanan Riwayat",
@@ -4799,8 +4804,8 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
     onKeyDown: (e: KeyboardEvent) => void;
     onMouseDown: (e: MouseEvent) => void;
   }>({
-    onKeyDown: () => {},
-    onMouseDown: () => {},
+    onKeyDown: () => { },
+    onMouseDown: () => { },
   });
 
   globalHandlersRef.current.onKeyDown = (e: KeyboardEvent) => {
@@ -5305,7 +5310,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
           }
         }
         keysToRemove.forEach((k) => window.localStorage.removeItem(k));
-      } catch {}
+      } catch { }
     }, 2000);
   }, []);
 
@@ -5849,10 +5854,10 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
           decisionHistory:
             chatContextState.decisions.length > 0
               ? chatContextState.decisions.slice(-5).map((d) => ({
-                  decision: d.decision,
-                  reason: d.reason,
-                  date: d.date,
-                }))
+                decision: d.decision,
+                reason: d.reason,
+                date: d.date,
+              }))
               : undefined,
           userProfile: !isPrivateMode ? userProfile.trim() || undefined : undefined,
           contextControl: isPrivateMode
@@ -5885,7 +5890,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
         try {
           const errJson = await response.json();
           if (errJson?.error) errDetail = errJson.error;
-        } catch {}
+        } catch { }
         throw new Error(errDetail);
       }
 
@@ -6015,13 +6020,13 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
         prev.map((chat) =>
           chat.id === chatId
             ? {
-                ...chat,
-                messages: chat.messages.map((m) =>
-                  m.id === oldId
-                    ? { ...m, clientRenderKey: m.clientRenderKey || m.id, id: newId }
-                    : m
-                ),
-              }
+              ...chat,
+              messages: chat.messages.map((m) =>
+                m.id === oldId
+                  ? { ...m, clientRenderKey: m.clientRenderKey || m.id, id: newId }
+                  : m
+              ),
+            }
             : chat
         )
       );
@@ -6158,10 +6163,10 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
           return prev.map((c) =>
             c.id === chatId
               ? {
-                  ...c,
-                  title: title || c.title,
-                  last_activity_at: nowIso,
-                }
+                ...c,
+                title: title || c.title,
+                last_activity_at: nowIso,
+              }
               : c
           );
         }
@@ -6190,7 +6195,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
       ).filter((m) => !m.isError && m.content.trim());
       const priorMessagesBeforeCurrent =
         existingChatMessages.length > 0 &&
-        existingChatMessages[existingChatMessages.length - 1]?.id === currentUserMsgId
+          existingChatMessages[existingChatMessages.length - 1]?.id === currentUserMsgId
           ? existingChatMessages.slice(0, -1)
           : existingChatMessages;
       const lastMediaMsg = [...priorMessagesBeforeCurrent]
@@ -6198,14 +6203,14 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
         .find((m) => Boolean(m.mediaType || m.imageUrl || m.videoUrl));
       const lastMediaContextPayload = lastMediaMsg
         ? {
-            lastMediaType:
-              lastMediaMsg.mediaType ||
-              (lastMediaMsg.videoUrl ? ("video" as const) : ("image" as const)),
-            lastMediaPrompt:
-              lastMediaMsg.mediaPrompt || lastMediaMsg.revisedPrompt || lastMediaMsg.mediaTitle,
-            detectedLanguage: lastMediaMsg.detectedLanguage,
-            lastMediaUrl: lastMediaMsg.videoUrl || lastMediaMsg.imageUrl,
-          }
+          lastMediaType:
+            lastMediaMsg.mediaType ||
+            (lastMediaMsg.videoUrl ? ("video" as const) : ("image" as const)),
+          lastMediaPrompt:
+            lastMediaMsg.mediaPrompt || lastMediaMsg.revisedPrompt || lastMediaMsg.mediaTitle,
+          detectedLanguage: lastMediaMsg.detectedLanguage,
+          lastMediaUrl: lastMediaMsg.videoUrl || lastMediaMsg.imageUrl,
+        }
         : undefined;
       const recentMediaTurnsPayload = priorMessagesBeforeCurrent.slice(-6).map((m) => ({
         role: m.sender === "ai" ? ("ai" as const) : ("user" as const),
@@ -6245,10 +6250,10 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
             decisionHistory:
               chatContextState.decisions.length > 0
                 ? chatContextState.decisions.slice(-5).map((d) => ({
-                    decision: d.decision,
-                    reason: d.reason,
-                    date: d.date,
-                  }))
+                  decision: d.decision,
+                  reason: d.reason,
+                  date: d.date,
+                }))
                 : undefined,
             userProfile: !isPrivateMode ? userProfile.trim() || undefined : undefined,
             contextControl: isPrivateMode
@@ -6268,14 +6273,14 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
               ? !contextControl.useHistory
                 ? []
                 : priorMessagesBeforeCurrent.map((m) => ({
-                    id: m.id,
-                    role: m.sender === "ai" ? "ai" : "user",
-                    content: m.content,
-                    created_at: m.created_at,
-                    mediaType: m.mediaType,
-                    mediaPrompt: m.mediaPrompt || m.revisedPrompt,
-                    detectedLanguage: m.detectedLanguage,
-                  }))
+                  id: m.id,
+                  role: m.sender === "ai" ? "ai" : "user",
+                  content: m.content,
+                  created_at: m.created_at,
+                  mediaType: m.mediaType,
+                  mediaPrompt: m.mediaPrompt || m.revisedPrompt,
+                  detectedLanguage: m.detectedLanguage,
+                }))
               : undefined,
           }),
           signal: controller.signal,
@@ -6286,7 +6291,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
         if (turnstileWidgetIdRef.current && window.turnstile) {
           try {
             window.turnstile.reset(turnstileWidgetIdRef.current);
-          } catch {}
+          } catch { }
         }
 
         // On 403 turnstile_failed or turnstile_required, reset widget, acquire fresh token, and auto-retry once (#2)
@@ -6406,26 +6411,26 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
               prev.map((chat) =>
                 chat.id === targetChatId
                   ? {
-                      ...chat,
-                      messages: chat.messages.map((m) =>
-                        m.id === targetMsgId
-                          ? {
-                              ...m,
-                              content: accumulatedText || m.content || fallbackCaption,
-                              imageUrl: returnedImageUrl ?? m.imageUrl,
-                              videoUrl: returnedVideoUrl ?? m.videoUrl,
-                              aspectRatio: returnedAspectRatio ?? m.aspectRatio,
-                              mediaType: returnedMediaType ?? m.mediaType,
-                              mediaTitle: returnedMediaTitle ?? m.mediaTitle,
-                              mediaPrompt:
-                                returnedMediaPrompt ?? returnedRevisedPrompt ?? m.mediaPrompt,
-                              revisedPrompt: returnedRevisedPrompt ?? m.revisedPrompt,
-                              detectedLanguage: returnedDetectedLanguage ?? m.detectedLanguage,
-                              videoJobId: returnedVideoJobId ?? m.videoJobId,
-                            }
-                          : m
-                      ),
-                    }
+                    ...chat,
+                    messages: chat.messages.map((m) =>
+                      m.id === targetMsgId
+                        ? {
+                          ...m,
+                          content: accumulatedText || m.content || fallbackCaption,
+                          imageUrl: returnedImageUrl ?? m.imageUrl,
+                          videoUrl: returnedVideoUrl ?? m.videoUrl,
+                          aspectRatio: returnedAspectRatio ?? m.aspectRatio,
+                          mediaType: returnedMediaType ?? m.mediaType,
+                          mediaTitle: returnedMediaTitle ?? m.mediaTitle,
+                          mediaPrompt:
+                            returnedMediaPrompt ?? returnedRevisedPrompt ?? m.mediaPrompt,
+                          revisedPrompt: returnedRevisedPrompt ?? m.revisedPrompt,
+                          detectedLanguage: returnedDetectedLanguage ?? m.detectedLanguage,
+                          videoJobId: returnedVideoJobId ?? m.videoJobId,
+                        }
+                        : m
+                    ),
+                  }
                   : chat
               )
             );
@@ -6442,26 +6447,26 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
             prev.map((chat) =>
               chat.id === targetChatId
                 ? {
-                    ...chat,
-                    messages: chat.messages.map((m) =>
-                      m.id === targetMsgId
-                        ? {
-                            ...m,
-                            content: currentText,
-                            imageUrl: returnedImageUrl ?? m.imageUrl,
-                            videoUrl: returnedVideoUrl ?? m.videoUrl,
-                            aspectRatio: returnedAspectRatio ?? m.aspectRatio,
-                            mediaType: returnedMediaType ?? m.mediaType,
-                            mediaTitle: returnedMediaTitle ?? m.mediaTitle,
-                            mediaPrompt:
-                              returnedMediaPrompt ?? returnedRevisedPrompt ?? m.mediaPrompt,
-                            revisedPrompt: returnedRevisedPrompt ?? m.revisedPrompt,
-                            detectedLanguage: returnedDetectedLanguage ?? m.detectedLanguage,
-                            videoJobId: returnedVideoJobId ?? m.videoJobId,
-                          }
-                        : m
-                    ),
-                  }
+                  ...chat,
+                  messages: chat.messages.map((m) =>
+                    m.id === targetMsgId
+                      ? {
+                        ...m,
+                        content: currentText,
+                        imageUrl: returnedImageUrl ?? m.imageUrl,
+                        videoUrl: returnedVideoUrl ?? m.videoUrl,
+                        aspectRatio: returnedAspectRatio ?? m.aspectRatio,
+                        mediaType: returnedMediaType ?? m.mediaType,
+                        mediaTitle: returnedMediaTitle ?? m.mediaTitle,
+                        mediaPrompt:
+                          returnedMediaPrompt ?? returnedRevisedPrompt ?? m.mediaPrompt,
+                        revisedPrompt: returnedRevisedPrompt ?? m.revisedPrompt,
+                        detectedLanguage: returnedDetectedLanguage ?? m.detectedLanguage,
+                        videoJobId: returnedVideoJobId ?? m.videoJobId,
+                      }
+                      : m
+                  ),
+                }
                 : chat
             )
           );
@@ -6671,8 +6676,8 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
               "Gagal menerima streaming balasan dari server.";
             const devDebugSuffix =
               process.env.NODE_ENV !== "production" &&
-              typeof payload.debugReason === "string" &&
-              payload.debugReason.trim()
+                typeof payload.debugReason === "string" &&
+                payload.debugReason.trim()
                 ? ` [Debug: ${payload.debugReason.trim().slice(0, 240)}]`
                 : "";
             sseServerErrorCode = typeof payload.code === "string" ? payload.code : null;
@@ -6721,7 +6726,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
             }
             flushIncomingStreamText();
             if (sseServerErrorMessage) {
-              await reader.cancel().catch(() => {});
+              await reader.cancel().catch(() => { });
               break;
             }
           }
@@ -6754,18 +6759,18 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
               prev.map((chat) =>
                 chat.id === targetChatId
                   ? {
-                      ...chat,
-                      messages: chat.messages.map((m) =>
-                        m.id === activeAiMsgId
-                          ? {
-                              ...m,
-                              content: accumulatedText,
-                              agentId: returnedAgentId,
-                              agentName: returnedAgentName,
-                            }
-                          : m
-                      ),
-                    }
+                    ...chat,
+                    messages: chat.messages.map((m) =>
+                      m.id === activeAiMsgId
+                        ? {
+                          ...m,
+                          content: accumulatedText,
+                          agentId: returnedAgentId,
+                          agentName: returnedAgentName,
+                        }
+                        : m
+                    ),
+                  }
                   : chat
               )
             );
@@ -6789,10 +6794,10 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
               ? "Kuota Mode Tamu Telah Habis"
               : sseServerErrorMessage
             : isNeutralMediaUnavailable
-            ? "Layanan pembuatan media sedang tidak tersedia sementara. Silakan coba lagi beberapa saat nanti."
-            : sseServerErrorCode === "media_safety_blocked"
-            ? "Permintaan Media Dibatasi Kebijakan Keamanan"
-            : "Gagal mendapat balasan, coba lagi.";
+              ? "Layanan pembuatan media sedang tidak tersedia sementara. Silakan coba lagi beberapa saat nanti."
+              : sseServerErrorCode === "media_safety_blocked"
+                ? "Permintaan Media Dibatasi Kebijakan Keamanan"
+                : "Gagal mendapat balasan, coba lagi.";
           const cleanedErrDetail =
             sseServerErrorMessage && sseServerErrorMessage.trim() !== errHeading
               ? sseServerErrorMessage
@@ -6859,31 +6864,31 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
             prev.map((chat) =>
               chat.id === targetChatId
                 ? {
-                    ...chat,
-                    messages: chat.messages.map((m) =>
-                      m.id === finalMsgId || m.id === activeAiMsgId
-                        ? {
-                            ...m,
-                            id: finalMsgId,
-                            clientRenderKey: m.clientRenderKey || stableAiRenderKey,
-                            liveEpoch: m.liveEpoch ?? LIVE_STREAM_SESSION_EPOCH,
-                            content: finalContent,
-                            agentId: returnedAgentId,
-                            agentName: returnedAgentName,
-                            imageUrl: returnedImageUrl ?? m.imageUrl,
-                            videoUrl: returnedVideoUrl ?? m.videoUrl,
-                            aspectRatio: returnedAspectRatio ?? m.aspectRatio,
-                            mediaType: returnedMediaType ?? m.mediaType,
-                            mediaTitle: returnedMediaTitle ?? m.mediaTitle,
-                            mediaPrompt:
-                              returnedMediaPrompt ?? returnedRevisedPrompt ?? m.mediaPrompt,
-                            revisedPrompt: returnedRevisedPrompt ?? m.revisedPrompt,
-                            detectedLanguage: returnedDetectedLanguage ?? m.detectedLanguage,
-                            videoJobId: returnedVideoJobId ?? m.videoJobId,
-                          }
-                        : m
-                    ),
-                  }
+                  ...chat,
+                  messages: chat.messages.map((m) =>
+                    m.id === finalMsgId || m.id === activeAiMsgId
+                      ? {
+                        ...m,
+                        id: finalMsgId,
+                        clientRenderKey: m.clientRenderKey || stableAiRenderKey,
+                        liveEpoch: m.liveEpoch ?? LIVE_STREAM_SESSION_EPOCH,
+                        content: finalContent,
+                        agentId: returnedAgentId,
+                        agentName: returnedAgentName,
+                        imageUrl: returnedImageUrl ?? m.imageUrl,
+                        videoUrl: returnedVideoUrl ?? m.videoUrl,
+                        aspectRatio: returnedAspectRatio ?? m.aspectRatio,
+                        mediaType: returnedMediaType ?? m.mediaType,
+                        mediaTitle: returnedMediaTitle ?? m.mediaTitle,
+                        mediaPrompt:
+                          returnedMediaPrompt ?? returnedRevisedPrompt ?? m.mediaPrompt,
+                        revisedPrompt: returnedRevisedPrompt ?? m.revisedPrompt,
+                        detectedLanguage: returnedDetectedLanguage ?? m.detectedLanguage,
+                        videoJobId: returnedVideoJobId ?? m.videoJobId,
+                      }
+                      : m
+                  ),
+                }
                 : chat
             )
           );
@@ -6957,8 +6962,8 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
           if (response.status === 429 || result?.code === "RATE_LIMIT_EXCEEDED") {
             throw new Error(
               result?.message ||
-                result?.error ||
-                "Kuota token harian Anda telah habis atau batas permintaan sementara tercapai."
+              result?.error ||
+              "Kuota token harian Anda telah habis atau batas permintaan sementara tercapai."
             );
           }
           if (
@@ -7050,12 +7055,12 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
                 messages: chat.messages.map((m) =>
                   m.id === activeAiMsgId
                     ? {
-                        ...m,
-                        streamStopped: true,
-                        content: stoppedContent,
-                        agentId: activeAgentSnapshot.id,
-                        agentName: activeAgentSnapshot.name,
-                      }
+                      ...m,
+                      streamStopped: true,
+                      content: stoppedContent,
+                      agentId: activeAgentSnapshot.id,
+                      agentName: activeAgentSnapshot.name,
+                    }
                     : m
                 ),
               };
@@ -7067,12 +7072,12 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
                 messages: chat.messages.map((m, idx) =>
                   idx === chat.messages.length - 1
                     ? {
-                        ...m,
-                        id: activeAiMsgId,
-                        clientRenderKey: m.clientRenderKey || stableAiRenderKey,
-                        streamStopped: true,
-                        content: appendStoppedNotice(m.content),
-                      }
+                      ...m,
+                      id: activeAiMsgId,
+                      clientRenderKey: m.clientRenderKey || stableAiRenderKey,
+                      streamStopped: true,
+                      content: appendStoppedNotice(m.content),
+                    }
                     : m
                 ),
               };
@@ -7111,7 +7116,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
       const isTimeout =
         abortReason === "timeout" ||
         (error?.name === "AbortError" && !stoppedByUserByChatRef.current[targetChatId]);
-      
+
       const isExplicitOffline = typeof navigator !== "undefined" && !navigator.onLine;
 
       if (isTimeout) {
@@ -7142,18 +7147,18 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
           prev.map((chat) =>
             chat.id === targetChatId
               ? {
-                  ...chat,
-                  messages: chat.messages.map((m) =>
-                    m.id === activeAiMsgId
-                      ? {
-                          ...m,
-                          content: accumulatedText,
-                          agentId: activeAgentSnapshot.id,
-                          agentName: activeAgentSnapshot.name,
-                        }
-                      : m
-                  ),
-                }
+                ...chat,
+                messages: chat.messages.map((m) =>
+                  m.id === activeAiMsgId
+                    ? {
+                      ...m,
+                      content: accumulatedText,
+                      agentId: activeAgentSnapshot.id,
+                      agentName: activeAgentSnapshot.name,
+                    }
+                    : m
+                ),
+              }
               : chat
           )
         );
@@ -7197,11 +7202,10 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
       isSubmittingRef.current = false;
       setIsSubmitting(false);
       focusDesktopTextarea();
-      // Sync sidebar & daily 3-tier quota (`/api/me`) after AI reply completes for Guest, User, & Super Admin
+      // Sync sidebar & daily 3-tier token + image quota (`/api/me`) after every chat/image request completes
       void refreshChatHistory();
-      if (!receivedRealtimeTokenSummary) {
-        void fetchUserQuota({ force: true });
-      }
+      void receivedRealtimeTokenSummary;
+      void fetchUserQuota({ force: true });
     }
   };
 
@@ -7655,8 +7659,8 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
       typeof textOverride === "string"
         ? textOverride
         : textareaRef.current
-        ? textareaRef.current.value
-        : inputTextRef.current;
+          ? textareaRef.current.value
+          : inputTextRef.current;
 
     try {
       // Stage 8 & 9: Intercept Multimodal Vision Photo or Smart PDF before standard chat flow
@@ -7741,7 +7745,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
           e.preventDefault();
           slashRuntime.setSelectedIndex(
             (slashRuntime.selectedIndex - 1 + slashRuntime.matches.length) %
-              slashRuntime.matches.length
+            slashRuntime.matches.length
           );
           return;
         }
@@ -8164,15 +8168,13 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
           role="dialog"
           aria-modal="true"
           aria-label={`Pratinjau ${displayLightbox.name}`}
-          className={`fixed top-0 left-0 right-0 h-[var(--app-height)] z-50 bg-black/85 flex items-center justify-center p-4 transition-opacity duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-            isLightboxEntered ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
-          }`}
+          className={`fixed top-0 left-0 right-0 h-[var(--app-height)] z-50 bg-black/85 flex items-center justify-center p-4 transition-opacity duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] ${isLightboxEntered ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
+            }`}
           onClick={() => setLightboxImage(null)}
         >
           <div
-            className={`relative max-w-[95vw] max-h-[92vh] flex flex-col items-center transition-[opacity,transform] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-              isLightboxEntered ? "scale-100 opacity-100" : "scale-95 opacity-0"
-            }`}
+            className={`relative max-w-[95vw] max-h-[92vh] flex flex-col items-center transition-[opacity,transform] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] ${isLightboxEntered ? "scale-100 opacity-100" : "scale-95 opacity-0"
+              }`}
             onClick={(e) => e.stopPropagation()}
           >
             <div className="absolute -top-12 left-0 right-0 flex items-center justify-between text-white text-xs px-2">
@@ -8274,9 +8276,8 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
           aria-modal="true"
           aria-labelledby="clear-all-dialog-title"
           aria-describedby="clear-all-dialog-desc"
-          className={`fixed inset-0 w-full h-[var(--app-height,100dvh)] max-w-none max-h-none m-0 p-0 md:p-4 z-50 flex items-stretch md:items-center justify-center bg-[#f9f9f8] dark:bg-[#0e0e10] md:bg-black/70 md:dark:bg-black/70 touch-none font-sans transition-opacity duration-280 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-            isClearAllConfirmEntered ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
-          }`}
+          className={`fixed inset-0 w-full h-[var(--app-height,100dvh)] max-w-none max-h-none m-0 p-0 md:p-4 z-50 flex items-stretch md:items-center justify-center bg-[#f9f9f8] dark:bg-[#0e0e10] md:bg-black/70 md:dark:bg-black/70 touch-none font-sans transition-opacity duration-280 ease-[cubic-bezier(0.22,1,0.36,1)] ${isClearAllConfirmEntered ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
+            }`}
           onClick={(e) => {
             if (e.target === e.currentTarget && !isClearingAllChats) {
               setIsClearAllConfirmOpen(false);
@@ -8284,9 +8285,8 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
           }}
         >
           <div
-            className={`fixed inset-0 w-full h-[var(--app-height,100dvh)] max-w-none max-h-none m-0 rounded-none border-0 bg-[#f9f9f8] dark:bg-[#0e0e10] pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] px-4 flex flex-col justify-between md:inset-auto md:top-1/2 md:left-1/2 md:-translate-x-1/2 md:-translate-y-1/2 md:w-[90vw] md:max-w-[440px] md:h-auto md:max-h-[85dvh] md:rounded-[28px] md:bg-bg-elevated md:dark:bg-[#111114] md:border md:border-border-subtle md:dark:border-white/[0.08] md:p-6 md:shadow-2xl md:block md:space-y-4 overflow-y-auto overscroll-y-contain overscroll-contain touch-auto transition-[opacity,transform] duration-280 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-              isClearAllConfirmEntered ? "translate-y-0 opacity-100 md:scale-100" : "translate-y-4 opacity-0 md:translate-y-0 md:scale-95"
-            }`}
+            className={`fixed inset-0 w-full h-[var(--app-height,100dvh)] max-w-none max-h-none m-0 rounded-none border-0 bg-[#f9f9f8] dark:bg-[#0e0e10] pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] px-4 flex flex-col justify-between md:inset-auto md:top-1/2 md:left-1/2 md:-translate-x-1/2 md:-translate-y-1/2 md:w-[90vw] md:max-w-[440px] md:h-auto md:max-h-[85dvh] md:rounded-[28px] md:bg-bg-elevated md:dark:bg-[#111114] md:border md:border-border-subtle md:dark:border-white/[0.08] md:p-6 md:shadow-2xl md:block md:space-y-4 overflow-y-auto overscroll-y-contain overscroll-contain touch-auto transition-[opacity,transform] duration-280 ease-[cubic-bezier(0.22,1,0.36,1)] ${isClearAllConfirmEntered ? "translate-y-0 opacity-100 md:scale-100" : "translate-y-4 opacity-0 md:translate-y-0 md:scale-95"
+              }`}
           >
             <div className="flex items-start gap-3 pt-4 md:pt-0">
               <div className="w-9 h-9 rounded-xl bg-red-50 border border-red-200 text-red-600 dark:bg-red-950/50 dark:border-red-800/50 dark:text-red-400 flex items-center justify-center shrink-0">
@@ -8373,6 +8373,9 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
           tokenUsagePercent={tokenUsagePercent}
           promptTokensUsedCount={promptTokensUsedCount}
           completionTokensUsedCount={completionTokensUsedCount}
+          dailyImageLimit={dailyImageLimit}
+          usedImagesCount={usedImagesCount}
+          remainingImagesCount={remainingImagesCount}
           quotaRowSummary={quotaRowSummary}
           quotaTariffNote={quotaTariffNote}
           quotaResetLabel={quotaResetLabel}
@@ -8416,7 +8419,6 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
           }
           accountTier={accountTier}
           isUnlimited={isSuperAdmin}
-          quotaSummaryLabel={sidebarQuotaSummaryLabel}
           onClose={() => setIsProfileDropdownOpen(false)}
           onOpenSettings={(expandedSection) => openSettingsModal("main", expandedSection ?? null)}
           onOpenAuthModal={() => setIsAuthModalOpen(true)}
@@ -8435,9 +8437,8 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
               setIsMobileSidebarOpen(false);
             }
           }}
-          className={`fixed inset-0 h-[var(--app-height,100dvh)] min-h-[100dvh] z-40 bg-black/70 md:hidden transition-opacity duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-            isSidebarBackdropEntered ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
-          }`}
+          className={`fixed inset-0 h-[var(--app-height,100dvh)] min-h-[100dvh] z-40 bg-black/70 md:hidden transition-opacity duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${isSidebarBackdropEntered ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
+            }`}
           aria-label="Tutup latar bilah sisi"
         />
       )}
@@ -8445,45 +8446,41 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
       {/* Responsive Sidebar (Mobile Drawer < 768px | Pure CSS default md:w-[64px] lg:w-[260px] for zero CLS, or explicit user override) */}
       <aside
         aria-label="Riwayat percakapan"
-        className={`fixed inset-y-0 left-0 h-[var(--app-height,100dvh)] min-h-[100dvh] md:static md:h-full md:min-h-0 z-40 w-[82vw] max-w-[320px] md:max-w-none m-0 pt-0 pb-0 bg-[#f3f3f1] dark:bg-[#0a0a0c] border-r-0 md:border-r border-zinc-200/80 dark:border-r dark:border-white/[0.08] flex flex-col shrink-0 transition-[transform,width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-          desktopSidebarMode === true
+        className={`fixed inset-y-0 left-0 h-[var(--app-height,100dvh)] min-h-[100dvh] md:static md:h-full md:min-h-0 z-40 w-[82vw] max-w-[320px] md:max-w-none m-0 pt-0 pb-0 bg-[#f3f3f1] dark:bg-[#0a0a0c] border-r-0 md:border-r border-zinc-200/80 dark:border-r dark:border-white/[0.08] flex flex-col shrink-0 transition-[transform,width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${desktopSidebarMode === true
             ? "md:w-[64px] md:opacity-100 md:visible md:translate-x-0"
             : desktopSidebarMode === false
               ? "md:w-[260px] md:opacity-100 md:visible md:translate-x-0"
               : "md:w-[64px] lg:w-[260px] md:opacity-100 md:visible md:translate-x-0"
-        } ${isMobileSidebarOpen ? "translate-x-0 visible" : "-translate-x-full invisible md:visible"}`}
+          } ${isMobileSidebarOpen ? "translate-x-0 visible" : "-translate-x-full invisible md:visible"}`}
       >
         {/* Brand Header */}
         <div
-          className={`relative z-30 shrink-0 pt-[max(0.875rem,env(safe-area-inset-top))] pb-3 px-4 md:pt-0 md:pb-0 md:h-14 bg-[#f3f3f1] dark:bg-[#0a0a0c] flex items-center ${
-            desktopSidebarMode === true
+          className={`relative z-30 shrink-0 pt-[max(0.875rem,env(safe-area-inset-top))] pb-3 px-4 md:pt-0 md:pb-0 md:h-14 bg-[#f3f3f1] dark:bg-[#0a0a0c] flex items-center ${desktopSidebarMode === true
               ? "justify-between md:justify-center md:px-0"
               : desktopSidebarMode === false
                 ? "justify-between"
                 : "justify-between md:max-lg:justify-center md:max-lg:px-0"
-          }`}
+            }`}
         >
           <div className="flex items-center gap-2">
             <AxiomaLogoMark className="w-6 h-6 shrink-0" />
             <span
-              className={`font-heading text-[14px] font-bold tracking-[0.06em] uppercase text-zinc-900 dark:text-zinc-100 ${
-                desktopSidebarMode === true
+              className={`font-heading text-[14px] font-bold tracking-[0.06em] uppercase text-zinc-900 dark:text-zinc-100 ${desktopSidebarMode === true
                   ? "md:hidden"
                   : desktopSidebarMode === false
                     ? ""
                     : "md:max-lg:hidden"
-              }`}
+                }`}
             >
               Axioma
             </span>
             <span
-              className={`text-[10px] font-medium px-1.5 py-0.5 rounded-md border border-zinc-200 dark:border-white/10 text-zinc-500 dark:text-zinc-400 leading-none select-none ${
-                desktopSidebarMode === true
+              className={`text-[10px] font-medium px-1.5 py-0.5 rounded-md border border-zinc-200 dark:border-white/10 text-zinc-500 dark:text-zinc-400 leading-none select-none ${desktopSidebarMode === true
                   ? "md:hidden"
                   : desktopSidebarMode === false
                     ? ""
                     : "md:max-lg:hidden"
-              }`}
+                }`}
             >
               Beta
             </span>
@@ -8501,13 +8498,12 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
         {/* Sidebar Actions & Navigation */}
         {!authUser ? (
           <div
-            className={`px-3 pb-2 space-y-3 shrink-0 ${
-              desktopSidebarMode === true
+            className={`px-3 pb-2 space-y-3 shrink-0 ${desktopSidebarMode === true
                 ? "md:px-2"
                 : desktopSidebarMode === false
                   ? ""
                   : "md:max-lg:px-2"
-            }`}
+              }`}
           >
             {/* New Chat Button (+ Sesi Baru) */}
             <button
@@ -8518,13 +8514,12 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
               }}
               title="Sesi Baru"
               aria-label="Sesi Baru"
-              className={`w-full flex items-center rounded-xl bg-white hover:bg-zinc-100/90 dark:bg-[#161618] dark:hover:bg-zinc-800/90 text-zinc-900 dark:text-zinc-100 border border-zinc-200/80 dark:border-white/[0.08] shadow-[0_1px_3px_rgba(0,0,0,0.03)] dark:shadow-none h-10 px-3.5 text-[14px] font-medium leading-snug transition-[color,background-color,transform] duration-200 cursor-pointer active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400/50 dark:focus-visible:ring-zinc-600/60 ${
-                desktopSidebarMode === true
+              className={`w-full flex items-center rounded-xl bg-white hover:bg-zinc-100/90 dark:bg-[#161618] dark:hover:bg-zinc-800/90 text-zinc-900 dark:text-zinc-100 border border-zinc-200/80 dark:border-white/[0.08] shadow-[0_1px_3px_rgba(0,0,0,0.03)] dark:shadow-none h-10 px-3.5 text-[14px] font-medium leading-snug transition-[color,background-color,transform] duration-200 cursor-pointer active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400/50 dark:focus-visible:ring-zinc-600/60 ${desktopSidebarMode === true
                   ? "justify-start md:w-10 md:px-0 md:mx-auto md:justify-center"
                   : desktopSidebarMode === false
                     ? "justify-between"
                     : "justify-between md:max-lg:w-10 md:max-lg:px-0 md:max-lg:mx-auto md:max-lg:justify-center"
-              }`}
+                }`}
             >
               <span className="inline-flex items-center gap-2">
                 <Plus className="w-4 h-4 shrink-0" strokeWidth={1.75} />
@@ -8544,13 +8539,12 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
 
             {/* Guest Mode Cloud Sync Prompt Banner */}
             <div
-              className={`bg-white dark:bg-[#161618] border border-zinc-200/80 dark:border-white/[0.08] rounded-2xl p-4 shadow-[0_2px_12px_rgba(0,0,0,0.03)] dark:shadow-none flex flex-col gap-3 shrink-0 ${
-                desktopSidebarMode === true
+              className={`bg-white dark:bg-[#161618] border border-zinc-200/80 dark:border-white/[0.08] rounded-2xl p-4 shadow-[0_2px_12px_rgba(0,0,0,0.03)] dark:shadow-none flex flex-col gap-3 shrink-0 ${desktopSidebarMode === true
                   ? "md:hidden"
                   : desktopSidebarMode === false
                     ? ""
                     : "md:max-lg:hidden"
-              }`}
+                }`}
             >
               <div className="flex items-start gap-2.5">
                 <Cloud className="w-4 h-4 text-zinc-500 dark:text-zinc-400 shrink-0 mt-0.5" strokeWidth={1.75} />
@@ -8577,13 +8571,12 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
           </div>
         ) : (
           <div
-            className={`px-3 pb-2 space-y-2.5 shrink-0 ${
-              desktopSidebarMode === true
+            className={`px-3 pb-2 space-y-2.5 shrink-0 ${desktopSidebarMode === true
                 ? "md:px-2"
                 : desktopSidebarMode === false
                   ? ""
                   : "md:max-lg:px-2"
-            }`}
+              }`}
           >
             {/* New Chat Button for Authenticated Users (+ Sesi Baru) */}
             <button
@@ -8594,13 +8587,12 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
               }}
               title="Sesi Baru"
               aria-label="Sesi Baru"
-              className={`w-full flex items-center rounded-xl bg-white hover:bg-zinc-100/90 dark:bg-[#161618] dark:hover:bg-zinc-800/90 text-zinc-900 dark:text-zinc-100 border border-zinc-200/80 dark:border-white/[0.08] shadow-[0_1px_3px_rgba(0,0,0,0.03)] dark:shadow-none h-10 px-3.5 text-[14px] font-medium leading-snug transition-[color,background-color,transform] duration-200 cursor-pointer active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400/50 dark:focus-visible:ring-zinc-600/60 ${
-                desktopSidebarMode === true
+              className={`w-full flex items-center rounded-xl bg-white hover:bg-zinc-100/90 dark:bg-[#161618] dark:hover:bg-zinc-800/90 text-zinc-900 dark:text-zinc-100 border border-zinc-200/80 dark:border-white/[0.08] shadow-[0_1px_3px_rgba(0,0,0,0.03)] dark:shadow-none h-10 px-3.5 text-[14px] font-medium leading-snug transition-[color,background-color,transform] duration-200 cursor-pointer active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400/50 dark:focus-visible:ring-zinc-600/60 ${desktopSidebarMode === true
                   ? "justify-start md:w-10 md:px-0 md:mx-auto md:justify-center"
                   : desktopSidebarMode === false
                     ? "justify-between"
                     : "justify-between md:max-lg:w-10 md:max-lg:px-0 md:max-lg:mx-auto md:max-lg:justify-center"
-              }`}
+                }`}
             >
               <span className="inline-flex items-center gap-2">
                 <Plus className="w-4 h-4 shrink-0" strokeWidth={1.75} />
@@ -8620,13 +8612,12 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
 
             {/* Real-time Search Filter for Authenticated Users */}
             <div
-              className={`relative flex items-center ${
-                desktopSidebarMode === true
+              className={`relative flex items-center ${desktopSidebarMode === true
                   ? "md:hidden"
                   : desktopSidebarMode === false
                     ? ""
                     : "md:max-lg:hidden"
-              }`}
+                }`}
             >
               <Search className="w-3.5 h-3.5 text-icon-muted absolute left-2.5 pointer-events-none" strokeWidth={1.75} />
               <input
@@ -8674,100 +8665,98 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
         {/* Grouped Chat History (Only visible when user is logged in) */}
         {authUser ? (
           <>
-          <div
-            className={`flex-1 overflow-y-auto overscroll-y-contain overscroll-contain touch-auto scrollbar-none px-2 py-1 space-y-4 ${
-              desktopSidebarMode === true
-                ? "md:hidden"
-                : desktopSidebarMode === false
-                  ? ""
-                  : "md:max-lg:hidden"
-            }`}
-          >
-          {isSidebarLoading || !clientNow ? (
             <div
-              role="status"
-              aria-label="Memuat riwayat percakapan"
-              className="px-2.5 py-2 space-y-3"
+              className={`flex-1 overflow-y-auto overscroll-y-contain overscroll-contain touch-auto scrollbar-none px-2 py-1 space-y-4 ${desktopSidebarMode === true
+                  ? "md:hidden"
+                  : desktopSidebarMode === false
+                    ? ""
+                    : "md:max-lg:hidden"
+                }`}
             >
-              <div className="h-3 w-20 rounded bg-border-subtle animate-pulse" />
-              <div className="space-y-1.5">
-                <div className="h-8 w-full rounded-lg bg-border-subtle/80 animate-pulse" />
-                <div className="h-8 w-[88%] rounded-lg bg-border-subtle/70 animate-pulse" />
-                <div className="h-8 w-[94%] rounded-lg bg-border-subtle/60 animate-pulse" />
-              </div>
-              <div className="h-3 w-24 rounded bg-border-subtle/80 animate-pulse pt-2" />
-              <div className="space-y-1.5">
-                <div className="h-8 w-[90%] rounded-lg bg-border-subtle/70 animate-pulse" />
-                <div className="h-8 w-[82%] rounded-lg bg-border-subtle/60 animate-pulse" />
-              </div>
-            </div>
-          ) : groupedChatHistory.length === 0 ? (
-            <div className="px-3 py-6 text-center text-xs text-text-muted">
-              {searchQuery.trim()
-                ? "Tidak ada percakapan yang cocok."
-                : "Belum ada riwayat percakapan."}
-            </div>
-          ) : (
-            groupedChatHistory.map((group) => (
-              <div key={group.label} className="space-y-0.5">
-                <div className="px-2.5 pt-2 pb-1 text-xs font-semibold uppercase tracking-wider text-text-muted select-none">
-                  {group.label}
+              {isSidebarLoading || !clientNow ? (
+                <div
+                  role="status"
+                  aria-label="Memuat riwayat percakapan"
+                  className="px-2.5 py-2 space-y-3"
+                >
+                  <div className="h-3 w-20 rounded bg-border-subtle animate-pulse" />
+                  <div className="space-y-1.5">
+                    <div className="h-8 w-full rounded-lg bg-border-subtle/80 animate-pulse" />
+                    <div className="h-8 w-[88%] rounded-lg bg-border-subtle/70 animate-pulse" />
+                    <div className="h-8 w-[94%] rounded-lg bg-border-subtle/60 animate-pulse" />
+                  </div>
+                  <div className="h-3 w-24 rounded bg-border-subtle/80 animate-pulse pt-2" />
+                  <div className="space-y-1.5">
+                    <div className="h-8 w-[90%] rounded-lg bg-border-subtle/70 animate-pulse" />
+                    <div className="h-8 w-[82%] rounded-lg bg-border-subtle/60 animate-pulse" />
+                  </div>
                 </div>
-                {group.items.map((chat) => {
-                  const isEditing = editingChatId === chat.id;
-                  const relativeTimeLabel = clientNow
-                    ? formatRelativeTimeId(getChatTimestamp(chat), clientNow)
-                    : null;
+              ) : groupedChatHistory.length === 0 ? (
+                <div className="px-3 py-6 text-center text-xs text-text-muted">
+                  {searchQuery.trim()
+                    ? "Tidak ada percakapan yang cocok."
+                    : "Belum ada riwayat percakapan."}
+                </div>
+              ) : (
+                groupedChatHistory.map((group) => (
+                  <div key={group.label} className="space-y-0.5">
+                    <div className="px-2.5 pt-2 pb-1 text-xs font-semibold uppercase tracking-wider text-text-muted select-none">
+                      {group.label}
+                    </div>
+                    {group.items.map((chat) => {
+                      const isEditing = editingChatId === chat.id;
+                      const relativeTimeLabel = clientNow
+                        ? formatRelativeTimeId(getChatTimestamp(chat), clientNow)
+                        : null;
 
-                  return (
-                    <SidebarChatItem
-                      key={chat.id}
-                      chat={chat}
-                      isActive={chat.id === activeChatId}
-                      isMenuOpen={openChatMenuId === chat.id}
-                      isEditing={isEditing}
-                      editingTitleValue={isEditing ? editingTitleValue : ""}
-                      relativeTimeLabel={relativeTimeLabel}
-                      renameInputRef={renameInputRef}
-                      chatMenuContainerRef={chatMenuContainerRef}
-                      chatMenuItemRefs={chatMenuItemRefs}
-                      onRegisterTriggerRef={handleRegisterChatMenuTrigger}
-                      onSelect={handleSelectChatStable}
-                      onToggleMenu={handleToggleChatMenu}
-                      onOpenMenu={handleOpenChatMenu}
-                      onCloseMenu={closeChatItemMenu}
-                      onStartRename={handleStartEditingChatStable}
-                      onEditingTitleChange={setEditingTitleValue}
-                      onSubmitRename={handleSubmitRenameChatStable}
-                      onCancelRename={handleCancelEditingChatStable}
-                      onDelete={handleInitiateDeleteChatStable}
-                      onMenuArrowKeyDown={handleMenuArrowKeyDownStable}
-                    />
-                  );
-                })}
-              </div>
-            ))
-          )}
-        </div>
-        {desktopSidebarMode === true ? (
-          <div className="hidden md:block flex-1" />
-        ) : desktopSidebarMode === null ? (
-          <div className="hidden md:max-lg:block flex-1" />
-        ) : null}
-        </>
-      ) : (
-        <div className="flex-1" />
-      )}
+                      return (
+                        <SidebarChatItem
+                          key={chat.id}
+                          chat={chat}
+                          isActive={chat.id === activeChatId}
+                          isMenuOpen={openChatMenuId === chat.id}
+                          isEditing={isEditing}
+                          editingTitleValue={isEditing ? editingTitleValue : ""}
+                          relativeTimeLabel={relativeTimeLabel}
+                          renameInputRef={renameInputRef}
+                          chatMenuContainerRef={chatMenuContainerRef}
+                          chatMenuItemRefs={chatMenuItemRefs}
+                          onRegisterTriggerRef={handleRegisterChatMenuTrigger}
+                          onSelect={handleSelectChatStable}
+                          onToggleMenu={handleToggleChatMenu}
+                          onOpenMenu={handleOpenChatMenu}
+                          onCloseMenu={closeChatItemMenu}
+                          onStartRename={handleStartEditingChatStable}
+                          onEditingTitleChange={setEditingTitleValue}
+                          onSubmitRename={handleSubmitRenameChatStable}
+                          onCancelRename={handleCancelEditingChatStable}
+                          onDelete={handleInitiateDeleteChatStable}
+                          onMenuArrowKeyDown={handleMenuArrowKeyDownStable}
+                        />
+                      );
+                    })}
+                  </div>
+                ))
+              )}
+            </div>
+            {desktopSidebarMode === true ? (
+              <div className="hidden md:block flex-1" />
+            ) : desktopSidebarMode === null ? (
+              <div className="hidden md:max-lg:block flex-1" />
+            ) : null}
+          </>
+        ) : (
+          <div className="flex-1" />
+        )}
 
         {/* User Profile & Settings Menu (Item 4 & Item 7) */}
         <div
-          className={`shrink-0 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] px-4 md:px-2 md:pt-3 md:pb-4 border-t border-zinc-200/80 dark:border-white/[0.07] relative flex items-center gap-1 ${
-            desktopSidebarMode === true
+          className={`shrink-0 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] px-4 md:px-2 md:pt-3 md:pb-4 border-t border-zinc-200/80 dark:border-white/[0.07] relative flex items-center gap-1 ${desktopSidebarMode === true
               ? "justify-between md:flex-col md:justify-center md:px-1.5 md:gap-1.5"
               : desktopSidebarMode === false
                 ? "justify-between"
                 : "justify-between md:max-lg:flex-col md:max-lg:justify-center md:max-lg:px-1.5 md:max-lg:gap-1.5"
-          }`}
+            }`}
         >
           <button
             ref={settingsTriggerRef}
@@ -8797,13 +8786,12 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
                 setIsSettingsMenuOpen(true);
               }
             }}
-            className={`flex items-center gap-2.5 p-2 rounded-xl hover:bg-zinc-200/60 dark:hover:bg-white/[0.05] transition-colors group text-left min-w-0 font-sans cursor-pointer ${
-              desktopSidebarMode === true
+            className={`flex items-center gap-2.5 p-2 rounded-xl hover:bg-zinc-200/60 dark:hover:bg-white/[0.05] transition-colors group text-left min-w-0 font-sans cursor-pointer ${desktopSidebarMode === true
                 ? "flex-1 md:flex-none md:justify-center"
                 : desktopSidebarMode === false
                   ? "flex-1"
                   : "flex-1 md:max-lg:flex-none md:max-lg:justify-center"
-            }`}
+              }`}
           >
             <div className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 text-xs font-semibold tracking-tight select-none overflow-hidden shadow-xs">
               {authUser ? (
@@ -8819,13 +8807,12 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
               )}
             </div>
             <span
-              className={`min-w-0 flex-1 truncate text-left text-[14.5px] font-medium leading-snug text-zinc-900 dark:text-zinc-100 font-sans ${
-                desktopSidebarMode === true
+              className={`min-w-0 flex-1 truncate text-left text-[14.5px] font-medium leading-snug text-zinc-900 dark:text-zinc-100 font-sans ${desktopSidebarMode === true
                   ? "md:hidden"
                   : desktopSidebarMode === false
                     ? ""
                     : "md:max-lg:hidden"
-              }`}
+                }`}
             >
               {authUser ? userName || authUser.email || "Pengguna" : "Mode Tamu"}
             </span>
@@ -9140,6 +9127,9 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
               tokenUsagePercent={tokenUsagePercent}
               promptTokensUsedCount={promptTokensUsedCount}
               completionTokensUsedCount={completionTokensUsedCount}
+              dailyImageLimit={dailyImageLimit}
+              usedImagesCount={usedImagesCount}
+              remainingImagesCount={remainingImagesCount}
               quotaTariffNote={quotaTariffNote}
               quotaResetLabel={quotaResetLabel}
               guestFreeDailyTokens={guestFreeDailyTokens}
@@ -9176,1196 +9166,1181 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
                 )}
 
               {/* Active State History with Smooth Message Entrance Animations */}
-          <div
-            key={activeChatId}
-            ref={scrollRef}
-            onScroll={handleChatScroll}
-            className={`flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-y-contain overscroll-contain touch-auto [-webkit-overflow-scrolling:touch] scrollbar-none transition-opacity duration-300 ease-out animate-cross-fade ${
-              hasMessages || isLoadingExistingChat
-                ? "opacity-100 pt-4 md:pt-6 pb-[calc(9.5rem+env(safe-area-inset-bottom,0px))] md:pb-44 px-3.5 md:px-6 flex"
-                : "hidden"
-            } w-full max-w-none md:max-w-[720px] md:mx-auto flex-col gap-7`}
-          >
-            {isChatAreaLoading &&
-              currentMessages.length === 0 &&
-              Boolean(initialChatId || (activeChatId && activeChatId !== "new-chat")) && (
-                <div
-                  role="status"
-                  aria-label="Memuat percakapan"
-                  className="space-y-6 pt-2"
-                >
-                  <div className="flex justify-end">
-                    <div className="w-56 sm:w-72 h-11 rounded-2xl bg-border-subtle/80 border border-border-subtle animate-pulse" />
-                  </div>
-                  <div className="flex justify-start">
-                    <div className="w-full max-w-xl space-y-2.5">
-                      <div className="h-4 w-3/4 rounded bg-border-subtle/80 animate-pulse" />
-                      <div className="h-4 w-full rounded bg-border-subtle/70 animate-pulse" />
-                      <div className="h-4 w-5/6 rounded bg-border-subtle/60 animate-pulse" />
-                      <div className="h-24 w-full rounded-xl bg-border-subtle/50 border border-border-subtle animate-pulse mt-3" />
-                    </div>
-                  </div>
-                </div>
-              )}
-
-            {currentMessages.map((message) => {
-              const isEditingThis = editingUserMsgId === message.id;
-              let userTimeLabel = "";
-              if (message.sender === "user" && !isEditingThis) {
-                const msgMs = message.created_at ? new Date(message.created_at).getTime() : 0;
-                const isRecentMsg = Boolean(
-                  clientNow && msgMs && !isNaN(msgMs) && clientNow.getTime() - msgMs < 60 * 60 * 1000
-                );
-                userTimeLabel = isRecentMsg
-                  ? formatRelativeTimeId(msgMs, clientNow)
-                  : formatMessageTime(message.created_at);
-              }
-              const activeCopiedIdForMessage =
-                copiedId &&
-                (copiedId === message.id ||
-                  copiedId === `wa-${message.id}` ||
-                  copiedId === `user-${message.id}` ||
-                  copiedId.startsWith(`${message.id}-code-`))
-                  ? copiedId
-                  : null;
-              const isFeedbackOpen = openFeedbackCommentId === message.id;
-
-              return (
-                <MessageItem
-                  key={message.clientRenderKey || message.id}
-                  message={message}
-                  isStreaming={streamingMessageId === message.id}
-                  shouldAnimateStream={message.liveEpoch === LIVE_STREAM_SESSION_EPOCH}
-                  isBusy={isLoading || isGenerating}
-                  isLatestAiReply={lastAiMessageId === message.id}
-                  userTimeLabel={userTimeLabel}
-                  isEditingUser={isEditingThis}
-                  editingUserText={isEditingThis ? editingUserMsgText : ""}
-                  isSubmittingEdit={isEditingThis ? isSubmittingEdit : false}
-                  editUserTextareaRef={editUserTextareaRef}
-                  activeCopiedId={activeCopiedIdForMessage}
-                  isActionMenuOpen={openAiActionMenuId === message.id}
-                  msgFeedback={feedback[message.id]?.rating}
-                  showFeedbackSavedNotice={feedbackSavedNoticeId === message.id}
-                  showStructuredFeedbackThanks={structuredFeedbackThanksId === message.id}
-                  isFeedbackCommentOpen={isFeedbackOpen}
-                  feedbackCommentDraftValue={isFeedbackOpen ? feedbackCommentDraft[message.id] || "" : ""}
-                  savedChecklistMap={checklistState[message.id]}
-                  fallbackRetryUserContent={message.isError ? lastUserContentForError : null}
-                  onStreamProgressTick={handleStreamProgressScrollStable}
-                  onCopy={handleCopy}
-                  onOpenLightbox={handleOpenLightbox}
-                  onImageLoadError={handleImageLoadErrorStable}
-                  onStartEditUser={handleStartEditUserMessage}
-                  onEditingUserTextChange={setEditingUserMsgText}
-                  onCancelEditUser={handleCancelEditUserMessage}
-                  onSubmitEditUser={handleSubmitEditUserMessageStable}
-                  onRetryError={handleRetryErrorStable}
-                  onAiTextSelect={handleAiMessageTextSelectStable}
-                  onToggleChecklistItem={handleToggleChecklistItemStable}
-                  onRunPreview={handleRunLivePreview}
-                  onToggleActionMenu={handleToggleActionMenu}
-                  onCloseActionMenu={handleCloseActionMenu}
-                  onBranchFromMessage={handleBranchFromMessageStable}
-                  onContinueMessage={handleContinueMessageStable}
-                  onRegenerateMessage={handleRegenerateLastReplyStable}
-                  onFeedback={handleFeedbackStable}
-                  onSelectFollowUpAction={handleSelectFollowUpActionStable}
-                  onSendStructuredFeedback={handleSendStructuredFeedbackStable}
-                  onFeedbackCommentDraftChange={handleFeedbackCommentDraftChange}
-                  onSubmitFeedbackComment={handleSubmitFeedbackCommentStable}
-                  onCloseFeedbackComment={handleCloseFeedbackComment}
-                  onOpenAuthModal={() => setIsAuthModalOpen(true)}
-                />
-              );
-            })}
-
-            {/* AI Thinking Indicator with Wave Dots + Shimmer Skeleton Loader */}
-            {showThinkingIndicator && (() => {
-              const currentChat = chats.find((c) => c.id === activeChatId);
-              const lastUserMsgObj = currentChat?.messages
-                ?.filter((m) => m.sender === "user")
-                .slice(-1)[0];
-              const lastUserMsg = lastUserMsgObj?.content || "";
-              const lastUserHasAttachment = Boolean(lastUserMsgObj?.attachments?.length);
-              const mediaIntent = detectMediaIntent(lastUserMsg, lastUserHasAttachment);
-              const isImagePending =
-                activeMediaStatus?.mediaType === "image" ||
-                activeLoadingContext === "image" ||
-                activeMediaModeRef.current === "image" ||
-                (!lastUserHasAttachment && mediaIntent.type === "image");
-              const isVideoPending =
-                activeMediaStatus?.mediaType === "video" ||
-                activeLoadingContext === "video" ||
-                activeMediaModeRef.current === "video" ||
-                (!lastUserHasAttachment && mediaIntent.type === "video");
-
-              const pendingRatio =
-                activeMediaStatus?.aspectRatio || (isVideoPending ? "16:9" : "1:1");
-              const shimmerGeometryClass =
-                pendingRatio === "9:16"
-                  ? "aspect-[9/16] max-w-[230px] sm:max-w-[260px]"
-                  : pendingRatio === "3:4"
-                  ? "aspect-[3/4] max-w-[260px] sm:max-w-[310px]"
-                  : pendingRatio === "4:3"
-                  ? "aspect-[4/3] max-w-[330px] sm:max-w-[420px]"
-                  : pendingRatio === "16:9"
-                  ? "aspect-video max-w-[340px] sm:max-w-[460px]"
-                  : "aspect-square max-w-[300px] sm:max-w-[360px]";
-
-              const stageMessage =
-                activeMediaStatus?.stage ||
-                (isImagePending
-                  ? "Merender visual beresolusi tinggi..."
-                  : "Menyiapkan video sesuai permintaan...");
-              const effectiveVideoProgress =
-                activeMediaStatus?.progress ?? videoRenderProgress;
-
-              let thinkingText = "Menyusun jawaban...";
-              if (activeLoadingContext === "pdf") {
-                thinkingText = "Membaca struktur dokumen PDF...";
-              } else if (activeLoadingContext === "vision") {
-                thinkingText = "Mengekstrak informasi dari gambar...";
-              } else if (isImagePending) {
-                thinkingText = stageMessage;
-              } else if (isVideoPending) {
-                thinkingText = stageMessage;
-              } else if (activeLoadingContext === "lens" || thinkingMode === "critical") {
-                thinkingText = "Menganalisis peluang & celah...";
-              } else if (waitingSeconds >= 25) {
-                thinkingText =
-                  "Jawaban panjang butuh waktu lebih lama. Anda bisa menekan Stop kapan saja.";
-              }
-
-              return (
-                <div
-                  role="status"
-                  aria-live="polite"
-                  className={`flex flex-col gap-2.5 justify-start transition-[opacity,transform] duration-200 ease-out motion-safe-transform ${
-                    isThinkingFadingOut
-                      ? "opacity-0 -translate-y-1 pointer-events-none"
-                      : "opacity-100 translate-y-0 animate-axioma-fade-up"
-                  }`}
-                >
-                  <div className="flex items-center gap-2.5 px-1 py-1">
-                    {isImagePending ? (
-                      <div className="w-6 h-6 rounded-md bg-zinc-200/70 border border-zinc-300/80 dark:bg-white/[0.06] dark:border-white/10 flex items-center justify-center shrink-0">
-                        <Palette className="w-3.5 h-3.5 text-zinc-700 dark:text-zinc-300 animate-axioma-breathe" strokeWidth={1.5} />
-                      </div>
-                    ) : isVideoPending ? (
-                      <div className="w-6 h-6 rounded-md bg-zinc-200/70 border border-zinc-300/80 dark:bg-white/[0.06] dark:border-white/10 flex items-center justify-center shrink-0">
-                        <Video className="w-3.5 h-3.5 text-zinc-700 dark:text-zinc-400 animate-axioma-breathe" strokeWidth={1.5} />
-                      </div>
-                    ) : (
-                      <AxiomaLogoMark className="w-5 h-5 shrink-0 animate-axioma-breathe" />
-                    )}
-                    <span className="text-xs text-zinc-500 dark:text-zinc-400 animate-pulse select-none">
-                      {thinkingText}
-                    </span>
-                  </div>
-
-                  {/* Clean Aspect-Aware Shimmer Placeholder Card & Progress Bar */}
-                  {(isImagePending || isVideoPending) && (
+              <div
+                key={activeChatId}
+                ref={scrollRef}
+                onScroll={handleChatScroll}
+                className={`flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-y-contain overscroll-contain touch-auto [-webkit-overflow-scrolling:touch] scrollbar-none transition-opacity duration-300 ease-out animate-cross-fade ${hasMessages || isLoadingExistingChat
+                    ? "opacity-100 pt-4 md:pt-6 pb-[calc(9.5rem+env(safe-area-inset-bottom,0px))] md:pb-44 px-3.5 md:px-6 flex"
+                    : "hidden"
+                  } w-full max-w-none md:max-w-[720px] md:mx-auto flex-col gap-7`}
+              >
+                {isChatAreaLoading &&
+                  currentMessages.length === 0 &&
+                  Boolean(initialChatId || (activeChatId && activeChatId !== "new-chat")) && (
                     <div
-                      className={`ml-0 sm:ml-9 w-full ${shimmerGeometryClass} rounded-2xl bg-gradient-to-br from-zinc-100 via-zinc-200/60 to-zinc-100 dark:from-zinc-900/90 dark:via-zinc-800/60 dark:to-zinc-900/90 border border-zinc-200/90 dark:border-white/10 overflow-hidden relative p-4 flex flex-col justify-between shadow-sm dark:shadow-lg animate-pulse`}
+                      role="status"
+                      aria-label="Memuat percakapan"
+                      className="space-y-6 pt-2"
                     >
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2 min-w-0">
-                          {isImagePending ? (
-                            <Palette className="w-4 h-4 text-zinc-600 dark:text-zinc-400 shrink-0" strokeWidth={1.5} />
-                          ) : (
-                            <Video className="w-4 h-4 text-zinc-600 dark:text-zinc-400 shrink-0" strokeWidth={1.5} />
-                          )}
-                          <span className="text-xs text-zinc-700 dark:text-zinc-300 font-medium truncate">
-                            <span>{isImagePending ? "Menyiapkan Gambar" : "Merender Video"}</span>
-                          </span>
-                        </div>
-                        <span className="text-[11px] text-zinc-500 dark:text-zinc-400 tabular-nums shrink-0">
-                          <span>
-                            {isVideoPending && effectiveVideoProgress !== null && effectiveVideoProgress !== undefined
-                              ? `${effectiveVideoProgress}%`
-                              : pendingRatio}
-                          </span>
-                        </span>
+                      <div className="flex justify-end">
+                        <div className="w-56 sm:w-72 h-11 rounded-2xl bg-border-subtle/80 border border-border-subtle animate-pulse" />
                       </div>
-                      <div className="w-full space-y-1.5">
-                        <div className="w-full h-1.5 rounded-full bg-zinc-200/90 dark:bg-white/10 overflow-hidden">
-                          <div
-                            style={
-                              isVideoPending && effectiveVideoProgress !== null && effectiveVideoProgress !== undefined
-                                ? { width: `${effectiveVideoProgress}%` }
-                                : undefined
-                            }
-                            className={`${
-                              isVideoPending && effectiveVideoProgress !== null && effectiveVideoProgress !== undefined
-                                ? "transition-[width] duration-500 ease-out"
-                                : "w-2/5"
-                            } h-full rounded-full bg-zinc-700 dark:bg-zinc-300`}
-                          />
+                      <div className="flex justify-start">
+                        <div className="w-full max-w-xl space-y-2.5">
+                          <div className="h-4 w-3/4 rounded bg-border-subtle/80 animate-pulse" />
+                          <div className="h-4 w-full rounded bg-border-subtle/70 animate-pulse" />
+                          <div className="h-4 w-5/6 rounded bg-border-subtle/60 animate-pulse" />
+                          <div className="h-24 w-full rounded-xl bg-border-subtle/50 border border-border-subtle animate-pulse mt-3" />
                         </div>
-                        <p className="text-[11px] text-zinc-600 dark:text-zinc-400 text-right truncate">
-                          <span>{stageMessage}</span>
-                        </p>
                       </div>
                     </div>
                   )}
-                </div>
-              );
-            })()}
 
-            {/* Auto-scroll anchor */}
-            <div ref={messagesEndRef} className="h-6 shrink-0" />
-          </div>
+                {currentMessages.map((message) => {
+                  const isEditingThis = editingUserMsgId === message.id;
+                  let userTimeLabel = "";
+                  if (message.sender === "user" && !isEditingThis) {
+                    const msgMs = message.created_at ? new Date(message.created_at).getTime() : 0;
+                    const isRecentMsg = Boolean(
+                      clientNow && msgMs && !isNaN(msgMs) && clientNow.getTime() - msgMs < 60 * 60 * 1000
+                    );
+                    userTimeLabel = isRecentMsg
+                      ? formatRelativeTimeId(msgMs, clientNow)
+                      : formatMessageTime(message.created_at);
+                  }
+                  const activeCopiedIdForMessage =
+                    copiedId &&
+                      (copiedId === message.id ||
+                        copiedId === `wa-${message.id}` ||
+                        copiedId === `user-${message.id}` ||
+                        copiedId.startsWith(`${message.id}-code-`))
+                      ? copiedId
+                      : null;
+                  const isFeedbackOpen = openFeedbackCommentId === message.id;
 
-          {/* Input Console (Modular ChatComposer: rounded floating card + minimalist toolbar) */}
-          <ChatComposer
-            hasMessages={hasMessages}
-            isDesktopEmptyState={isDesktopEmptyState}
-            isUserScrolledUp={isUserScrolledUp}
-            onScrollToBottom={() => scrollToBottom(true)}
-            showDisclaimer={currentMessages.length > 0}
-            heroSlot={
-              isDesktopEmptyState ? (
-                <ChatEmptyState
-                  variant="desktop"
-                  greeting={contextualGreeting}
-                  isLoading={isChatAreaLoading}
-                />
-              ) : null
-            }
-            aboveInputSlot={
-              <>
+                  return (
+                    <MessageItem
+                      key={message.clientRenderKey || message.id}
+                      message={message}
+                      isStreaming={streamingMessageId === message.id}
+                      shouldAnimateStream={message.liveEpoch === LIVE_STREAM_SESSION_EPOCH}
+                      isBusy={isLoading || isGenerating}
+                      isLatestAiReply={lastAiMessageId === message.id}
+                      userTimeLabel={userTimeLabel}
+                      isEditingUser={isEditingThis}
+                      editingUserText={isEditingThis ? editingUserMsgText : ""}
+                      isSubmittingEdit={isEditingThis ? isSubmittingEdit : false}
+                      editUserTextareaRef={editUserTextareaRef}
+                      activeCopiedId={activeCopiedIdForMessage}
+                      isActionMenuOpen={openAiActionMenuId === message.id}
+                      msgFeedback={feedback[message.id]?.rating}
+                      showFeedbackSavedNotice={feedbackSavedNoticeId === message.id}
+                      showStructuredFeedbackThanks={structuredFeedbackThanksId === message.id}
+                      isFeedbackCommentOpen={isFeedbackOpen}
+                      feedbackCommentDraftValue={isFeedbackOpen ? feedbackCommentDraft[message.id] || "" : ""}
+                      savedChecklistMap={checklistState[message.id]}
+                      fallbackRetryUserContent={message.isError ? lastUserContentForError : null}
+                      onStreamProgressTick={handleStreamProgressScrollStable}
+                      onCopy={handleCopy}
+                      onOpenLightbox={handleOpenLightbox}
+                      onImageLoadError={handleImageLoadErrorStable}
+                      onStartEditUser={handleStartEditUserMessage}
+                      onEditingUserTextChange={setEditingUserMsgText}
+                      onCancelEditUser={handleCancelEditUserMessage}
+                      onSubmitEditUser={handleSubmitEditUserMessageStable}
+                      onRetryError={handleRetryErrorStable}
+                      onAiTextSelect={handleAiMessageTextSelectStable}
+                      onToggleChecklistItem={handleToggleChecklistItemStable}
+                      onRunPreview={handleRunLivePreview}
+                      onToggleActionMenu={handleToggleActionMenu}
+                      onCloseActionMenu={handleCloseActionMenu}
+                      onBranchFromMessage={handleBranchFromMessageStable}
+                      onContinueMessage={handleContinueMessageStable}
+                      onRegenerateMessage={handleRegenerateLastReplyStable}
+                      onFeedback={handleFeedbackStable}
+                      onSelectFollowUpAction={handleSelectFollowUpActionStable}
+                      onSendStructuredFeedback={handleSendStructuredFeedbackStable}
+                      onFeedbackCommentDraftChange={handleFeedbackCommentDraftChange}
+                      onSubmitFeedbackComment={handleSubmitFeedbackCommentStable}
+                      onCloseFeedbackComment={handleCloseFeedbackComment}
+                      onOpenAuthModal={() => setIsAuthModalOpen(true)}
+                    />
+                  );
+                })}
 
+                {/* AI Thinking Indicator with Wave Dots + Shimmer Skeleton Loader */}
+                {showThinkingIndicator && (() => {
+                  const currentChat = chats.find((c) => c.id === activeChatId);
+                  const lastUserMsgObj = currentChat?.messages
+                    ?.filter((m) => m.sender === "user")
+                    .slice(-1)[0];
+                  const lastUserMsg = lastUserMsgObj?.content || "";
+                  const lastUserHasAttachment = Boolean(lastUserMsgObj?.attachments?.length);
+                  const mediaIntent = detectMediaIntent(lastUserMsg, lastUserHasAttachment);
+                  const isImagePending =
+                    activeMediaStatus?.mediaType === "image" ||
+                    activeLoadingContext === "image" ||
+                    activeMediaModeRef.current === "image" ||
+                    (!lastUserHasAttachment && mediaIntent.type === "image");
+                  const isVideoPending =
+                    activeMediaStatus?.mediaType === "video" ||
+                    activeLoadingContext === "video" ||
+                    activeMediaModeRef.current === "video" ||
+                    (!lastUserHasAttachment && mediaIntent.type === "video");
 
-                {/* Pending Attachment Chips Preview */}
-                {pendingAttachments.length > 0 && (
-                  <div className="pointer-events-auto flex items-center gap-2 mb-2 p-1.5 overflow-x-auto max-w-full scrollbar-none animate-fade-in">
-                    {pendingAttachments.map((att) => (
-                      <div
-                        key={att.id}
-                        className={`relative group shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-xl border text-xs max-w-[220px] transition-colors shadow-xs ${
-                          att.status === "error"
-                            ? "bg-red-950/20 border-red-500/50 text-red-200"
-                            : "bg-bg-elevated border-border-subtle text-text-primary"
+                  const pendingRatio =
+                    activeMediaStatus?.aspectRatio || (isVideoPending ? "16:9" : "1:1");
+                  const shimmerGeometryClass =
+                    pendingRatio === "9:16"
+                      ? "aspect-[9/16] max-w-[230px] sm:max-w-[260px]"
+                      : pendingRatio === "3:4"
+                        ? "aspect-[3/4] max-w-[260px] sm:max-w-[310px]"
+                        : pendingRatio === "4:3"
+                          ? "aspect-[4/3] max-w-[330px] sm:max-w-[420px]"
+                          : pendingRatio === "16:9"
+                            ? "aspect-video max-w-[340px] sm:max-w-[460px]"
+                            : "aspect-square max-w-[300px] sm:max-w-[360px]";
+
+                  const stageMessage =
+                    activeMediaStatus?.stage ||
+                    (isImagePending
+                      ? "Merender visual beresolusi tinggi..."
+                      : "Menyiapkan video sesuai permintaan...");
+                  const effectiveVideoProgress =
+                    activeMediaStatus?.progress ?? videoRenderProgress;
+
+                  let thinkingText = "Menyusun jawaban...";
+                  if (activeLoadingContext === "pdf") {
+                    thinkingText = "Membaca struktur dokumen PDF...";
+                  } else if (activeLoadingContext === "vision") {
+                    thinkingText = "Mengekstrak informasi dari gambar...";
+                  } else if (isImagePending) {
+                    thinkingText = stageMessage;
+                  } else if (isVideoPending) {
+                    thinkingText = stageMessage;
+                  } else if (activeLoadingContext === "lens" || thinkingMode === "critical") {
+                    thinkingText = "Menganalisis peluang & celah...";
+                  } else if (waitingSeconds >= 25) {
+                    thinkingText =
+                      "Jawaban panjang butuh waktu lebih lama. Anda bisa menekan Stop kapan saja.";
+                  }
+
+                  return (
+                    <div
+                      role="status"
+                      aria-live="polite"
+                      className={`flex flex-col gap-2.5 justify-start transition-[opacity,transform] duration-200 ease-out motion-safe-transform ${isThinkingFadingOut
+                          ? "opacity-0 -translate-y-1 pointer-events-none"
+                          : "opacity-100 translate-y-0 animate-axioma-fade-up"
                         }`}
-                      >
-                        {att.type === "image" && att.previewUrl ? (
-                          <img
-                            src={att.previewUrl}
-                            alt={att.name}
-                            className="w-8 h-8 rounded-lg object-cover shrink-0 border border-border-subtle"
-                          />
-                        ) : (
-                          <div className="w-8 h-8 rounded-lg bg-red-500/10 border border-red-500/20 flex items-center justify-center shrink-0">
-                            <FileText className="w-4 h-4 text-red-500" />
+                    >
+                      <div className="flex items-center gap-2.5 px-1 py-1">
+                        {isImagePending ? (
+                          <div className="w-6 h-6 rounded-md bg-zinc-200/70 border border-zinc-300/80 dark:bg-white/[0.06] dark:border-white/10 flex items-center justify-center shrink-0">
+                            <Palette className="w-3.5 h-3.5 text-zinc-700 dark:text-zinc-300 animate-axioma-breathe" strokeWidth={1.5} />
                           </div>
+                        ) : isVideoPending ? (
+                          <div className="w-6 h-6 rounded-md bg-zinc-200/70 border border-zinc-300/80 dark:bg-white/[0.06] dark:border-white/10 flex items-center justify-center shrink-0">
+                            <Video className="w-3.5 h-3.5 text-zinc-700 dark:text-zinc-400 animate-axioma-breathe" strokeWidth={1.5} />
+                          </div>
+                        ) : (
+                          <AxiomaLogoMark className="w-5 h-5 shrink-0 animate-axioma-breathe" />
                         )}
+                        <span className="text-xs text-zinc-500 dark:text-zinc-400 animate-pulse select-none">
+                          {thinkingText}
+                        </span>
+                      </div>
 
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate text-xs font-medium text-text-primary" title={att.name}>
-                            {att.name}
-                          </p>
-                          <div className="flex items-center gap-1.5 text-[10px] text-text-muted">
-                            {att.status === "compressing" && <span>Mengompresi…</span>}
-                            {att.status === "uploading" && <span>Unggah {att.progress}%</span>}
-                            {att.status === "ready" && <span>{formatFileSize(att.size)} · Siap</span>}
-                            {att.status === "error" && (
-                              <span className="text-red-400 truncate" title={att.error}>
-                                {att.error || "Gagal"}
+                      {/* Clean Aspect-Aware Shimmer Placeholder Card & Progress Bar */}
+                      {(isImagePending || isVideoPending) && (
+                        <div
+                          className={`ml-0 sm:ml-9 w-full ${shimmerGeometryClass} rounded-2xl bg-gradient-to-br from-zinc-100 via-zinc-200/60 to-zinc-100 dark:from-zinc-900/90 dark:via-zinc-800/60 dark:to-zinc-900/90 border border-zinc-200/90 dark:border-white/10 overflow-hidden relative p-4 flex flex-col justify-between shadow-sm dark:shadow-lg animate-pulse`}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2 min-w-0">
+                              {isImagePending ? (
+                                <Palette className="w-4 h-4 text-zinc-600 dark:text-zinc-400 shrink-0" strokeWidth={1.5} />
+                              ) : (
+                                <Video className="w-4 h-4 text-zinc-600 dark:text-zinc-400 shrink-0" strokeWidth={1.5} />
+                              )}
+                              <span className="text-xs text-zinc-700 dark:text-zinc-300 font-medium truncate">
+                                <span>{isImagePending ? "Menyiapkan Gambar" : "Merender Video"}</span>
                               </span>
-                            )}
+                            </div>
+                            <span className="text-[11px] text-zinc-500 dark:text-zinc-400 tabular-nums shrink-0">
+                              <span>
+                                {isVideoPending && effectiveVideoProgress !== null && effectiveVideoProgress !== undefined
+                                  ? `${effectiveVideoProgress}%`
+                                  : pendingRatio}
+                              </span>
+                            </span>
+                          </div>
+                          <div className="w-full space-y-1.5">
+                            <div className="w-full h-1.5 rounded-full bg-zinc-200/90 dark:bg-white/10 overflow-hidden">
+                              <div
+                                style={
+                                  isVideoPending && effectiveVideoProgress !== null && effectiveVideoProgress !== undefined
+                                    ? { width: `${effectiveVideoProgress}%` }
+                                    : undefined
+                                }
+                                className={`${isVideoPending && effectiveVideoProgress !== null && effectiveVideoProgress !== undefined
+                                    ? "transition-[width] duration-500 ease-out"
+                                    : "w-2/5"
+                                  } h-full rounded-full bg-zinc-700 dark:bg-zinc-300`}
+                              />
+                            </div>
+                            <p className="text-[11px] text-zinc-600 dark:text-zinc-400 text-right truncate">
+                              <span>{stageMessage}</span>
+                            </p>
                           </div>
                         </div>
+                      )}
+                    </div>
+                  );
+                })()}
 
-                        {att.status === "error" ? (
-                          <button
-                            type="button"
-                            onClick={() => handleRetryAttachment(att.id)}
-                            className="p-1 rounded-md text-red-300 hover:text-red-100 hover:bg-red-900/30 transition-colors cursor-pointer"
-                            title="Coba lagi"
-                            aria-label="Coba lagi unggah berkas"
+                {/* Auto-scroll anchor */}
+                <div ref={messagesEndRef} className="h-6 shrink-0" />
+              </div>
+
+              {/* Input Console (Modular ChatComposer: rounded floating card + minimalist toolbar) */}
+              <ChatComposer
+                hasMessages={hasMessages}
+                isDesktopEmptyState={isDesktopEmptyState}
+                isUserScrolledUp={isUserScrolledUp}
+                onScrollToBottom={() => scrollToBottom(true)}
+                showDisclaimer={currentMessages.length > 0}
+                heroSlot={
+                  isDesktopEmptyState ? (
+                    <ChatEmptyState
+                      variant="desktop"
+                      greeting={contextualGreeting}
+                      isLoading={isChatAreaLoading}
+                    />
+                  ) : null
+                }
+                aboveInputSlot={
+                  <>
+
+
+                    {/* Pending Attachment Chips Preview */}
+                    {pendingAttachments.length > 0 && (
+                      <div className="pointer-events-auto flex items-center gap-2 mb-2 p-1.5 overflow-x-auto max-w-full scrollbar-none animate-fade-in">
+                        {pendingAttachments.map((att) => (
+                          <div
+                            key={att.id}
+                            className={`relative group shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-xl border text-xs max-w-[220px] transition-colors shadow-xs ${att.status === "error"
+                                ? "bg-red-950/20 border-red-500/50 text-red-200"
+                                : "bg-bg-elevated border-border-subtle text-text-primary"
+                              }`}
                           >
-                            <RotateCw className="w-3.5 h-3.5" />
-                          </button>
-                        ) : null}
+                            {att.type === "image" && att.previewUrl ? (
+                              <img
+                                src={att.previewUrl}
+                                alt={att.name}
+                                className="w-8 h-8 rounded-lg object-cover shrink-0 border border-border-subtle"
+                              />
+                            ) : (
+                              <div className="w-8 h-8 rounded-lg bg-red-500/10 border border-red-500/20 flex items-center justify-center shrink-0">
+                                <FileText className="w-4 h-4 text-red-500" />
+                              </div>
+                            )}
 
-                        <button
-                          type="button"
-                          onClick={() => handleRemoveAttachment(att.id)}
-                          className="p-1 rounded-md text-icon-muted hover:text-text-primary hover:bg-bg-surface transition-colors cursor-pointer"
-                          title="Hapus lampiran"
-                          aria-label="Hapus lampiran"
-                        >
-                          <X className="w-3.5 h-3.5" />
-                        </button>
+                            <div className="min-w-0 flex-1">
+                              <p className="truncate text-xs font-medium text-text-primary" title={att.name}>
+                                {att.name}
+                              </p>
+                              <div className="flex items-center gap-1.5 text-[10px] text-text-muted">
+                                {att.status === "compressing" && <span>Mengompresi…</span>}
+                                {att.status === "uploading" && <span>Unggah {att.progress}%</span>}
+                                {att.status === "ready" && <span>{formatFileSize(att.size)} · Siap</span>}
+                                {att.status === "error" && (
+                                  <span className="text-red-400 truncate" title={att.error}>
+                                    {att.error || "Gagal"}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
 
-                        {att.status === "uploading" && (
-                          <div className="absolute left-0 bottom-0 right-0 h-0.5 bg-border-subtle rounded-b-xl overflow-hidden">
-                            <div
-                              className="h-full bg-text-primary transition-[width] duration-150"
-                              style={{ width: `${att.progress}%` }}
-                            />
+                            {att.status === "error" ? (
+                              <button
+                                type="button"
+                                onClick={() => handleRetryAttachment(att.id)}
+                                className="p-1 rounded-md text-red-300 hover:text-red-100 hover:bg-red-900/30 transition-colors cursor-pointer"
+                                title="Coba lagi"
+                                aria-label="Coba lagi unggah berkas"
+                              >
+                                <RotateCw className="w-3.5 h-3.5" />
+                              </button>
+                            ) : null}
+
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveAttachment(att.id)}
+                              className="p-1 rounded-md text-icon-muted hover:text-text-primary hover:bg-bg-surface transition-colors cursor-pointer"
+                              title="Hapus lampiran"
+                              aria-label="Hapus lampiran"
+                            >
+                              <X className="w-3.5 h-3.5" />
+                            </button>
+
+                            {att.status === "uploading" && (
+                              <div className="absolute left-0 bottom-0 right-0 h-0.5 bg-border-subtle rounded-b-xl overflow-hidden">
+                                <div
+                                  className="h-full bg-text-primary transition-[width] duration-150"
+                                  style={{ width: `${att.progress}%` }}
+                                />
+                              </div>
+                            )}
                           </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {/* Offline Status Thin Banner (Item 5) */}
+                    {!isOnline && (
+                      <div
+                        role="status"
+                        aria-live="polite"
+                        className="flex items-center justify-center gap-2 py-1.5 px-3 mb-2 rounded-xl bg-amber-500/10 border border-amber-500/25 text-amber-600 dark:text-amber-400 text-xs font-medium animate-fade-in select-none"
+                      >
+                        <WifiOff className="w-3.5 h-3.5 shrink-0" />
+                        <span>Koneksi internet terputus</span>
+                      </div>
+                    )}
+
+                    {/* Active Media Generation Mode Badge */}
+                    {activeMediaMode && (
+                      <div className="pointer-events-auto flex items-center gap-2 mb-2 px-3 py-1.5 rounded-full bg-zinc-100 border border-zinc-200 text-zinc-900 dark:bg-zinc-900 dark:border-white/10 dark:text-zinc-200 w-fit animate-fade-in shadow-sm dark:shadow-md select-none">
+                        {activeMediaMode === "image" ? (
+                          <Palette className="w-3.5 h-3.5 text-zinc-700 dark:text-zinc-300 shrink-0" />
+                        ) : (
+                          <Video className="w-3.5 h-3.5 text-zinc-700 dark:text-zinc-300 shrink-0" />
                         )}
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                {/* Offline Status Thin Banner (Item 5) */}
-                {!isOnline && (
-                  <div
-                    role="status"
-                    aria-live="polite"
-                    className="flex items-center justify-center gap-2 py-1.5 px-3 mb-2 rounded-xl bg-amber-500/10 border border-amber-500/25 text-amber-600 dark:text-amber-400 text-xs font-medium animate-fade-in select-none"
-                  >
-                    <WifiOff className="w-3.5 h-3.5 shrink-0" />
-                    <span>Koneksi internet terputus</span>
-                  </div>
-                )}
-
-                {/* Active Media Generation Mode Badge */}
-                {activeMediaMode && (
-                  <div className="pointer-events-auto flex items-center gap-2 mb-2 px-3 py-1.5 rounded-full bg-zinc-100 border border-zinc-200 text-zinc-900 dark:bg-zinc-900 dark:border-white/10 dark:text-zinc-200 w-fit animate-fade-in shadow-sm dark:shadow-md select-none">
-                    {activeMediaMode === "image" ? (
-                      <Palette className="w-3.5 h-3.5 text-zinc-700 dark:text-zinc-300 shrink-0" />
-                    ) : (
-                      <Video className="w-3.5 h-3.5 text-zinc-700 dark:text-zinc-300 shrink-0" />
-                    )}
-                    <span className="text-xs font-medium">
-                      {activeMediaMode === "image" ? "Mode Buat Gambar" : "Mode Buat Video"}
-                    </span>
-                    <button
-                      type="button"
-                      onMouseDown={(e) => {
-                        e.preventDefault();
-                      }}
-                      onClick={() => {
-                        setActiveMediaMode(null);
-                        activeMediaModeRef.current = null;
-                      }}
-                      title="Batal mode media"
-                      aria-label="Batal mode media"
-                      className="ml-1 w-4 h-4 rounded-full hover:bg-zinc-200/80 dark:hover:bg-white/10 flex items-center justify-center text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white transition-colors cursor-pointer"
-                    >
-                      <X className="w-3 h-3" />
-                    </button>
-                  </div>
-                )}
-
-                {/* Hidden Vision Image Input (<= 4MB) & Smart PDF Input (<= 8MB) */}
-                <input
-                  ref={visionInputRef}
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  hidden
-                  onChange={handleVisionFileChange}
-                />
-                <input
-                  ref={smartPdfInputRef}
-                  type="file"
-                  accept="application/pdf"
-                  hidden
-                  onChange={handleVisionFileChange}
-                />
-
-                {/* Stage 8 & 9: Subtle Mode Privat & Requirement Lock Indicators */}
-                {(isPrivateMode ||
-                  (isRequirementLockEnabled && requirementLockItems.length > 0)) && (
-                  <div className="max-w-[720px] mx-auto w-full mb-1.5 px-2 flex flex-wrap items-center gap-2 text-[11px] text-zinc-500 dark:text-zinc-400 select-none">
-                    {isPrivateMode && <span>Privat · Tidak disimpan</span>}
-                    {isPrivateMode &&
-                      isRequirementLockEnabled &&
-                      requirementLockItems.length > 0 && <span>·</span>}
-                    {isRequirementLockEnabled && requirementLockItems.length > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (typeof window !== "undefined" && window.innerWidth >= 768) {
-                            openDesktopSettingsPage("account");
-                          } else {
-                            setExpandedSettingsSection("account");
-                            setIsSettingsModalOpen(true);
-                          }
-                        }}
-                        className="pointer-events-auto hover:text-zinc-800 dark:hover:text-zinc-200 transition-colors cursor-pointer"
-                        title="Kelola Kunci Syarat Proyek di Setelan"
-                      >
-                        {requirementLockItems.length} syarat terkunci
-                      </button>
-                    )}
-                  </div>
-                )}
-
-                {/* Stage 9: Smart PDF Preview & Mode Selector Card */}
-                {pendingPdfDoc && (
-                  <div className="pointer-events-auto max-w-[720px] mx-auto w-full mb-2 rounded-2xl bg-white dark:bg-[#0e0e10] border border-zinc-200 dark:border-white/[0.08] p-2.5 flex items-start gap-3 shadow-lg">
-                    <div className="relative shrink-0 w-11 h-11 rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-white/[0.04] flex items-center justify-center">
-                      <FileText
-                        className="w-5 h-5 text-zinc-700 dark:text-zinc-300"
-                        strokeWidth={1.5}
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setPendingPdfDoc(null)}
-                        aria-label="Hapus dokumen PDF"
-                        className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-zinc-950 text-white dark:bg-white dark:text-zinc-950 flex items-center justify-center shadow cursor-pointer"
-                      >
-                        <X className="w-3 h-3" strokeWidth={1.75} />
-                      </button>
-                    </div>
-                    <div className="flex-1 min-w-0 space-y-1.5">
-                      <div className="flex items-center gap-1.5 text-[11px] text-zinc-700 dark:text-zinc-300">
-                        <span className="font-medium truncate">
-                          {pendingPdfDoc.fileName}
+                        <span className="text-xs font-medium">
+                          {activeMediaMode === "image" ? "Mode Buat Gambar" : "Mode Buat Video"}
                         </span>
-                        <span className="text-zinc-400 dark:text-zinc-500 shrink-0">
-                          ·{" "}
-                          {pendingPdfDoc.fileSizeBytes >= 1024 * 1024
-                            ? `${(pendingPdfDoc.fileSizeBytes / (1024 * 1024)).toFixed(1)} MB`
-                            : `${Math.max(1, Math.round(pendingPdfDoc.fileSizeBytes / 1024))} KB`}
-                        </span>
-                      </div>
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        {(
-                          [
-                            { code: "summary" as const, label: "Ringkas Eksekutif" },
-                            { code: "glossary" as const, label: "Istilah Kunci" },
-                            {
-                              code: "critical_questions" as const,
-                              label: "Prediksi Pertanyaan",
-                            },
-                            { code: "ask" as const, label: "Tanya PDF" },
-                          ] as const
-                        ).map((m) => {
-                          const active = pendingPdfDoc.mode === m.code;
-                          return (
-                            <button
-                              key={m.code}
-                              type="button"
-                              onClick={() =>
-                                setPendingPdfDoc((prev) =>
-                                  prev ? { ...prev, mode: m.code } : null
-                                )
-                              }
-                              className={`px-2.5 py-1 rounded-full text-[11px] transition-colors cursor-pointer ${
-                                active
-                                  ? "bg-zinc-950 text-white dark:bg-white dark:text-zinc-950 font-medium"
-                                  : "bg-zinc-100 text-zinc-700 hover:bg-zinc-200 dark:bg-white/[0.06] dark:text-zinc-300 dark:hover:bg-white/[0.12]"
-                              }`}
-                            >
-                              {m.label}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {/* Stage 8: Multimodal Vision Photo Preview & Mode Selector Card */}
-                {pendingVisionPhoto && (
-                  <div className="pointer-events-auto max-w-[720px] mx-auto w-full mb-2 rounded-2xl bg-white dark:bg-[#0e0e10] border border-zinc-200 dark:border-white/[0.08] p-2.5 flex items-center gap-3 shadow-lg">
-                    <div className="relative shrink-0">
-                      <img
-                        src={pendingVisionPhoto.previewUrl}
-                        alt={pendingVisionPhoto.name}
-                        className="w-12 h-12 rounded-xl object-cover border border-zinc-200 dark:border-white/[0.08]"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setPendingVisionPhoto(null)}
-                        aria-label="Hapus foto"
-                        className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-zinc-950 text-white dark:bg-white dark:text-zinc-950 flex items-center justify-center shadow cursor-pointer"
-                      >
-                        <X className="w-3 h-3" strokeWidth={1.75} />
-                      </button>
-                    </div>
-                    <div className="flex-1 min-w-0 space-y-1.5">
-                      <div className="text-[11px] text-zinc-500 dark:text-zinc-400 truncate">
-                        {pendingVisionPhoto.name}
-                      </div>
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        {(
-                          [
-                            { code: "notes" as const, label: "Ringkas Catatan" },
-                            { code: "table" as const, label: "Buat Tabel" },
-                            { code: "quiz" as const, label: "Soal Latihan" },
-                            { code: "tasks" as const, label: "Ekstrak Tugas" },
-                          ] as const
-                        ).map((m) => {
-                          const active = pendingVisionPhoto.mode === m.code;
-                          return (
-                            <button
-                              key={m.code}
-                              type="button"
-                              onClick={() =>
-                                setPendingVisionPhoto((prev) =>
-                                  prev ? { ...prev, mode: m.code } : null
-                                )
-                              }
-                              className={`px-2.5 py-1 rounded-full text-[11px] transition-colors cursor-pointer ${
-                                active
-                                  ? "bg-zinc-950 text-white dark:bg-white dark:text-zinc-950 font-medium"
-                                  : "bg-zinc-100 text-zinc-700 hover:bg-zinc-200 dark:bg-white/[0.06] dark:text-zinc-300 dark:hover:bg-white/[0.12]"
-                              }`}
-                            >
-                              {m.label}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {/* Active Slash /langkah Mode Pill */}
-                {pendingTaskBreakdown && (
-                  <div className="pointer-events-auto flex items-center gap-1.5 mb-2 px-3 py-1 rounded-full bg-zinc-100 border border-zinc-200 text-zinc-800 dark:bg-white/[0.08] dark:border-white/[0.1] dark:text-zinc-200 w-fit text-xs font-medium select-none">
-                    <span>Mode Pecah Langkah</span>
-                    <button
-                      type="button"
-                      onMouseDown={(e) => e.preventDefault()}
-                      onClick={() => setPendingTaskBreakdown(false)}
-                      aria-label="Matikan mode pecah langkah"
-                      className="w-4 h-4 rounded-full hover:bg-zinc-200/80 dark:hover:bg-white/10 flex items-center justify-center text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white cursor-pointer"
-                    >
-                      <X className="w-3 h-3" strokeWidth={1.5} />
-                    </button>
-                  </div>
-                )}
-
-                {/* Stage 6: Slash Commands Mini Monochrome Popover (isolated subscriber — zero re-renders on normal typing) */}
-                <ComposerSlashMenu
-                  store={composerTextStore}
-                  commands={SLASH_COMMANDS}
-                  runtimeRef={slashMenuRuntimeRef}
-                  onApplyCommand={handleApplySlashCommand}
-                />
-
-                {/* Stage 6: Prompt Enhancement Preview Card (only renders when preview exists) */}
-                {enhancedPromptPreview && (
-                  <div className="pointer-events-auto max-w-[720px] mx-auto w-full mb-2 rounded-2xl bg-white dark:bg-[#0e0e10] border border-zinc-200 dark:border-white/[0.08] p-3 space-y-2 shadow-lg">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-                        <PenLine className="w-3 h-3" strokeWidth={1.5} />
-                        <span>Pratinjau Prompt Rapi</span>
-                      </span>
-                      <div className="flex items-center gap-1.5">
                         <button
                           type="button"
-                          onMouseDown={(e) => e.preventDefault()}
-                          onClick={() => setEnhancedPromptPreview(null)}
-                          className="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-zinc-100 text-zinc-700 hover:bg-zinc-200 dark:bg-white/[0.06] dark:text-zinc-300 dark:hover:bg-white/[0.12] transition-colors cursor-pointer"
-                        >
-                          Batal
-                        </button>
-                        <button
-                          type="button"
-                          onMouseDown={(e) => e.preventDefault()}
-                          onClick={() => {
-                            setInputText(enhancedPromptPreview);
-                            setEnhancedPromptPreview(null);
-                            requestAnimationFrame(() => {
-                              const el = textareaRef.current;
-                              if (el) {
-                                el.focus();
-                                adjustTextareaHeight();
-                              }
-                            });
-                          }}
-                          className="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-zinc-950 text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 transition-colors cursor-pointer"
-                        >
-                          Pakai
-                        </button>
-                      </div>
-                    </div>
-                    <p className="text-xs text-zinc-900 dark:text-zinc-100 whitespace-pre-wrap leading-relaxed">
-                      {enhancedPromptPreview}
-                    </p>
-                  </div>
-                )}
-
-              </>
-            }
-            inputFieldSlot={
-              isRecording ? (
-                <InlineVoiceWaveform
-                  analyser={dictationAnalyser}
-                  recordingSeconds={recordingSeconds}
-                  onSpeechDetected={() => {
-                    hasSpokenRef.current = true;
-                  }}
-                />
-              ) : isTranscribingVoice ? (
-                <div className="flex-1 min-w-0 flex items-center justify-center gap-2 py-1.5 px-2 animate-in fade-in duration-150">
-                  <div className="flex items-center gap-1.5" aria-hidden="true">
-                    <span className="w-1.5 h-1.5 rounded-full bg-zinc-500 dark:bg-zinc-400 animate-bounce [animation-delay:-0.3s]" />
-                    <span className="w-1.5 h-1.5 rounded-full bg-zinc-500 dark:bg-zinc-400 animate-bounce [animation-delay:-0.15s]" />
-                    <span className="w-1.5 h-1.5 rounded-full bg-zinc-500 dark:bg-zinc-400 animate-bounce" />
-                  </div>
-                  <span className="text-xs text-text-muted font-medium select-none">
-                    Mentranskripsikan...
-                  </span>
-                </div>
-              ) : (
-                <ComposerTextarea
-                  store={composerTextStore}
-                  textareaRef={textareaRef}
-                  placeholder={
-                    activeMediaMode === "image"
-                      ? "Deskripsikan gambar yang ingin dibuat..."
-                      : activeMediaMode === "video"
-                      ? "Deskripsikan video sinematik yang ingin dibuat..."
-                      : isGenerating || isLoading
-                      ? "Axioma sedang merespons..."
-                      : hasMessages
-                      ? "Lanjutkan percakapan..."
-                      : DYNAMIC_PLACEHOLDERS[placeholderIndex]
-                  }
-                  onChangeValue={handleTextareaChange}
-                  onKeyDown={handleKeyDown}
-                  onPaste={handlePaste}
-                  onFocusInput={ensureTurnstileInitialized}
-                />
-              )
-            }
-            leftToolbarSlot={
-              <>
-                {/* Active Attachment & Quick Actions (+) Button */}
-                {(() => {
-                  const isAttachmentsFull = pendingAttachments.length >= 4;
-                  return (
-                    <div className="relative shrink-0 group" ref={attachmentMenuRef}>
-                      <button
-                        ref={attachmentTriggerRef}
-                        type="button"
-                        aria-haspopup="menu"
-                        aria-expanded={isAttachmentMenuOpen}
-                        onMouseDown={(e) => {
-                          e.preventDefault();
-                        }}
-                        onClick={() => {
-                          if (isAttachmentsFull || isLoading || isGenerating || isRecording || isTranscribingVoice) return;
-                          ensureTurnstileInitialized();
-                          textareaRef.current?.blur();
-                          setIsAttachmentMenuOpen((prev) => !prev);
-                        }}
-                        onKeyDown={(e) => {
-                          if (isAttachmentsFull || isLoading || isGenerating || isRecording || isTranscribingVoice) return;
-                          if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+                          onMouseDown={(e) => {
                             e.preventDefault();
-                            setIsAttachmentMenuOpen(true);
-                          }
-                        }}
-                        disabled={isAttachmentsFull || isLoading || isGenerating || isRecording || isTranscribingVoice}
-                        title={isAttachmentsFull ? "Maksimal 4 file per pesan" : "Lampirkan berkas & aksi cepat"}
-                        aria-label={isAttachmentsFull ? "Maksimal 4 file per pesan" : "Lampirkan berkas dan aksi cepat"}
-                        className={`w-8 h-8 rounded-lg flex items-center justify-center transition-[color,background-color,transform] duration-150 ${
-                          isAttachmentsFull || isLoading || isGenerating || isRecording || isTranscribingVoice
-                            ? "text-zinc-400 dark:text-zinc-600 opacity-40 cursor-not-allowed pointer-events-none"
-                            : "text-zinc-500 hover:text-zinc-900 hover:bg-zinc-200/60 dark:text-zinc-400 dark:hover:text-zinc-100 dark:hover:bg-white/[0.07] active:scale-[0.96] cursor-pointer"
-                        }`}
-                      >
-                        <Plus className="w-[18px] h-[18px]" strokeWidth={1.75} />
-                      </button>
-
-                      {/* Tooltip when 4 attachments reached */}
-                      {isAttachmentsFull && (
-                        <span
-                          role="tooltip"
-                          className="pointer-events-none absolute left-0 bottom-full mb-2 px-2.5 py-1 rounded-md bg-bg-elevated border border-border-subtle text-[11px] text-text-primary whitespace-nowrap opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity shadow-lg z-30"
+                          }}
+                          onClick={() => {
+                            setActiveMediaMode(null);
+                            activeMediaModeRef.current = null;
+                          }}
+                          title="Batal mode media"
+                          aria-label="Batal mode media"
+                          className="ml-1 w-4 h-4 rounded-full hover:bg-zinc-200/80 dark:hover:bg-white/10 flex items-center justify-center text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white transition-colors cursor-pointer"
                         >
-                          Maksimal 4 file per pesan
-                        </span>
+                          <X className="w-3 h-3" />
+                        </button>
+                      </div>
+                    )}
+
+                    {/* Hidden Vision Image Input (<= 4MB) & Smart PDF Input (<= 8MB) */}
+                    <input
+                      ref={visionInputRef}
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      hidden
+                      onChange={handleVisionFileChange}
+                    />
+                    <input
+                      ref={smartPdfInputRef}
+                      type="file"
+                      accept="application/pdf"
+                      hidden
+                      onChange={handleVisionFileChange}
+                    />
+
+                    {/* Stage 8 & 9: Subtle Mode Privat & Requirement Lock Indicators */}
+                    {(isPrivateMode ||
+                      (isRequirementLockEnabled && requirementLockItems.length > 0)) && (
+                        <div className="max-w-[720px] mx-auto w-full mb-1.5 px-2 flex flex-wrap items-center gap-2 text-[11px] text-zinc-500 dark:text-zinc-400 select-none">
+                          {isPrivateMode && <span>Privat · Tidak disimpan</span>}
+                          {isPrivateMode &&
+                            isRequirementLockEnabled &&
+                            requirementLockItems.length > 0 && <span>·</span>}
+                          {isRequirementLockEnabled && requirementLockItems.length > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (typeof window !== "undefined" && window.innerWidth >= 768) {
+                                  openDesktopSettingsPage("account");
+                                } else {
+                                  setExpandedSettingsSection("account");
+                                  setIsSettingsModalOpen(true);
+                                }
+                              }}
+                              className="pointer-events-auto hover:text-zinc-800 dark:hover:text-zinc-200 transition-colors cursor-pointer"
+                              title="Kelola Kunci Syarat Proyek di Setelan"
+                            >
+                              {requirementLockItems.length} syarat terkunci
+                            </button>
+                          )}
+                        </div>
                       )}
 
-                      {/* Attachment Popover Menu */}
-                      {shouldRenderAttachmentMenu && (
+                    {/* Stage 9: Smart PDF Preview & Mode Selector Card */}
+                    {pendingPdfDoc && (
+                      <div className="pointer-events-auto max-w-[720px] mx-auto w-full mb-2 rounded-2xl bg-white dark:bg-[#0e0e10] border border-zinc-200 dark:border-white/[0.08] p-2.5 flex items-start gap-3 shadow-lg">
+                        <div className="relative shrink-0 w-11 h-11 rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-white/[0.04] flex items-center justify-center">
+                          <FileText
+                            className="w-5 h-5 text-zinc-700 dark:text-zinc-300"
+                            strokeWidth={1.5}
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setPendingPdfDoc(null)}
+                            aria-label="Hapus dokumen PDF"
+                            className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-zinc-950 text-white dark:bg-white dark:text-zinc-950 flex items-center justify-center shadow cursor-pointer"
+                          >
+                            <X className="w-3 h-3" strokeWidth={1.75} />
+                          </button>
+                        </div>
+                        <div className="flex-1 min-w-0 space-y-1.5">
+                          <div className="flex items-center gap-1.5 text-[11px] text-zinc-700 dark:text-zinc-300">
+                            <span className="font-medium truncate">
+                              {pendingPdfDoc.fileName}
+                            </span>
+                            <span className="text-zinc-400 dark:text-zinc-500 shrink-0">
+                              ·{" "}
+                              {pendingPdfDoc.fileSizeBytes >= 1024 * 1024
+                                ? `${(pendingPdfDoc.fileSizeBytes / (1024 * 1024)).toFixed(1)} MB`
+                                : `${Math.max(1, Math.round(pendingPdfDoc.fileSizeBytes / 1024))} KB`}
+                            </span>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            {(
+                              [
+                                { code: "summary" as const, label: "Ringkas Eksekutif" },
+                                { code: "glossary" as const, label: "Istilah Kunci" },
+                                {
+                                  code: "critical_questions" as const,
+                                  label: "Prediksi Pertanyaan",
+                                },
+                                { code: "ask" as const, label: "Tanya PDF" },
+                              ] as const
+                            ).map((m) => {
+                              const active = pendingPdfDoc.mode === m.code;
+                              return (
+                                <button
+                                  key={m.code}
+                                  type="button"
+                                  onClick={() =>
+                                    setPendingPdfDoc((prev) =>
+                                      prev ? { ...prev, mode: m.code } : null
+                                    )
+                                  }
+                                  className={`px-2.5 py-1 rounded-full text-[11px] transition-colors cursor-pointer ${active
+                                      ? "bg-zinc-950 text-white dark:bg-white dark:text-zinc-950 font-medium"
+                                      : "bg-zinc-100 text-zinc-700 hover:bg-zinc-200 dark:bg-white/[0.06] dark:text-zinc-300 dark:hover:bg-white/[0.12]"
+                                    }`}
+                                >
+                                  {m.label}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Stage 8: Multimodal Vision Photo Preview & Mode Selector Card */}
+                    {pendingVisionPhoto && (
+                      <div className="pointer-events-auto max-w-[720px] mx-auto w-full mb-2 rounded-2xl bg-white dark:bg-[#0e0e10] border border-zinc-200 dark:border-white/[0.08] p-2.5 flex items-center gap-3 shadow-lg">
+                        <div className="relative shrink-0">
+                          <img
+                            src={pendingVisionPhoto.previewUrl}
+                            alt={pendingVisionPhoto.name}
+                            className="w-12 h-12 rounded-xl object-cover border border-zinc-200 dark:border-white/[0.08]"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setPendingVisionPhoto(null)}
+                            aria-label="Hapus foto"
+                            className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-zinc-950 text-white dark:bg-white dark:text-zinc-950 flex items-center justify-center shadow cursor-pointer"
+                          >
+                            <X className="w-3 h-3" strokeWidth={1.75} />
+                          </button>
+                        </div>
+                        <div className="flex-1 min-w-0 space-y-1.5">
+                          <div className="text-[11px] text-zinc-500 dark:text-zinc-400 truncate">
+                            {pendingVisionPhoto.name}
+                          </div>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            {(
+                              [
+                                { code: "notes" as const, label: "Ringkas Catatan" },
+                                { code: "table" as const, label: "Buat Tabel" },
+                                { code: "quiz" as const, label: "Soal Latihan" },
+                                { code: "tasks" as const, label: "Ekstrak Tugas" },
+                              ] as const
+                            ).map((m) => {
+                              const active = pendingVisionPhoto.mode === m.code;
+                              return (
+                                <button
+                                  key={m.code}
+                                  type="button"
+                                  onClick={() =>
+                                    setPendingVisionPhoto((prev) =>
+                                      prev ? { ...prev, mode: m.code } : null
+                                    )
+                                  }
+                                  className={`px-2.5 py-1 rounded-full text-[11px] transition-colors cursor-pointer ${active
+                                      ? "bg-zinc-950 text-white dark:bg-white dark:text-zinc-950 font-medium"
+                                      : "bg-zinc-100 text-zinc-700 hover:bg-zinc-200 dark:bg-white/[0.06] dark:text-zinc-300 dark:hover:bg-white/[0.12]"
+                                    }`}
+                                >
+                                  {m.label}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Active Slash /langkah Mode Pill */}
+                    {pendingTaskBreakdown && (
+                      <div className="pointer-events-auto flex items-center gap-1.5 mb-2 px-3 py-1 rounded-full bg-zinc-100 border border-zinc-200 text-zinc-800 dark:bg-white/[0.08] dark:border-white/[0.1] dark:text-zinc-200 w-fit text-xs font-medium select-none">
+                        <span>Mode Pecah Langkah</span>
+                        <button
+                          type="button"
+                          onMouseDown={(e) => e.preventDefault()}
+                          onClick={() => setPendingTaskBreakdown(false)}
+                          aria-label="Matikan mode pecah langkah"
+                          className="w-4 h-4 rounded-full hover:bg-zinc-200/80 dark:hover:bg-white/10 flex items-center justify-center text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white cursor-pointer"
+                        >
+                          <X className="w-3 h-3" strokeWidth={1.5} />
+                        </button>
+                      </div>
+                    )}
+
+                    {/* Stage 6: Slash Commands Mini Monochrome Popover (isolated subscriber — zero re-renders on normal typing) */}
+                    <ComposerSlashMenu
+                      store={composerTextStore}
+                      commands={SLASH_COMMANDS}
+                      runtimeRef={slashMenuRuntimeRef}
+                      onApplyCommand={handleApplySlashCommand}
+                    />
+
+                    {/* Stage 6: Prompt Enhancement Preview Card (only renders when preview exists) */}
+                    {enhancedPromptPreview && (
+                      <div className="pointer-events-auto max-w-[720px] mx-auto w-full mb-2 rounded-2xl bg-white dark:bg-[#0e0e10] border border-zinc-200 dark:border-white/[0.08] p-3 space-y-2 shadow-lg">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="inline-flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                            <PenLine className="w-3 h-3" strokeWidth={1.5} />
+                            <span>Pratinjau Prompt Rapi</span>
+                          </span>
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onMouseDown={(e) => e.preventDefault()}
+                              onClick={() => setEnhancedPromptPreview(null)}
+                              className="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-zinc-100 text-zinc-700 hover:bg-zinc-200 dark:bg-white/[0.06] dark:text-zinc-300 dark:hover:bg-white/[0.12] transition-colors cursor-pointer"
+                            >
+                              Batal
+                            </button>
+                            <button
+                              type="button"
+                              onMouseDown={(e) => e.preventDefault()}
+                              onClick={() => {
+                                setInputText(enhancedPromptPreview);
+                                setEnhancedPromptPreview(null);
+                                requestAnimationFrame(() => {
+                                  const el = textareaRef.current;
+                                  if (el) {
+                                    el.focus();
+                                    adjustTextareaHeight();
+                                  }
+                                });
+                              }}
+                              className="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-zinc-950 text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 transition-colors cursor-pointer"
+                            >
+                              Pakai
+                            </button>
+                          </div>
+                        </div>
+                        <p className="text-xs text-zinc-900 dark:text-zinc-100 whitespace-pre-wrap leading-relaxed">
+                          {enhancedPromptPreview}
+                        </p>
+                      </div>
+                    )}
+
+                  </>
+                }
+                inputFieldSlot={
+                  isRecording ? (
+                    <InlineVoiceWaveform
+                      analyser={dictationAnalyser}
+                      recordingSeconds={recordingSeconds}
+                      onSpeechDetected={() => {
+                        hasSpokenRef.current = true;
+                      }}
+                    />
+                  ) : isTranscribingVoice ? (
+                    <div className="flex-1 min-w-0 flex items-center justify-center gap-2 py-1.5 px-2 animate-in fade-in duration-150">
+                      <div className="flex items-center gap-1.5" aria-hidden="true">
+                        <span className="w-1.5 h-1.5 rounded-full bg-zinc-500 dark:bg-zinc-400 animate-bounce [animation-delay:-0.3s]" />
+                        <span className="w-1.5 h-1.5 rounded-full bg-zinc-500 dark:bg-zinc-400 animate-bounce [animation-delay:-0.15s]" />
+                        <span className="w-1.5 h-1.5 rounded-full bg-zinc-500 dark:bg-zinc-400 animate-bounce" />
+                      </div>
+                      <span className="text-xs text-text-muted font-medium select-none">
+                        Mentranskripsikan...
+                      </span>
+                    </div>
+                  ) : (
+                    <ComposerTextarea
+                      store={composerTextStore}
+                      textareaRef={textareaRef}
+                      placeholder={
+                        activeMediaMode === "image"
+                          ? "Deskripsikan gambar yang ingin dibuat..."
+                          : activeMediaMode === "video"
+                            ? "Deskripsikan video sinematik yang ingin dibuat..."
+                            : isGenerating || isLoading
+                              ? "Axioma sedang merespons..."
+                              : hasMessages
+                                ? "Lanjutkan percakapan..."
+                                : DYNAMIC_PLACEHOLDERS[placeholderIndex]
+                      }
+                      onChangeValue={handleTextareaChange}
+                      onKeyDown={handleKeyDown}
+                      onPaste={handlePaste}
+                      onFocusInput={ensureTurnstileInitialized}
+                    />
+                  )
+                }
+                leftToolbarSlot={
+                  <>
+                    {/* Active Attachment & Quick Actions (+) Button */}
+                    {(() => {
+                      const isAttachmentsFull = pendingAttachments.length >= 4;
+                      return (
+                        <div className="relative shrink-0 group" ref={attachmentMenuRef}>
+                          <button
+                            ref={attachmentTriggerRef}
+                            type="button"
+                            aria-haspopup="menu"
+                            aria-expanded={isAttachmentMenuOpen}
+                            onMouseDown={(e) => {
+                              e.preventDefault();
+                            }}
+                            onClick={() => {
+                              if (isAttachmentsFull || isLoading || isGenerating || isRecording || isTranscribingVoice) return;
+                              ensureTurnstileInitialized();
+                              textareaRef.current?.blur();
+                              setIsAttachmentMenuOpen((prev) => !prev);
+                            }}
+                            onKeyDown={(e) => {
+                              if (isAttachmentsFull || isLoading || isGenerating || isRecording || isTranscribingVoice) return;
+                              if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+                                e.preventDefault();
+                                setIsAttachmentMenuOpen(true);
+                              }
+                            }}
+                            disabled={isAttachmentsFull || isLoading || isGenerating || isRecording || isTranscribingVoice}
+                            title={isAttachmentsFull ? "Maksimal 4 file per pesan" : "Lampirkan berkas & aksi cepat"}
+                            aria-label={isAttachmentsFull ? "Maksimal 4 file per pesan" : "Lampirkan berkas dan aksi cepat"}
+                            className={`w-8 h-8 rounded-lg flex items-center justify-center transition-[color,background-color,transform] duration-150 ${isAttachmentsFull || isLoading || isGenerating || isRecording || isTranscribingVoice
+                                ? "text-zinc-400 dark:text-zinc-600 opacity-40 cursor-not-allowed pointer-events-none"
+                                : "text-zinc-500 hover:text-zinc-900 hover:bg-zinc-200/60 dark:text-zinc-400 dark:hover:text-zinc-100 dark:hover:bg-white/[0.07] active:scale-[0.96] cursor-pointer"
+                              }`}
+                          >
+                            <Plus className="w-[18px] h-[18px]" strokeWidth={1.75} />
+                          </button>
+
+                          {/* Tooltip when 4 attachments reached */}
+                          {isAttachmentsFull && (
+                            <span
+                              role="tooltip"
+                              className="pointer-events-none absolute left-0 bottom-full mb-2 px-2.5 py-1 rounded-md bg-bg-elevated border border-border-subtle text-[11px] text-text-primary whitespace-nowrap opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity shadow-lg z-30"
+                            >
+                              Maksimal 4 file per pesan
+                            </span>
+                          )}
+
+                          {/* Attachment Popover Menu */}
+                          {shouldRenderAttachmentMenu && (
+                            <>
+                              <div
+                                className={`fixed top-0 left-0 right-0 h-[var(--app-height)] z-30 bg-black/70 md:hidden transition-opacity duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${isAttachmentMenuEntered ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
+                                  }`}
+                                onClick={() => closeAttachmentMenu(true)}
+                                aria-hidden="true"
+                              />
+                              <div
+                                role="menu"
+                                aria-label="Pilihan lampiran dan aksi cepat"
+                                onKeyDown={(e) =>
+                                  handleMenuArrowKeyDown(e, attachmentItemRefs.current, () =>
+                                    closeAttachmentMenu(true)
+                                  )
+                                }
+                                className={`absolute -left-2 bottom-full mb-2 md:mb-2.5 z-40 w-[264px] sm:w-72 max-w-[calc(100vw-2rem)] max-h-[70vh] overflow-y-auto overscroll-contain scrollbar-none rounded-2xl bg-white dark:bg-[#18181d] border border-zinc-200/90 dark:border-white/[0.08] p-1.5 shadow-xl dark:shadow-2xl origin-bottom-left transition-[opacity,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] focus:outline-none ${isAttachmentMenuEntered
+                                    ? "scale-100 opacity-100 translate-y-0"
+                                    : "scale-95 opacity-0 translate-y-1 pointer-events-none"
+                                  }`}
+                              >
+                                {/* Grup 1: LAMPIRKAN & MEDIA */}
+                                <div className="text-[10px] font-medium uppercase tracking-wider text-zinc-400 dark:text-zinc-500 px-3 pt-2 pb-1 select-none">
+                                  LAMPIRKAN &amp; MEDIA
+                                </div>
+                                <div className="space-y-0.5">
+                                  {/* 1. Foto & Gambar */}
+                                  <button
+                                    ref={(el) => {
+                                      attachmentItemRefs.current[0] = el;
+                                    }}
+                                    role="menuitem"
+                                    type="button"
+                                    onClick={() => {
+                                      closeAttachmentMenu(false);
+                                      visionInputRef.current?.click();
+                                    }}
+                                    className="w-full flex items-center gap-3 px-3 py-2 min-h-[40px] rounded-xl text-[13.5px] font-medium text-zinc-800 hover:bg-zinc-100/90 dark:text-zinc-100 dark:hover:bg-white/[0.06] active:bg-zinc-200/70 dark:active:bg-white/[0.1] transition-colors cursor-pointer text-left focus:outline-none focus:bg-zinc-100 dark:focus:bg-white/[0.06]"
+                                  >
+                                    <ImageIcon
+                                      className="w-4 h-4 text-zinc-600 dark:text-zinc-300 shrink-0"
+                                      strokeWidth={1.5}
+                                    />
+                                    <span className="flex-1 truncate">Foto &amp; Gambar</span>
+                                  </button>
+
+                                  {/* 2. Bedah Dokumen PDF */}
+                                  <button
+                                    ref={(el) => {
+                                      attachmentItemRefs.current[1] = el;
+                                    }}
+                                    role="menuitem"
+                                    type="button"
+                                    onClick={() => {
+                                      closeAttachmentMenu(false);
+                                      smartPdfInputRef.current?.click();
+                                    }}
+                                    className="w-full flex items-center gap-3 px-3 py-2 min-h-[40px] rounded-xl text-[13.5px] font-medium text-zinc-800 hover:bg-zinc-100/90 dark:text-zinc-100 dark:hover:bg-white/[0.06] active:bg-zinc-200/70 dark:active:bg-white/[0.1] transition-colors cursor-pointer text-left focus:outline-none focus:bg-zinc-100 dark:focus:bg-white/[0.06]"
+                                  >
+                                    <FileText
+                                      className="w-4 h-4 text-zinc-600 dark:text-zinc-300 shrink-0"
+                                      strokeWidth={1.5}
+                                    />
+                                    <span className="flex-1 truncate">Bedah Dokumen PDF</span>
+                                  </button>
+
+                                  {/* 3. Buat Gambar */}
+                                  <button
+                                    ref={(el) => {
+                                      attachmentItemRefs.current[2] = el;
+                                    }}
+                                    role="menuitem"
+                                    type="button"
+                                    onClick={() => {
+                                      closeAttachmentMenu(false);
+                                      setActiveMediaMode("image");
+                                      activeMediaModeRef.current = "image";
+                                      setInputText("");
+                                      requestAnimationFrame(() => {
+                                        const el = textareaRef.current;
+                                        if (el) {
+                                          el.focus();
+                                          adjustTextareaHeight();
+                                        }
+                                      });
+                                    }}
+                                    className="w-full flex items-center gap-3 px-3 py-2 min-h-[40px] rounded-xl text-[13.5px] font-medium text-zinc-800 hover:bg-zinc-100/90 dark:text-zinc-100 dark:hover:bg-white/[0.06] active:bg-zinc-200/70 dark:active:bg-white/[0.1] transition-colors cursor-pointer text-left focus:outline-none focus:bg-zinc-100 dark:focus:bg-white/[0.06]"
+                                  >
+                                    <Palette
+                                      className="w-4 h-4 text-zinc-600 dark:text-zinc-300 shrink-0"
+                                      strokeWidth={1.5}
+                                    />
+                                    <span className="flex-1 truncate">Buat Gambar</span>
+                                  </button>
+
+                                  {/* 4. Buat Video */}
+                                  <button
+                                    ref={(el) => {
+                                      attachmentItemRefs.current[3] = el;
+                                    }}
+                                    role="menuitem"
+                                    type="button"
+                                    onClick={() => {
+                                      closeAttachmentMenu(false);
+                                      setActiveMediaMode("video");
+                                      activeMediaModeRef.current = "video";
+                                      setInputText("");
+                                      requestAnimationFrame(() => {
+                                        const el = textareaRef.current;
+                                        if (el) {
+                                          el.focus();
+                                          adjustTextareaHeight();
+                                        }
+                                      });
+                                    }}
+                                    className="w-full flex items-center gap-3 px-3 py-2 min-h-[40px] rounded-xl text-[13.5px] font-medium text-zinc-800 hover:bg-zinc-100/90 dark:text-zinc-100 dark:hover:bg-white/[0.06] active:bg-zinc-200/70 dark:active:bg-white/[0.1] transition-colors cursor-pointer text-left focus:outline-none focus:bg-zinc-100 dark:focus:bg-white/[0.06]"
+                                  >
+                                    <Video
+                                      className="w-4 h-4 text-zinc-600 dark:text-zinc-300 shrink-0"
+                                      strokeWidth={1.5}
+                                    />
+                                    <span className="flex-1 truncate">Buat Video</span>
+                                  </button>
+                                </div>
+
+                                <div className="border-t border-zinc-200/80 dark:border-white/[0.08] my-1.5" />
+
+                                {/* Grup 2: AKSI CEPAT */}
+                                <div className="text-[10px] font-medium uppercase tracking-wider text-zinc-400 dark:text-zinc-500 px-3 pt-1 pb-1 select-none">
+                                  AKSI CEPAT
+                                </div>
+                                <div className="space-y-0.5">
+                                  {/* 5. Bandingkan 2 Opsi (/lens) */}
+                                  <button
+                                    ref={(el) => {
+                                      attachmentItemRefs.current[4] = el;
+                                    }}
+                                    role="menuitem"
+                                    type="button"
+                                    onClick={() => {
+                                      closeAttachmentMenu(false);
+                                      const draft = "/lens ";
+                                      setInputText(draft);
+                                      requestAnimationFrame(() => {
+                                        const el = textareaRef.current;
+                                        if (el) {
+                                          el.value = draft;
+                                          el.focus();
+                                          el.setSelectionRange(draft.length, draft.length);
+                                          adjustTextareaHeight();
+                                        }
+                                      });
+                                    }}
+                                    className="w-full flex items-center gap-3 px-3 py-2 min-h-[40px] rounded-xl text-[13.5px] font-medium text-zinc-800 hover:bg-zinc-100/90 dark:text-zinc-100 dark:hover:bg-white/[0.06] active:bg-zinc-200/70 dark:active:bg-white/[0.1] transition-colors cursor-pointer text-left focus:outline-none focus:bg-zinc-100 dark:focus:bg-white/[0.06]"
+                                  >
+                                    <Scale
+                                      className="w-4 h-4 text-zinc-600 dark:text-zinc-300 shrink-0"
+                                      strokeWidth={1.5}
+                                    />
+                                    <span className="flex-1 truncate">Bandingkan 2 Opsi</span>
+                                  </button>
+
+                                  {/* 6. Simulasi Roleplay */}
+                                  <button
+                                    ref={(el) => {
+                                      attachmentItemRefs.current[5] = el;
+                                    }}
+                                    role="menuitem"
+                                    type="button"
+                                    onClick={() => {
+                                      closeAttachmentMenu(false);
+                                      setIsRoleplayModalOpen(true);
+                                    }}
+                                    className="w-full flex items-center gap-3 px-3 py-2 min-h-[40px] rounded-xl text-[13.5px] font-medium text-zinc-800 hover:bg-zinc-100/90 dark:text-zinc-100 dark:hover:bg-white/[0.06] active:bg-zinc-200/70 dark:active:bg-white/[0.1] transition-colors cursor-pointer text-left focus:outline-none focus:bg-zinc-100 dark:focus:bg-white/[0.06]"
+                                  >
+                                    <Users
+                                      className="w-4 h-4 text-zinc-600 dark:text-zinc-300 shrink-0"
+                                      strokeWidth={1.5}
+                                    />
+                                    <span className="flex-1 truncate">Simulasi Roleplay</span>
+                                  </button>
+
+                                  {/* 7. Bedah Surat / Kontrak */}
+                                  <button
+                                    ref={(el) => {
+                                      attachmentItemRefs.current[6] = el;
+                                    }}
+                                    role="menuitem"
+                                    type="button"
+                                    onClick={() => {
+                                      closeAttachmentMenu(false);
+                                      const draft =
+                                        "Tolong bedah hak, kewajiban, dan poin yang perlu diwaspadai dari teks ini:\n\n";
+                                      setInputText(draft);
+                                      requestAnimationFrame(() => {
+                                        const el = textareaRef.current;
+                                        if (el) {
+                                          el.value = draft;
+                                          el.focus();
+                                          el.setSelectionRange(draft.length, draft.length);
+                                          adjustTextareaHeight();
+                                        }
+                                      });
+                                    }}
+                                    className="w-full flex items-center gap-3 px-3 py-2 min-h-[40px] rounded-xl text-[13.5px] font-medium text-zinc-800 hover:bg-zinc-100/90 dark:text-zinc-100 dark:hover:bg-white/[0.06] active:bg-zinc-200/70 dark:active:bg-white/[0.1] transition-colors cursor-pointer text-left focus:outline-none focus:bg-zinc-100 dark:focus:bg-white/[0.06]"
+                                  >
+                                    <ShieldCheck
+                                      className="w-4 h-4 text-zinc-600 dark:text-zinc-300 shrink-0"
+                                      strokeWidth={1.5}
+                                    />
+                                    <span className="flex-1 truncate">Bedah Surat / Kontrak</span>
+                                  </button>
+                                </div>
+
+                                <div className="border-t border-zinc-200/80 dark:border-white/[0.08] pt-2 pb-1 px-3 mt-1.5">
+                                  <p className="text-[11px] text-zinc-500 dark:text-zinc-400 leading-relaxed">
+                                    Maks. 4 file · 10 MB per file · PDF maks. 30 halaman
+                                  </p>
+                                </div>
+                              </div>
+                            </>
+                          )}
+                        </div>
+                      );
+                    })()}
+
+                    {/* Minimalist Borderless Mode Toggle (Cepat / Mendalam / Kritis & Kontrol Konteks) */}
+                    {!isRecording && !isTranscribingVoice && (
+                      <LanguageToneSelector
+                        thinkingMode={thinkingMode}
+                        contextControl={contextControl}
+                        isPrivateMode={isPrivateMode}
+                        disabled={isLoading || isGenerating}
+                        onBeforeOpen={() => {
+                          if (typeof window !== "undefined" && window.innerWidth < 768) {
+                            textareaRef.current?.blur();
+                          }
+                        }}
+                        onThinkingModeChange={(nextMode) => {
+                          setThinkingMode(nextMode);
+                          safeSetLocalStorage(STORAGE_KEYS.THINKING_MODE, nextMode);
+                        }}
+                        onContextControlChange={handleUpdateContextControl}
+                        onPrivateModeChange={(nextPrivate) => {
+                          setIsPrivateMode(nextPrivate);
+                          if (nextPrivate) {
+                            showToastNotice("Mode Privat aktif · Tidak disimpan", 2000);
+                          }
+                        }}
+                      />
+                    )}
+
+                    {/* Prompt Enhancement Icon Button (isolated subscriber — only re-renders when crossing 12-char threshold) */}
+                    {!isRecording && !isTranscribingVoice && (
+                      <ComposerEnhanceButton
+                        store={composerTextStore}
+                        disabled={isLoading || isGenerating}
+                        isEnhancing={isEnhancingPrompt}
+                        onEnhance={() => void handleEnhancePrompt()}
+                      />
+                    )}
+                  </>
+                }
+                rightToolbarSlot={
+                  <>
+                    {/* Compact Borderless Model Selector */}
+                    <div className="relative min-w-0">
+                      <button
+                        ref={headerAgentTriggerRef}
+                        type="button"
+                        aria-haspopup="menu"
+                        aria-expanded={isHeaderAgentMenuOpen}
+                        onClick={() => {
+                          if (typeof window !== "undefined" && window.innerWidth < 768) {
+                            textareaRef.current?.blur();
+                          }
+                          toggleHeaderAgentMenu();
+                        }}
+                        aria-label={`Pilih model AI, saat ini ${selectedAgent.name}`}
+                        className="h-8 px-2 max-w-[140px] sm:max-w-none rounded-lg flex items-center gap-1 text-xs font-medium text-zinc-600 hover:text-zinc-900 hover:bg-zinc-200/60 dark:text-zinc-400 dark:hover:text-zinc-100 dark:hover:bg-white/[0.07] transition-[color,background-color,transform] duration-150 cursor-pointer whitespace-nowrap active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400/50 dark:focus-visible:ring-zinc-600/60"
+                      >
+                        <span className="truncate">
+                          <span className="hidden min-[380px]:inline">Axioma </span>
+                          <span>{selectedAgent.shortName}</span>
+                        </span>
+                        <ChevronDown
+                          className={`w-3.5 h-3.5 opacity-70 shrink-0 transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${isHeaderAgentMenuOpen ? "rotate-180" : ""
+                            }`}
+                          strokeWidth={1.75}
+                        />
+                      </button>
+
+                      {shouldRenderHeaderAgentMenu && (
                         <>
                           <div
-                            className={`fixed top-0 left-0 right-0 h-[var(--app-height)] z-30 bg-black/70 md:hidden transition-opacity duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                              isAttachmentMenuEntered ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
-                            }`}
-                            onClick={() => closeAttachmentMenu(true)}
+                            className={`fixed top-0 left-0 right-0 h-[var(--app-height)] z-40 ${isHeaderAgentMenuEntered ? "pointer-events-auto" : "pointer-events-none"
+                              }`}
+                            onClick={() => closeHeaderAgentMenu(false)}
                             aria-hidden="true"
                           />
+
                           <div
+                            ref={headerAgentMenuRef}
                             role="menu"
-                            aria-label="Pilihan lampiran dan aksi cepat"
+                            aria-label="Pilih model AI"
                             onKeyDown={(e) =>
-                              handleMenuArrowKeyDown(e, attachmentItemRefs.current, () =>
-                                closeAttachmentMenu(true)
+                              handleMenuArrowKeyDown(e, headerAgentItemRefs.current, () =>
+                                closeHeaderAgentMenu(true)
                               )
                             }
-                            className={`absolute -left-2 bottom-full mb-2 md:mb-2.5 z-40 w-[264px] sm:w-72 max-w-[calc(100vw-2rem)] max-h-[70vh] overflow-y-auto overscroll-contain scrollbar-none rounded-2xl bg-white dark:bg-[#18181d] border border-zinc-200/90 dark:border-white/[0.08] p-1.5 shadow-xl dark:shadow-2xl origin-bottom-left transition-[opacity,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] focus:outline-none ${
-                              isAttachmentMenuEntered
+                            className={`ios-glass absolute right-0 ${agentDropdownDirection === "down"
+                                ? "top-full mt-2 origin-top-right"
+                                : "bottom-full mb-2 origin-bottom-right"
+                              } w-[min(280px,calc(100vw-2rem))] sm:w-[310px] max-w-[calc(100vw-2rem)] z-50 max-h-[min(65vh,calc(var(--app-height)-140px))] overflow-y-auto overscroll-y-contain [-webkit-overflow-scrolling:touch] scrollbar-none rounded-2xl p-1.5 space-y-1 focus:outline-none transition-[opacity,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${isHeaderAgentMenuEntered
                                 ? "scale-100 opacity-100 translate-y-0"
-                                : "scale-95 opacity-0 translate-y-1 pointer-events-none"
-                            }`}
+                                : `scale-95 opacity-0 ${agentDropdownDirection === "down" ? "-translate-y-1" : "translate-y-1"
+                                } pointer-events-none`
+                              }`}
                           >
-                            {/* Grup 1: LAMPIRKAN & MEDIA */}
-                            <div className="text-[10px] font-medium uppercase tracking-wider text-zinc-400 dark:text-zinc-500 px-3 pt-2 pb-1 select-none">
-                              LAMPIRKAN &amp; MEDIA
-                            </div>
-                            <div className="space-y-0.5">
-                              {/* 1. Foto & Gambar */}
-                              <button
-                                ref={(el) => {
-                                  attachmentItemRefs.current[0] = el;
-                                }}
-                                role="menuitem"
-                                type="button"
-                                onClick={() => {
-                                  closeAttachmentMenu(false);
-                                  visionInputRef.current?.click();
-                                }}
-                                className="w-full flex items-center gap-3 px-3 py-2 min-h-[40px] rounded-xl text-[13.5px] font-medium text-zinc-800 hover:bg-zinc-100/90 dark:text-zinc-100 dark:hover:bg-white/[0.06] active:bg-zinc-200/70 dark:active:bg-white/[0.1] transition-colors cursor-pointer text-left focus:outline-none focus:bg-zinc-100 dark:focus:bg-white/[0.06]"
-                              >
-                                <ImageIcon
-                                  className="w-4 h-4 text-zinc-600 dark:text-zinc-300 shrink-0"
-                                  strokeWidth={1.5}
-                                />
-                                <span className="flex-1 truncate">Foto &amp; Gambar</span>
-                              </button>
-
-                              {/* 2. Bedah Dokumen PDF */}
-                              <button
-                                ref={(el) => {
-                                  attachmentItemRefs.current[1] = el;
-                                }}
-                                role="menuitem"
-                                type="button"
-                                onClick={() => {
-                                  closeAttachmentMenu(false);
-                                  smartPdfInputRef.current?.click();
-                                }}
-                                className="w-full flex items-center gap-3 px-3 py-2 min-h-[40px] rounded-xl text-[13.5px] font-medium text-zinc-800 hover:bg-zinc-100/90 dark:text-zinc-100 dark:hover:bg-white/[0.06] active:bg-zinc-200/70 dark:active:bg-white/[0.1] transition-colors cursor-pointer text-left focus:outline-none focus:bg-zinc-100 dark:focus:bg-white/[0.06]"
-                              >
-                                <FileText
-                                  className="w-4 h-4 text-zinc-600 dark:text-zinc-300 shrink-0"
-                                  strokeWidth={1.5}
-                                />
-                                <span className="flex-1 truncate">Bedah Dokumen PDF</span>
-                              </button>
-
-                              {/* 3. Buat Gambar */}
-                              <button
-                                ref={(el) => {
-                                  attachmentItemRefs.current[2] = el;
-                                }}
-                                role="menuitem"
-                                type="button"
-                                onClick={() => {
-                                  closeAttachmentMenu(false);
-                                  setActiveMediaMode("image");
-                                  activeMediaModeRef.current = "image";
-                                  setInputText("");
-                                  requestAnimationFrame(() => {
-                                    const el = textareaRef.current;
-                                    if (el) {
-                                      el.focus();
-                                      adjustTextareaHeight();
-                                    }
-                                  });
-                                }}
-                                className="w-full flex items-center gap-3 px-3 py-2 min-h-[40px] rounded-xl text-[13.5px] font-medium text-zinc-800 hover:bg-zinc-100/90 dark:text-zinc-100 dark:hover:bg-white/[0.06] active:bg-zinc-200/70 dark:active:bg-white/[0.1] transition-colors cursor-pointer text-left focus:outline-none focus:bg-zinc-100 dark:focus:bg-white/[0.06]"
-                              >
-                                <Palette
-                                  className="w-4 h-4 text-zinc-600 dark:text-zinc-300 shrink-0"
-                                  strokeWidth={1.5}
-                                />
-                                <span className="flex-1 truncate">Buat Gambar</span>
-                              </button>
-
-                              {/* 4. Buat Video */}
-                              <button
-                                ref={(el) => {
-                                  attachmentItemRefs.current[3] = el;
-                                }}
-                                role="menuitem"
-                                type="button"
-                                onClick={() => {
-                                  closeAttachmentMenu(false);
-                                  setActiveMediaMode("video");
-                                  activeMediaModeRef.current = "video";
-                                  setInputText("");
-                                  requestAnimationFrame(() => {
-                                    const el = textareaRef.current;
-                                    if (el) {
-                                      el.focus();
-                                      adjustTextareaHeight();
-                                    }
-                                  });
-                                }}
-                                className="w-full flex items-center gap-3 px-3 py-2 min-h-[40px] rounded-xl text-[13.5px] font-medium text-zinc-800 hover:bg-zinc-100/90 dark:text-zinc-100 dark:hover:bg-white/[0.06] active:bg-zinc-200/70 dark:active:bg-white/[0.1] transition-colors cursor-pointer text-left focus:outline-none focus:bg-zinc-100 dark:focus:bg-white/[0.06]"
-                              >
-                                <Video
-                                  className="w-4 h-4 text-zinc-600 dark:text-zinc-300 shrink-0"
-                                  strokeWidth={1.5}
-                                />
-                                <span className="flex-1 truncate">Buat Video</span>
-                              </button>
-                            </div>
-
-                            <div className="border-t border-zinc-200/80 dark:border-white/[0.08] my-1.5" />
-
-                            {/* Grup 2: AKSI CEPAT */}
-                            <div className="text-[10px] font-medium uppercase tracking-wider text-zinc-400 dark:text-zinc-500 px-3 pt-1 pb-1 select-none">
-                              AKSI CEPAT
-                            </div>
-                            <div className="space-y-0.5">
-                              {/* 5. Bandingkan 2 Opsi (/lens) */}
-                              <button
-                                ref={(el) => {
-                                  attachmentItemRefs.current[4] = el;
-                                }}
-                                role="menuitem"
-                                type="button"
-                                onClick={() => {
-                                  closeAttachmentMenu(false);
-                                  const draft = "/lens ";
-                                  setInputText(draft);
-                                  requestAnimationFrame(() => {
-                                    const el = textareaRef.current;
-                                    if (el) {
-                                      el.value = draft;
-                                      el.focus();
-                                      el.setSelectionRange(draft.length, draft.length);
-                                      adjustTextareaHeight();
-                                    }
-                                  });
-                                }}
-                                className="w-full flex items-center gap-3 px-3 py-2 min-h-[40px] rounded-xl text-[13.5px] font-medium text-zinc-800 hover:bg-zinc-100/90 dark:text-zinc-100 dark:hover:bg-white/[0.06] active:bg-zinc-200/70 dark:active:bg-white/[0.1] transition-colors cursor-pointer text-left focus:outline-none focus:bg-zinc-100 dark:focus:bg-white/[0.06]"
-                              >
-                                <Scale
-                                  className="w-4 h-4 text-zinc-600 dark:text-zinc-300 shrink-0"
-                                  strokeWidth={1.5}
-                                />
-                                <span className="flex-1 truncate">Bandingkan 2 Opsi</span>
-                              </button>
-
-                              {/* 6. Simulasi Roleplay */}
-                              <button
-                                ref={(el) => {
-                                  attachmentItemRefs.current[5] = el;
-                                }}
-                                role="menuitem"
-                                type="button"
-                                onClick={() => {
-                                  closeAttachmentMenu(false);
-                                  setIsRoleplayModalOpen(true);
-                                }}
-                                className="w-full flex items-center gap-3 px-3 py-2 min-h-[40px] rounded-xl text-[13.5px] font-medium text-zinc-800 hover:bg-zinc-100/90 dark:text-zinc-100 dark:hover:bg-white/[0.06] active:bg-zinc-200/70 dark:active:bg-white/[0.1] transition-colors cursor-pointer text-left focus:outline-none focus:bg-zinc-100 dark:focus:bg-white/[0.06]"
-                              >
-                                <Users
-                                  className="w-4 h-4 text-zinc-600 dark:text-zinc-300 shrink-0"
-                                  strokeWidth={1.5}
-                                />
-                                <span className="flex-1 truncate">Simulasi Roleplay</span>
-                              </button>
-
-                              {/* 7. Bedah Surat / Kontrak */}
-                              <button
-                                ref={(el) => {
-                                  attachmentItemRefs.current[6] = el;
-                                }}
-                                role="menuitem"
-                                type="button"
-                                onClick={() => {
-                                  closeAttachmentMenu(false);
-                                  const draft =
-                                    "Tolong bedah hak, kewajiban, dan poin yang perlu diwaspadai dari teks ini:\n\n";
-                                  setInputText(draft);
-                                  requestAnimationFrame(() => {
-                                    const el = textareaRef.current;
-                                    if (el) {
-                                      el.value = draft;
-                                      el.focus();
-                                      el.setSelectionRange(draft.length, draft.length);
-                                      adjustTextareaHeight();
-                                    }
-                                  });
-                                }}
-                                className="w-full flex items-center gap-3 px-3 py-2 min-h-[40px] rounded-xl text-[13.5px] font-medium text-zinc-800 hover:bg-zinc-100/90 dark:text-zinc-100 dark:hover:bg-white/[0.06] active:bg-zinc-200/70 dark:active:bg-white/[0.1] transition-colors cursor-pointer text-left focus:outline-none focus:bg-zinc-100 dark:focus:bg-white/[0.06]"
-                              >
-                                <ShieldCheck
-                                  className="w-4 h-4 text-zinc-600 dark:text-zinc-300 shrink-0"
-                                  strokeWidth={1.5}
-                                />
-                                <span className="flex-1 truncate">Bedah Surat / Kontrak</span>
-                              </button>
-                            </div>
-
-                            <div className="border-t border-zinc-200/80 dark:border-white/[0.08] pt-2 pb-1 px-3 mt-1.5">
-                              <p className="text-[11px] text-zinc-500 dark:text-zinc-400 leading-relaxed">
-                                Maks. 4 file · 10 MB per file · PDF maks. 30 halaman
-                              </p>
-                            </div>
+                            {AVAILABLE_AGENTS.map((agent, idx) => {
+                              const isSelected = agent.id === selectedAgent.id;
+                              return (
+                                <button
+                                  ref={(el) => {
+                                    headerAgentItemRefs.current[idx] = el;
+                                  }}
+                                  type="button"
+                                  role="menuitemradio"
+                                  aria-checked={isSelected}
+                                  key={agent.id}
+                                  onClick={() => {
+                                    handleSelectAgent(agent);
+                                    closeHeaderAgentMenu(true);
+                                  }}
+                                  className={`w-full text-left p-2.5 rounded-xl text-xs tracking-tight active:scale-[0.99] transition-colors flex flex-col gap-1 focus:outline-none cursor-pointer border ${isSelected
+                                      ? "bg-black/[0.06] dark:bg-white/[0.1] border-black/[0.06] dark:border-white/[0.1] text-zinc-900 dark:text-zinc-100"
+                                      : "border-transparent text-zinc-700 dark:text-zinc-300 hover:bg-black/[0.04] dark:hover:bg-white/[0.06]"
+                                    }`}
+                                >
+                                  <div className="flex items-center justify-between gap-2 w-full">
+                                    <div className="flex items-center gap-1.5 min-w-0">
+                                      <span className="font-semibold text-zinc-900 dark:text-zinc-100 text-[13.5px] tracking-tight truncate">
+                                        {agent.name}
+                                      </span>
+                                      {isSelected && (
+                                        <Check className="w-3.5 h-3.5 text-zinc-900 dark:text-zinc-100 shrink-0" />
+                                      )}
+                                    </div>
+                                    <span className="text-[11px] px-2 py-0.5 rounded-md bg-zinc-200/70 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 font-medium shrink-0 whitespace-nowrap">
+                                      {agent.tag}
+                                    </span>
+                                  </div>
+                                  <p className="text-[12.5px] text-zinc-500 dark:text-zinc-400 leading-snug break-words">
+                                    {agent.description}
+                                  </p>
+                                </button>
+                              );
+                            })}
                           </div>
                         </>
                       )}
                     </div>
-                  );
-                })()}
 
-                {/* Minimalist Borderless Mode Toggle (Cepat / Mendalam / Kritis & Kontrol Konteks) */}
-                {!isRecording && !isTranscribingVoice && (
-                  <LanguageToneSelector
-                    thinkingMode={thinkingMode}
-                    contextControl={contextControl}
-                    isPrivateMode={isPrivateMode}
-                    disabled={isLoading || isGenerating}
-                    onBeforeOpen={() => {
-                      if (typeof window !== "undefined" && window.innerWidth < 768) {
-                        textareaRef.current?.blur();
-                      }
-                    }}
-                    onThinkingModeChange={(nextMode) => {
-                      setThinkingMode(nextMode);
-                      safeSetLocalStorage(STORAGE_KEYS.THINKING_MODE, nextMode);
-                    }}
-                    onContextControlChange={handleUpdateContextControl}
-                    onPrivateModeChange={(nextPrivate) => {
-                      setIsPrivateMode(nextPrivate);
-                      if (nextPrivate) {
-                        showToastNotice("Mode Privat aktif · Tidak disimpan", 2000);
-                      }
-                    }}
-                  />
-                )}
-
-                {/* Prompt Enhancement Icon Button (isolated subscriber — only re-renders when crossing 12-char threshold) */}
-                {!isRecording && !isTranscribingVoice && (
-                  <ComposerEnhanceButton
-                    store={composerTextStore}
-                    disabled={isLoading || isGenerating}
-                    isEnhancing={isEnhancingPrompt}
-                    onEnhance={() => void handleEnhancePrompt()}
-                  />
-                )}
-              </>
-            }
-            rightToolbarSlot={
-              <>
-                {/* Compact Borderless Model Selector */}
-                <div className="relative min-w-0">
-                  <button
-                    ref={headerAgentTriggerRef}
-                    type="button"
-                    aria-haspopup="menu"
-                    aria-expanded={isHeaderAgentMenuOpen}
-                    onClick={() => {
-                      if (typeof window !== "undefined" && window.innerWidth < 768) {
-                        textareaRef.current?.blur();
-                      }
-                      toggleHeaderAgentMenu();
-                    }}
-                    aria-label={`Pilih model AI, saat ini ${selectedAgent.name}`}
-                    className="h-8 px-2 max-w-[140px] sm:max-w-none rounded-lg flex items-center gap-1 text-xs font-medium text-zinc-600 hover:text-zinc-900 hover:bg-zinc-200/60 dark:text-zinc-400 dark:hover:text-zinc-100 dark:hover:bg-white/[0.07] transition-[color,background-color,transform] duration-150 cursor-pointer whitespace-nowrap active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400/50 dark:focus-visible:ring-zinc-600/60"
-                  >
-                    <span className="truncate">
-                      <span className="hidden min-[380px]:inline">Axioma </span>
-                      <span>{selectedAgent.shortName}</span>
-                    </span>
-                    <ChevronDown
-                      className={`w-3.5 h-3.5 opacity-70 shrink-0 transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                        isHeaderAgentMenuOpen ? "rotate-180" : ""
-                      }`}
-                      strokeWidth={1.75}
-                    />
-                  </button>
-
-                  {shouldRenderHeaderAgentMenu && (
-                    <>
-                      <div
-                        className={`fixed top-0 left-0 right-0 h-[var(--app-height)] z-40 ${
-                          isHeaderAgentMenuEntered ? "pointer-events-auto" : "pointer-events-none"
-                        }`}
-                        onClick={() => closeHeaderAgentMenu(false)}
-                        aria-hidden="true"
-                      />
-
-                      <div
-                        ref={headerAgentMenuRef}
-                        role="menu"
-                        aria-label="Pilih model AI"
-                        onKeyDown={(e) =>
-                          handleMenuArrowKeyDown(e, headerAgentItemRefs.current, () =>
-                            closeHeaderAgentMenu(true)
-                          )
-                        }
-                        className={`ios-glass absolute right-0 ${
-                          agentDropdownDirection === "down"
-                            ? "top-full mt-2 origin-top-right"
-                            : "bottom-full mb-2 origin-bottom-right"
-                        } w-[min(280px,calc(100vw-2rem))] sm:w-[310px] max-w-[calc(100vw-2rem)] z-50 max-h-[min(65vh,calc(var(--app-height)-140px))] overflow-y-auto overscroll-y-contain [-webkit-overflow-scrolling:touch] scrollbar-none rounded-2xl p-1.5 space-y-1 focus:outline-none transition-[opacity,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                          isHeaderAgentMenuEntered
-                            ? "scale-100 opacity-100 translate-y-0"
-                            : `scale-95 opacity-0 ${
-                                agentDropdownDirection === "down" ? "-translate-y-1" : "translate-y-1"
-                              } pointer-events-none`
-                        }`}
-                      >
-                        {AVAILABLE_AGENTS.map((agent, idx) => {
-                          const isSelected = agent.id === selectedAgent.id;
-                          return (
+                    {/* Voice Dictation Mic Button (positioned cleanly on the right beside Send/Voice) */}
+                    {!isRecording && !isTranscribingVoice && (
+                      <div className="relative group shrink-0">
+                        {isSpeechSupported ? (
+                          <button
+                            type="button"
+                            onMouseDown={(e) => {
+                              e.preventDefault();
+                            }}
+                            onClick={() => {
+                              textareaRef.current?.blur();
+                              handleToggleVoiceRecording();
+                            }}
+                            title="Dikte suara (Bahasa Indonesia)"
+                            aria-label="Mulai dikte"
+                            className="w-8 h-8 rounded-lg flex items-center justify-center text-zinc-500 hover:text-zinc-900 hover:bg-zinc-200/60 dark:text-zinc-400 dark:hover:text-zinc-100 dark:hover:bg-white/[0.07] transition-[color,background-color,transform] duration-150 cursor-pointer active:scale-[0.96]"
+                          >
+                            <Mic className="w-[17px] h-[17px]" strokeWidth={1.6} />
+                          </button>
+                        ) : (
+                          <>
                             <button
-                              ref={(el) => {
-                                headerAgentItemRefs.current[idx] = el;
-                              }}
                               type="button"
-                              role="menuitemradio"
-                              aria-checked={isSelected}
-                              key={agent.id}
-                              onClick={() => {
-                                handleSelectAgent(agent);
-                                closeHeaderAgentMenu(true);
-                              }}
-                              className={`w-full text-left p-2.5 rounded-xl text-xs tracking-tight active:scale-[0.99] transition-colors flex flex-col gap-1 focus:outline-none cursor-pointer border ${
-                                isSelected
-                                  ? "bg-black/[0.06] dark:bg-white/[0.1] border-black/[0.06] dark:border-white/[0.1] text-zinc-900 dark:text-zinc-100"
-                                  : "border-transparent text-zinc-700 dark:text-zinc-300 hover:bg-black/[0.04] dark:hover:bg-white/[0.06]"
-                              }`}
+                              disabled
+                              aria-disabled="true"
+                              title="Perangkat tidak mendukung input mikrofon"
+                              aria-label="Perangkat tidak mendukung input mikrofon"
+                              className="w-8 h-8 rounded-lg flex items-center justify-center text-icon-muted opacity-50 cursor-not-allowed"
                             >
-                              <div className="flex items-center justify-between gap-2 w-full">
-                                <div className="flex items-center gap-1.5 min-w-0">
-                                  <span className="font-semibold text-zinc-900 dark:text-zinc-100 text-[13.5px] tracking-tight truncate">
-                                    {agent.name}
-                                  </span>
-                                  {isSelected && (
-                                    <Check className="w-3.5 h-3.5 text-zinc-900 dark:text-zinc-100 shrink-0" />
-                                  )}
-                                </div>
-                                <span className="text-[11px] px-2 py-0.5 rounded-md bg-zinc-200/70 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 font-medium shrink-0 whitespace-nowrap">
-                                  {agent.tag}
-                                </span>
-                              </div>
-                              <p className="text-[12.5px] text-zinc-500 dark:text-zinc-400 leading-snug break-words">
-                                {agent.description}
-                              </p>
+                              <MicOff className="w-[17px] h-[17px]" strokeWidth={1.6} />
                             </button>
-                          );
-                        })}
+                            <span
+                              role="tooltip"
+                              className="pointer-events-none absolute right-0 bottom-full mb-2 px-2 py-1 rounded-md bg-bg-elevated border border-border-subtle text-[11px] text-text-primary whitespace-nowrap opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity shadow-lg z-30"
+                            >
+                              Mikrofon tidak didukung
+                            </span>
+                          </>
+                        )}
                       </div>
-                    </>
-                  )}
-                </div>
+                    )}
 
-                {/* Voice Dictation Mic Button (positioned cleanly on the right beside Send/Voice) */}
-                {!isRecording && !isTranscribingVoice && (
-                  <div className="relative group shrink-0">
-                    {isSpeechSupported ? (
+                    {/* Primary Morphing Action Button (Voice Mode <-> Send / Stop / Recording) */}
+                    {isRecording ? (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => stopVoiceRecording("stop")}
+                          aria-label="Hentikan rekaman"
+                          title="Hentikan rekaman (masukkan teks ke kotak input)"
+                          className="w-8 h-8 rounded-full bg-zinc-200/80 hover:bg-zinc-300 dark:bg-white/10 dark:hover:bg-white/20 active:scale-95 transition-[color,background-color,transform] flex items-center justify-center cursor-pointer text-zinc-700 dark:text-white/90"
+                        >
+                          <Square className="w-3.5 h-3.5 fill-current rounded-xs" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => stopVoiceRecording("send")}
+                          aria-label="Kirim rekaman"
+                          title="Kirim rekaman langsung"
+                          className="w-8 h-8 rounded-full bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-zinc-200 active:scale-95 transition-[color,background-color,transform] flex items-center justify-center cursor-pointer text-white dark:text-zinc-900"
+                        >
+                          <ArrowUp className="w-4 h-4 stroke-[2.5]" />
+                        </button>
+                      </>
+                    ) : isTranscribingVoice ? (
+                      <div className="w-8 h-8 rounded-full bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center">
+                        <Loader2 className="w-4 h-4 animate-spin text-zinc-500 dark:text-zinc-400" />
+                      </div>
+                    ) : isGenerating ? (
                       <button
                         type="button"
                         onMouseDown={(e) => {
                           e.preventDefault();
                         }}
-                        onClick={() => {
-                          textareaRef.current?.blur();
-                          handleToggleVoiceRecording();
-                        }}
-                        title="Dikte suara (Bahasa Indonesia)"
-                        aria-label="Mulai dikte"
-                        className="w-8 h-8 rounded-lg flex items-center justify-center text-zinc-500 hover:text-zinc-900 hover:bg-zinc-200/60 dark:text-zinc-400 dark:hover:text-zinc-100 dark:hover:bg-white/[0.07] transition-[color,background-color,transform] duration-150 cursor-pointer active:scale-[0.96]"
+                        onClick={handleStopGeneration}
+                        title="Hentikan respons"
+                        aria-label="Hentikan respons"
+                        className="w-8 h-8 rounded-full flex items-center justify-center bg-zinc-900 text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200 active:scale-95 transition-[color,background-color,transform] cursor-pointer"
                       >
-                        <Mic className="w-[17px] h-[17px]" strokeWidth={1.6} />
+                        <Square className="w-3.5 h-3.5 fill-current" />
                       </button>
-                    ) : (
-                      <>
-                        <button
-                          type="button"
-                          disabled
-                          aria-disabled="true"
-                          title="Perangkat tidak mendukung input mikrofon"
-                          aria-label="Perangkat tidak mendukung input mikrofon"
-                          className="w-8 h-8 rounded-lg flex items-center justify-center text-icon-muted opacity-50 cursor-not-allowed"
-                        >
-                          <MicOff className="w-[17px] h-[17px]" strokeWidth={1.6} />
-                        </button>
-                        <span
-                          role="tooltip"
-                          className="pointer-events-none absolute right-0 bottom-full mb-2 px-2 py-1 rounded-md bg-bg-elevated border border-border-subtle text-[11px] text-text-primary whitespace-nowrap opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity shadow-lg z-30"
-                        >
-                          Mikrofon tidak didukung
-                        </span>
-                      </>
-                    )}
-                  </div>
-                )}
+                    ) : (() => {
+                      const isUploadingAttachment = pendingAttachments.some(
+                        (a) => a.status === "uploading" || a.status === "compressing"
+                      );
+                      const hasReadyAttachments = pendingAttachments.some((a) => a.status === "ready");
+                      const hasOtherSendablePayload =
+                        hasReadyAttachments ||
+                        Boolean(pendingVisionPhoto) ||
+                        Boolean(pendingPdfDoc);
+                      const isSendDisabled =
+                        !isOnline ||
+                        isUploadingAttachment ||
+                        isLoading ||
+                        isGenerating ||
+                        isVisionLoading ||
+                        isSubmitting;
 
-                {/* Primary Morphing Action Button (Voice Mode <-> Send / Stop / Recording) */}
-                {isRecording ? (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => stopVoiceRecording("stop")}
-                      aria-label="Hentikan rekaman"
-                      title="Hentikan rekaman (masukkan teks ke kotak input)"
-                      className="w-8 h-8 rounded-full bg-zinc-200/80 hover:bg-zinc-300 dark:bg-white/10 dark:hover:bg-white/20 active:scale-95 transition-[color,background-color,transform] flex items-center justify-center cursor-pointer text-zinc-700 dark:text-white/90"
-                    >
-                      <Square className="w-3.5 h-3.5 fill-current rounded-xs" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => stopVoiceRecording("send")}
-                      aria-label="Kirim rekaman"
-                      title="Kirim rekaman langsung"
-                      className="w-8 h-8 rounded-full bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-zinc-200 active:scale-95 transition-[color,background-color,transform] flex items-center justify-center cursor-pointer text-white dark:text-zinc-900"
-                    >
-                      <ArrowUp className="w-4 h-4 stroke-[2.5]" />
-                    </button>
+                      return (
+                        <ComposerSendOrVoiceButton
+                          store={composerTextStore}
+                          hasOtherSendablePayload={hasOtherSendablePayload}
+                          isSendDisabled={isSendDisabled}
+                          isOnline={isOnline}
+                          isUploadingAttachment={isUploadingAttachment}
+                          isSendPressed={isSendPressed}
+                          onSend={handleComposerSendClick}
+                          onOpenVoiceMode={handleComposerVoiceClick}
+                        />
+                      );
+                    })()}
                   </>
-                ) : isTranscribingVoice ? (
-                  <div className="w-8 h-8 rounded-full bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center">
-                    <Loader2 className="w-4 h-4 animate-spin text-zinc-500 dark:text-zinc-400" />
-                  </div>
-                ) : isGenerating ? (
-                  <button
-                    type="button"
-                    onMouseDown={(e) => {
-                      e.preventDefault();
-                    }}
-                    onClick={handleStopGeneration}
-                    title="Hentikan respons"
-                    aria-label="Hentikan respons"
-                    className="w-8 h-8 rounded-full flex items-center justify-center bg-zinc-900 text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200 active:scale-95 transition-[color,background-color,transform] cursor-pointer"
-                  >
-                    <Square className="w-3.5 h-3.5 fill-current" />
-                  </button>
-                ) : (() => {
-                  const isUploadingAttachment = pendingAttachments.some(
-                    (a) => a.status === "uploading" || a.status === "compressing"
-                  );
-                  const hasReadyAttachments = pendingAttachments.some((a) => a.status === "ready");
-                  const hasOtherSendablePayload =
-                    hasReadyAttachments ||
-                    Boolean(pendingVisionPhoto) ||
-                    Boolean(pendingPdfDoc);
-                  const isSendDisabled =
-                    !isOnline ||
-                    isUploadingAttachment ||
-                    isLoading ||
-                    isGenerating ||
-                    isVisionLoading ||
-                    isSubmitting;
-
-                  return (
-                    <ComposerSendOrVoiceButton
-                      store={composerTextStore}
-                      hasOtherSendablePayload={hasOtherSendablePayload}
-                      isSendDisabled={isSendDisabled}
-                      isOnline={isOnline}
-                      isUploadingAttachment={isUploadingAttachment}
-                      isSendPressed={isSendPressed}
-                      onSend={handleComposerSendClick}
-                      onOpenVoiceMode={handleComposerVoiceClick}
-                    />
-                  );
-                })()}
-              </>
-            }
-          />
+                }
+              />
             </>
           )}
         </div>
@@ -10377,9 +10352,8 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
           role="dialog"
           aria-modal="true"
           aria-labelledby="edit-confirm-title"
-          className={`fixed inset-0 w-full h-[var(--app-height,100dvh)] max-w-none max-h-none m-0 p-0 md:p-4 z-50 flex items-stretch md:items-center justify-center bg-[#f9f9f8] dark:bg-[#0e0e10] md:bg-black/70 md:dark:bg-black/70 touch-none font-sans transition-opacity duration-280 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-            isEditConfirmEntered ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
-          }`}
+          className={`fixed inset-0 w-full h-[var(--app-height,100dvh)] max-w-none max-h-none m-0 p-0 md:p-4 z-50 flex items-stretch md:items-center justify-center bg-[#f9f9f8] dark:bg-[#0e0e10] md:bg-black/70 md:dark:bg-black/70 touch-none font-sans transition-opacity duration-280 ease-[cubic-bezier(0.22,1,0.36,1)] ${isEditConfirmEntered ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
+            }`}
           onClick={(e) => {
             if (e.target === e.currentTarget && !isSubmittingEdit) {
               setEditConfirmTarget(null);
@@ -10387,11 +10361,10 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
           }}
         >
           <div
-            className={`fixed inset-0 w-full h-[var(--app-height,100dvh)] max-w-none max-h-none m-0 rounded-none border-0 bg-[#f9f9f8] dark:bg-[#0e0e10] pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] px-4 flex flex-col justify-between md:inset-auto md:top-1/2 md:left-1/2 md:-translate-x-1/2 md:-translate-y-1/2 md:w-[90vw] md:max-w-[440px] md:h-auto md:max-h-[85dvh] md:rounded-[28px] md:bg-bg-elevated md:dark:bg-[#111114] md:border md:border-border-subtle md:dark:border-white/[0.08] md:p-6 md:shadow-2xl md:block md:space-y-4 overflow-y-auto overscroll-y-contain overscroll-contain touch-auto transition-[opacity,transform] duration-280 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-              isEditConfirmEntered
+            className={`fixed inset-0 w-full h-[var(--app-height,100dvh)] max-w-none max-h-none m-0 rounded-none border-0 bg-[#f9f9f8] dark:bg-[#0e0e10] pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] px-4 flex flex-col justify-between md:inset-auto md:top-1/2 md:left-1/2 md:-translate-x-1/2 md:-translate-y-1/2 md:w-[90vw] md:max-w-[440px] md:h-auto md:max-h-[85dvh] md:rounded-[28px] md:bg-bg-elevated md:dark:bg-[#111114] md:border md:border-border-subtle md:dark:border-white/[0.08] md:p-6 md:shadow-2xl md:block md:space-y-4 overflow-y-auto overscroll-y-contain overscroll-contain touch-auto transition-[opacity,transform] duration-280 ease-[cubic-bezier(0.22,1,0.36,1)] ${isEditConfirmEntered
                 ? "translate-y-0 opacity-100 md:scale-100"
                 : "translate-y-4 opacity-0 md:translate-y-0 md:scale-95"
-            }`}
+              }`}
           >
             <div className="flex items-start gap-3 pt-4 md:pt-0">
               <div className="w-9 h-9 rounded-xl bg-amber-50 border border-amber-200 text-amber-600 dark:bg-amber-950/60 dark:border-amber-800/60 dark:text-amber-400 flex items-center justify-center shrink-0">
@@ -10440,9 +10413,8 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
           role="dialog"
           aria-modal="true"
           aria-labelledby="guest-limit-title"
-          className={`fixed inset-0 w-full h-[var(--app-height,100dvh)] max-w-none max-h-none m-0 p-0 md:p-4 z-50 flex items-stretch md:items-center justify-center bg-[#f9f9f8] dark:bg-[#0e0e10] md:bg-black/70 md:dark:bg-black/70 font-sans transition-opacity duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-            isGuestLimitEntered ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
-          }`}
+          className={`fixed inset-0 w-full h-[var(--app-height,100dvh)] max-w-none max-h-none m-0 p-0 md:p-4 z-50 flex items-stretch md:items-center justify-center bg-[#f9f9f8] dark:bg-[#0e0e10] md:bg-black/70 md:dark:bg-black/70 font-sans transition-opacity duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${isGuestLimitEntered ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
+            }`}
           onClick={(e) => {
             if (e.target === e.currentTarget) {
               setIsGuestLimitModalOpen(false);
@@ -10450,11 +10422,10 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
           }}
         >
           <div
-            className={`fixed inset-0 w-full h-[var(--app-height,100dvh)] max-w-none max-h-none m-0 rounded-none border-0 bg-[#f9f9f8] dark:bg-[#0e0e10] pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] px-4 flex flex-col justify-between md:inset-auto md:top-1/2 md:left-1/2 md:-translate-x-1/2 md:-translate-y-1/2 md:w-[90vw] md:max-w-[480px] md:h-auto md:max-h-[85dvh] md:rounded-[28px] md:bg-bg-elevated md:dark:bg-[#111114] md:border md:border-border-subtle md:dark:border-white/[0.08] md:p-6 md:shadow-2xl md:block md:space-y-5 overflow-y-auto overscroll-y-contain overscroll-contain transition-[opacity,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-              isGuestLimitEntered
+            className={`fixed inset-0 w-full h-[var(--app-height,100dvh)] max-w-none max-h-none m-0 rounded-none border-0 bg-[#f9f9f8] dark:bg-[#0e0e10] pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] px-4 flex flex-col justify-between md:inset-auto md:top-1/2 md:left-1/2 md:-translate-x-1/2 md:-translate-y-1/2 md:w-[90vw] md:max-w-[480px] md:h-auto md:max-h-[85dvh] md:rounded-[28px] md:bg-bg-elevated md:dark:bg-[#111114] md:border md:border-border-subtle md:dark:border-white/[0.08] md:p-6 md:shadow-2xl md:block md:space-y-5 overflow-y-auto overscroll-y-contain overscroll-contain transition-[opacity,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${isGuestLimitEntered
                 ? "translate-y-0 opacity-100 md:scale-100"
                 : "translate-y-4 opacity-0 md:translate-y-0 md:scale-95"
-            }`}
+              }`}
           >
             <div className="space-y-4 pt-2 md:pt-0">
               <div className="flex items-start justify-between gap-3">

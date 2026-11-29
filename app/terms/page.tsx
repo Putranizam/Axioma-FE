@@ -109,7 +109,7 @@ export default function TermsPage() {
             <strong className="text-text-primary">Bobot Model &amp; Media:</strong> Setiap profil
             agen atau fitur generasi media visual dapat memiliki bobot pemakaian token yang berbeda
             sesuai beban komputasi yang ditampilkan secara transparan pada menu{" "}
-            <em>Setelan → Batas penggunaan</em>.
+            <em>Setelan → Batas Pengguna</em>.
           </li>
           <li>
             <strong className="text-text-primary">Paket Langganan &amp; Top-Up:</strong> Apabila
