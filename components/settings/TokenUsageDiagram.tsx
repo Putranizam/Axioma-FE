@@ -1,8 +1,9 @@
 "use client";
 
 import React from "react";
-import { ChevronRight, Clock } from "lucide-react";
+import { ChevronRight, Clock, Palette } from "lucide-react";
 import { formatTokenNumber, formatUsagePercentLabel } from "@/constants/appInfo";
+import { formatCompactTokensId } from "../UpgradeModal";
 
 export interface TokenUsageDiagramProps {
   plan: "free" | "pro";
@@ -14,6 +15,9 @@ export interface TokenUsageDiagramProps {
   usagePercent: number;
   promptTokensUsed: number;
   completionTokensUsed: number;
+  dailyImageLimit?: number;
+  usedImages?: number;
+  remainingImages?: number;
   resetLabel: string;
   tariffNote?: string;
   compact?: boolean;
@@ -30,6 +34,9 @@ export function TokenUsageDiagram({
   usagePercent,
   promptTokensUsed,
   completionTokensUsed,
+  dailyImageLimit = 100,
+  usedImages = 0,
+  remainingImages,
   resetLabel,
   tariffNote,
   compact = false,
@@ -40,14 +47,14 @@ export function TokenUsageDiagram({
       <div
         className={`w-full font-sans ${
           compact
-            ? "space-y-4 md:rounded-xl md:border md:border-zinc-200/85 md:dark:border-white/[0.08] md:bg-white md:dark:bg-[#141416] md:p-4"
-            : "rounded-2xl border border-zinc-200/85 dark:border-white/[0.08] bg-white dark:bg-[#141416] p-5 sm:p-6 space-y-5"
+            ? "space-y-3.5 md:rounded-xl md:border md:border-zinc-200/85 md:dark:border-white/[0.08] md:bg-white md:dark:bg-[#141416] md:p-4"
+            : "rounded-2xl border border-zinc-200/85 dark:border-white/[0.08] bg-white dark:bg-[#141416] p-5 sm:p-6 space-y-4"
         }`}
       >
         <div className="flex items-center justify-between gap-2.5 flex-wrap">
           <div>
             <div className="text-[11px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-              Status Akses
+              Status Akun
             </div>
             <div className="mt-0.5 text-sm font-semibold text-zinc-900 dark:text-zinc-100">
               Super Admin
@@ -58,17 +65,28 @@ export function TokenUsageDiagram({
           </span>
         </div>
 
-        <div className="rounded-xl border border-zinc-200/80 dark:border-white/[0.07] bg-zinc-50/70 dark:bg-white/[0.025] p-4 flex items-center justify-between gap-3">
-          <div className="space-y-0.5">
-            <div className="text-xs text-zinc-500 dark:text-zinc-400">Kapasitas Akun</div>
-            <div className="text-base font-bold text-zinc-950 dark:text-white tracking-tight">
+        <div className="divide-y divide-zinc-200/70 dark:divide-white/[0.06] rounded-xl border border-zinc-200/80 dark:border-white/[0.07] bg-zinc-50/70 dark:bg-white/[0.025] px-4">
+          <div className="py-3 flex items-center justify-between gap-3">
+            <span className="text-xs font-medium text-zinc-600 dark:text-zinc-400">
+              Kuota Token Chat
+            </span>
+            <span className="text-sm font-bold text-zinc-950 dark:text-white tracking-tight">
               Token: ∞ Unlimited
-            </div>
+            </span>
           </div>
-          <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400">
-            Semua fitur &amp; model terbuka penuh
-          </span>
+          <div className="py-3 flex items-center justify-between gap-3">
+            <span className="text-xs font-medium text-zinc-600 dark:text-zinc-400">
+              Kuota Pembuatan Gambar
+            </span>
+            <span className="text-sm font-bold text-zinc-950 dark:text-white tracking-tight">
+              Gambar: ∞ Unlimited
+            </span>
+          </div>
         </div>
+
+        <p className="text-[11.5px] text-emerald-600 dark:text-emerald-400 font-medium">
+          Seluruh model AI &amp; pembuatan visual bebas batas harian.
+        </p>
       </div>
     );
   }

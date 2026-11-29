@@ -6,6 +6,8 @@ import {
   X,
   Mail,
   Lock,
+  Eye,
+  EyeOff,
   User as UserIcon,
   Loader2,
   CircleAlert,
@@ -21,13 +23,14 @@ import {
 interface AuthModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSuccess?: (user: SupabaseUser) => void;
+  onSuccess?: (user: SupabaseUser, accessToken?: string) => void;
 }
 
 export default function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps) {
   const [tab, setTab] = useState<"signin" | "signup" | "magiclink">("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [fullName, setFullName] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -127,7 +130,9 @@ export default function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps
         });
         if (signInError) throw signInError;
         if (data.user) {
-          onSuccess?.(data.user);
+          setPassword("");
+          setShowPassword(false);
+          onSuccess?.(data.user, data.session?.access_token);
           onClose();
         }
       } else if (tab === "signup") {
@@ -147,7 +152,9 @@ export default function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps
         });
         if (signUpError) throw signUpError;
         if (data.session && data.user) {
-          onSuccess?.(data.user);
+          setPassword("");
+          setShowPassword(false);
+          onSuccess?.(data.user, data.session.access_token);
           onClose();
         } else {
           setSuccessNotice(
@@ -168,13 +175,25 @@ export default function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps
         );
       }
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Terjadi kesalahan saat autentikasi.";
-      if (msg.includes("Invalid login credentials")) {
-        setError("Email atau kata sandi tidak cocok. Silakan periksa kembali.");
-      } else if (msg.includes("User already registered")) {
+      const rawMsg =
+        err instanceof Error
+          ? err.message
+          : typeof (err as { message?: unknown })?.message === "string"
+            ? String((err as { message: string }).message)
+            : "Terjadi kesalahan saat autentikasi.";
+      const lower = rawMsg.toLowerCase();
+      if (lower.includes("invalid login credentials")) {
+        setError("Email atau kata sandi tidak sesuai. Silakan periksa kembali.");
+      } else if (lower.includes("email not confirmed")) {
+        setError("Alamat email belum dikonfirmasi. Silakan periksa kotak masuk email Anda.");
+      } else if (lower.includes("user already registered")) {
         setError("Email ini sudah terdaftar. Silakan pilih tab 'Masuk'.");
+      } else if (lower.includes("too many requests") || lower.includes("rate limit")) {
+        setError("Terlalu banyak percobaan masuk. Silakan tunggu sebentar lalu coba lagi.");
+      } else if (lower.includes("failed to fetch") || lower.includes("network")) {
+        setError("Gagal terhubung ke layanan autentikasi. Periksa koneksi internet Anda.");
       } else {
-        setError(msg);
+        setError(rawMsg);
       }
     } finally {
       setIsLoading(false);
@@ -393,16 +412,29 @@ export default function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps
                 <div className="relative">
                   <Lock className="w-4 h-4 text-text-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
-                    type="password"
+                    type={showPassword ? "text" : "password"}
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder={tab === "signup" ? "Minimal 6 karakter" : "••••••••"}
                     disabled={isLoading}
-                    minLength={6}
+                    minLength={tab === "signup" ? 6 : undefined}
                     autoComplete={tab === "signup" ? "new-password" : "current-password"}
-                    className="w-full h-11 pl-9 pr-3.5 rounded-xl bg-bg-surface dark:bg-[#18181b] border border-border-subtle dark:border-white/[0.06] text-text-primary dark:text-white text-base md:text-sm placeholder:text-text-muted dark:placeholder:text-zinc-500 focus:outline-none focus:border-border-strong dark:focus:border-white/20 transition-all"
+                    className="w-full h-11 pl-9 pr-10 rounded-xl bg-bg-surface dark:bg-[#18181b] border border-border-subtle dark:border-white/[0.06] text-text-primary dark:text-white text-base md:text-sm placeholder:text-text-muted dark:placeholder:text-zinc-500 focus:outline-none focus:border-border-strong dark:focus:border-white/20 transition-all"
                   />
+                  <button
+                    type="button"
+                    tabIndex={-1}
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={showPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-lg text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 transition-colors cursor-pointer"
+                  >
+                    {showPassword ? (
+                      <EyeOff className="w-4 h-4" strokeWidth={1.75} />
+                    ) : (
+                      <Eye className="w-4 h-4" strokeWidth={1.75} />
+                    )}
+                  </button>
                 </div>
               </div>
             )}

@@ -8769,8 +8769,35 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
                 : "justify-between md:max-lg:flex-col md:max-lg:justify-center md:max-lg:px-1.5 md:max-lg:gap-1.5"
           }`}
         >
-          <div
-            className={`flex items-center gap-2.5 p-2 rounded-xl hover:bg-zinc-200/60 dark:hover:bg-white/[0.05] transition-colors group text-left min-w-0 font-sans ${
+          <button
+            ref={settingsTriggerRef}
+            type="button"
+            aria-haspopup="menu"
+            aria-expanded={
+              !isTouchOrMobile
+                ? isProfileDropdownOpen && profileAnchor === "sidebar"
+                : isSettingsMenuOpen
+            }
+            aria-label={authUser ? `Menu profil ${userName}` : "Menu Mode Tamu"}
+            onClick={() => {
+              if (typeof window !== "undefined" && window.innerWidth >= 768) {
+                if (isProfileDropdownOpen && profileAnchor === "sidebar") {
+                  setIsProfileDropdownOpen(false);
+                } else {
+                  setProfileAnchor("sidebar");
+                  setIsProfileDropdownOpen(true);
+                }
+              } else {
+                setIsSettingsMenuOpen((prev) => !prev);
+              }
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+                e.preventDefault();
+                setIsSettingsMenuOpen(true);
+              }
+            }}
+            className={`flex items-center gap-2.5 p-2 rounded-xl hover:bg-zinc-200/60 dark:hover:bg-white/[0.05] transition-colors group text-left min-w-0 font-sans cursor-pointer ${
               desktopSidebarMode === true
                 ? "flex-1 md:flex-none md:justify-center"
                 : desktopSidebarMode === false
@@ -8778,36 +8805,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
                   : "flex-1 md:max-lg:flex-none md:max-lg:justify-center"
             }`}
           >
-            <button
-              ref={settingsTriggerRef}
-              type="button"
-              aria-haspopup="menu"
-              aria-expanded={
-                !isTouchOrMobile
-                  ? isProfileDropdownOpen && profileAnchor === "sidebar"
-                  : isSettingsMenuOpen
-              }
-              aria-label="Menu profil"
-              onClick={() => {
-                if (typeof window !== "undefined" && window.innerWidth >= 768) {
-                  if (isProfileDropdownOpen && profileAnchor === "sidebar") {
-                    setIsProfileDropdownOpen(false);
-                  } else {
-                    setProfileAnchor("sidebar");
-                    setIsProfileDropdownOpen(true);
-                  }
-                } else {
-                  setIsSettingsMenuOpen((prev) => !prev);
-                }
-              }}
-              onKeyDown={(e) => {
-                if (e.key === "ArrowUp" || e.key === "ArrowDown") {
-                  e.preventDefault();
-                  setIsSettingsMenuOpen(true);
-                }
-              }}
-              className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 text-xs font-semibold tracking-tight select-none overflow-hidden shadow-xs cursor-pointer"
-            >
+            <div className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 text-xs font-semibold tracking-tight select-none overflow-hidden shadow-xs">
               {authUser ? (
                 <div className="w-full h-full rounded-xl bg-zinc-200 text-zinc-900 border border-zinc-300 dark:bg-zinc-800 dark:text-zinc-100 dark:border-white/10 flex items-center justify-center">
                   <span className="uppercase font-semibold select-none text-xs">
@@ -8819,9 +8817,9 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
                   <User className="w-4 h-4 text-current" strokeWidth={1.5} />
                 </div>
               )}
-            </button>
-            <div
-              className={`min-w-0 flex-1 flex items-center gap-1.5 ${
+            </div>
+            <span
+              className={`min-w-0 flex-1 truncate text-left text-[14.5px] font-medium leading-snug text-zinc-900 dark:text-zinc-100 font-sans ${
                 desktopSidebarMode === true
                   ? "md:hidden"
                   : desktopSidebarMode === false
@@ -8829,94 +8827,9 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
                     : "md:max-lg:hidden"
               }`}
             >
-              <div className="min-w-0 flex-1 flex flex-col gap-0.5">
-                <div className="min-w-0 flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (typeof window !== "undefined" && window.innerWidth >= 768) {
-                        if (isProfileDropdownOpen && profileAnchor === "sidebar") {
-                          setIsProfileDropdownOpen(false);
-                        } else {
-                          setProfileAnchor("sidebar");
-                          setIsProfileDropdownOpen(true);
-                        }
-                      } else {
-                        setIsSettingsMenuOpen((prev) => !prev);
-                      }
-                    }}
-                    className="min-w-0 flex-1 truncate text-left text-[14px] font-medium leading-tight text-zinc-900 dark:text-zinc-100 cursor-pointer font-sans"
-                  >
-                    {authUser ? userName : "Mode Tamu"}
-                  </button>
-                  {isSuperAdmin ? (
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        openQuotaSettings();
-                      }}
-                      title="Super Admin — Token Unlimited"
-                      aria-label="Status Super Admin"
-                      className="inline-flex items-center bg-emerald-500/15 text-emerald-700 hover:bg-emerald-500/25 dark:text-emerald-300 border border-emerald-500/30 text-[9.5px] font-semibold leading-none tracking-wide uppercase px-1.5 py-1 rounded shrink-0 transition-colors cursor-pointer font-sans"
-                    >
-                      Super Admin
-                    </button>
-                  ) : authUser ? (
-                    quotaPlan === "pro" ? (
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          openQuotaSettings();
-                        }}
-                        title="Lihat Batas penggunaan"
-                        aria-label="Status paket PRO, buka Batas penggunaan"
-                        className="inline-flex items-center bg-zinc-950 text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 text-[10px] font-semibold leading-none tracking-wider uppercase px-1.5 py-1 rounded shrink-0 transition-colors cursor-pointer font-sans"
-                      >
-                        PRO
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          openQuotaSettings();
-                        }}
-                        title="Lihat Batas penggunaan"
-                        aria-label="Status paket FREE, buka Batas penggunaan"
-                        className="inline-flex items-center border border-zinc-300 hover:border-zinc-500 dark:border-zinc-700 dark:hover:border-zinc-500 text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100 text-[10px] font-medium leading-none uppercase px-1.5 py-1 rounded shrink-0 transition-colors cursor-pointer font-sans"
-                      >
-                        FREE
-                      </button>
-                    )
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setIsAuthModalOpen(true);
-                      }}
-                      title="Hubungkan Akun"
-                      className="inline-flex items-center bg-zinc-900 text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 text-[9.5px] font-semibold leading-none px-2 py-1 rounded-md shrink-0 transition-colors cursor-pointer font-sans"
-                    >
-                      Hubungkan Akun
-                    </button>
-                  )}
-                </div>
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    openQuotaSettings();
-                  }}
-                  className="text-left text-[11px] font-normal leading-tight text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200 truncate tabular-nums cursor-pointer"
-                >
-                  <span>{sidebarQuotaSummaryLabel}</span>
-                </button>
-              </div>
-            </div>
-          </div>
+              {authUser ? userName || authUser.email || "Pengguna" : "Mode Tamu"}
+            </span>
+          </button>
 
           {/* Item 7: Directly open/toggle Settings (Mobile page / Desktop floating popover) */}
           <button
@@ -10740,7 +10653,10 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
       <AuthModal
         isOpen={isAuthModalOpen}
         onClose={() => setIsAuthModalOpen(false)}
-        onSuccess={(user) => {
+        onSuccess={(user, accessToken) => {
+          if (accessToken) {
+            setAuthToken(accessToken);
+          }
           setAuthUser(user);
           const fullName =
             user.user_metadata?.full_name ||
@@ -10753,6 +10669,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
           }
           setIsAuthModalOpen(false);
           showToastNotice(`Selamat datang, ${toTitleCase(fullName) || "Pengguna"}!`);
+          void fetchUserQuota({ force: true });
           void refreshChatHistory();
         }}
       />

@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { ChevronDown, LogOut, Pencil, Settings } from "lucide-react";
+import { ChevronDown, LogOut, Mail, Pencil, Settings } from "lucide-react";
 import { AxiomaLogoMark } from "../AxiomaLogoMark";
 
 export interface ProfileSheetProps {
@@ -164,13 +164,8 @@ export function ProfileSheet({
                   )}
                 </div>
                 <div className="text-[13px] md:text-[12px] leading-relaxed text-zinc-500 dark:text-zinc-400 truncate mt-0.5 md:mt-0">
-                  {authUserEmail || "Mode Tamu"}
+                  {authUserEmail || "Mode Tamu (Lokal)"}
                 </div>
-                {quotaSummaryLabel && (
-                  <div className="text-[11.5px] font-medium text-zinc-700 dark:text-zinc-300 truncate mt-0.5 tabular-nums">
-                    {quotaSummaryLabel}
-                  </div>
-                )}
               </div>
             </div>
 
@@ -186,19 +181,6 @@ export function ProfileSheet({
               <ChevronDown className="w-4 h-4 md:w-3.5 md:h-3.5" />
             </button>
           </div>
-
-          {!isAuthenticated && (
-            <button
-              type="button"
-              onClick={() => {
-                onClose();
-                onOpenAuthModal();
-              }}
-              className="w-full mb-3 md:mb-2 h-10 md:h-9 rounded-2xl md:rounded-xl bg-zinc-950 hover:bg-zinc-800 text-white dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 text-[13.5px] md:text-xs font-semibold transition-colors cursor-pointer flex items-center justify-center shadow-xs"
-            >
-              <span>Hubungkan Akun</span>
-            </button>
-          )}
 
           {/* Separate Standalone Capsule Buttons */}
           <div className="space-y-2.5 md:space-y-1.5">
@@ -239,6 +221,25 @@ export function ProfileSheet({
                 </span>
               </div>
             </button>
+
+            {/* Button 1b (Guest Mode): Masuk dengan Email & Sandi */}
+            {!isAuthenticated && (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onOpenAuthModal();
+                }}
+                className="w-full bg-white/90 hover:bg-zinc-50 dark:bg-[#1c1c1f]/90 dark:hover:bg-zinc-800 active:scale-[0.98] rounded-2xl md:rounded-xl px-5 py-4 md:px-3.5 md:py-2.5 flex items-center justify-between text-[15px] md:text-[13.5px] font-medium leading-snug text-zinc-900 dark:text-zinc-100 transition-[background-color,transform] duration-150 cursor-pointer text-left border border-zinc-200/80 dark:border-white/[0.06] shadow-sm md:shadow-none"
+              >
+                <div className="flex items-center gap-3.5 md:gap-2.5 min-w-0">
+                  <Mail className="w-5 h-5 md:w-4 md:h-4 text-zinc-500 dark:text-zinc-400 shrink-0" strokeWidth={1.75} />
+                  <span className="text-[15px] md:text-[13.5px] font-medium leading-snug text-zinc-900 dark:text-zinc-100 truncate">
+                    Masuk dengan Email &amp; Sandi
+                  </span>
+                </div>
+              </button>
+            )}
 
             {/* Button 2: Setelan */}
             <button

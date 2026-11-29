@@ -15,12 +15,14 @@ import {
   Lock,
   MessageSquarePlus,
   Moon,
+  Palette,
   Plus,
   Trash,
   User,
   X,
 } from "lucide-react";
 import { AXIOMA_APP_VERSION, formatTokenNumber } from "@/constants/appInfo";
+import { formatCompactTokensId } from "../UpgradeModal";
 import { TokenUsageDiagram } from "./TokenUsageDiagram";
 import type {
   DesktopSettingsPageId,
@@ -85,6 +87,9 @@ export interface SettingsModalProps {
   tokenUsagePercent: number;
   promptTokensUsedCount: number;
   completionTokensUsedCount: number;
+  dailyImageLimit: number;
+  usedImagesCount: number;
+  remainingImagesCount: number;
   quotaRowSummary: string;
   quotaTariffNote: string;
   quotaResetLabel: string;
@@ -146,6 +151,9 @@ export function SettingsModal({
   tokenUsagePercent,
   promptTokensUsedCount,
   completionTokensUsedCount,
+  dailyImageLimit,
+  usedImagesCount,
+  remainingImagesCount,
   quotaRowSummary,
   quotaTariffNote,
   quotaResetLabel,
@@ -352,14 +360,14 @@ export function SettingsModal({
                           </div>
                           <p className="text-[11.5px] text-zinc-500 dark:text-zinc-400 leading-relaxed tabular-nums">
                             {isSuperAdmin
-                              ? "Super Admin · Token: ∞ Unlimited"
+                              ? "Super Admin · Token: ∞ Unlimited · Gambar: ∞ Unlimited"
                               : isQuotaInitialLoading
-                              ? "Memuat kuota token harian..."
+                              ? "Memuat kuota harian..."
                               : !hasLoadedQuota
-                                ? "Gagal memuat status kuota token."
+                                ? "Gagal memuat status kuota."
                                 : isProPlan
-                                  ? `Axioma Pro · ${formatTokenNumber(remainingTokensCount)} token tersisa · Reset ${quotaResetLabel}`
-                                  : `Pengguna · ${formatTokenNumber(remainingTokensCount)} token tersisa · Reset ${quotaResetLabel}`}
+                                  ? `Axioma Pro · ${formatCompactTokensId(remainingTokensCount)} token · ${remainingImagesCount}/${dailyImageLimit} gambar tersisa · Reset ${quotaResetLabel}`
+                                  : `Pengguna · ${formatCompactTokensId(remainingTokensCount)} token · ${remainingImagesCount}/${dailyImageLimit} gambar tersisa · Reset ${quotaResetLabel}`}
                           </p>
                           {!isSuperAdmin && (
                             <button
@@ -533,7 +541,7 @@ export function SettingsModal({
                     </span>
                   </button>
 
-                  {/* Batas penggunaan (pemakaian token real-time dari state kuota / GET /api/quota) */}
+                  {/* Batas Pengguna (pemakaian token & gambar harian real-time dari /api/me) */}
                   <button
                     type="button"
                     onClick={() => {
@@ -551,7 +559,7 @@ export function SettingsModal({
                         strokeWidth={1.5}
                       />
                       <span className="text-[15px] font-medium leading-snug text-zinc-900 dark:text-zinc-100 md:text-[13.5px] md:font-normal md:text-zinc-800 md:dark:text-zinc-200 truncate">
-                        Batas penggunaan
+                        Batas Pengguna
                       </span>
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
@@ -563,10 +571,8 @@ export function SettingsModal({
                             ? "..."
                             : !hasLoadedQuota
                               ? "—"
-                              : quotaRowSummary
-                          : hasLoadedQuota
-                            ? `${formatTokenNumber(remainingTokensCount)} token`
-                            : "Mode Tamu"}
+                              : `${formatCompactTokensId(remainingTokensCount)} / ${formatCompactTokensId(Math.max(1, dailyTokenLimit + bonusTokensCount))} token`
+                          : `${formatCompactTokensId(hasLoadedQuota ? remainingTokensCount : 10_000)} / ${formatCompactTokensId(hasLoadedQuota && dailyTokenLimit > 0 ? dailyTokenLimit : 10_000)} token`}
                       </span>
                       <ChevronRight
                         className={`w-5 h-5 md:w-3.5 md:h-3.5 text-zinc-400 shrink-0 transition-transform ${
@@ -577,7 +583,7 @@ export function SettingsModal({
                     </div>
                   </button>
 
-                  {/* Expandable Batas penggunaan Body (Mobile full-bleed edge-to-edge) */}
+                  {/* Expandable Batas Pengguna Body (Mobile full-bleed edge-to-edge) */}
                   {expandedSettingsSection === "quota" && (
                     <div className="w-full px-4 py-4 bg-zinc-100/60 dark:bg-white/[0.025] md:px-3 md:py-3 md:rounded-xl md:my-1 md:bg-zinc-100/70 md:dark:bg-white/[0.04] font-sans">
                       {isAuthenticated ? (
@@ -598,13 +604,13 @@ export function SettingsModal({
                               <div className="w-full h-24 rounded-xl bg-zinc-200/70 dark:bg-white/[0.06] animate-pulse" />
                             </div>
                             <p className="text-[11.5px] text-zinc-500 dark:text-zinc-400 text-center">
-                              Memuat statistik pemakaian token harian...
+                              Memuat statistik pemakaian harian...
                             </p>
                           </div>
                         ) : !hasLoadedQuota ? (
                           <div className="w-full space-y-3 md:rounded-xl md:border md:border-zinc-200/85 md:dark:border-white/[0.08] md:bg-white md:dark:bg-[#141416] md:p-4">
                             <p className="text-xs text-zinc-600 dark:text-zinc-300 leading-relaxed">
-                              Gagal memuat detail kuota token dari server.
+                              Gagal memuat detail kuota dari server.
                             </p>
                             <button
                               type="button"
@@ -625,6 +631,9 @@ export function SettingsModal({
                             usagePercent={tokenUsagePercent}
                             promptTokensUsed={promptTokensUsedCount}
                             completionTokensUsed={completionTokensUsedCount}
+                            dailyImageLimit={dailyImageLimit}
+                            usedImages={usedImagesCount}
+                            remainingImages={remainingImagesCount}
                             resetLabel={quotaResetLabel}
                             tariffNote={quotaTariffNote}
                             compact
@@ -632,53 +641,105 @@ export function SettingsModal({
                           />
                         )
                       ) : (
-                        <div className="w-full space-y-3 md:rounded-xl md:border md:border-zinc-200/85 md:dark:border-white/[0.08] md:bg-white md:dark:bg-[#141416] md:p-4">
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
-                              Status Paket
-                            </span>
-                            <span className="border border-zinc-300 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 text-[10.5px] font-semibold tracking-wider uppercase px-2 py-0.5 rounded-full">
-                              TAMU
-                            </span>
-                          </div>
-                          <div className="text-lg font-semibold tracking-tight text-zinc-950 dark:text-white tabular-nums">
-                            {hasLoadedQuota ? formatTokenNumber(remainingTokensCount) : "10.000"} token
-                            tersisa
-                          </div>
-                          <div className="w-full h-2 rounded-full bg-zinc-200/90 dark:bg-white/[0.08] overflow-hidden">
-                            <div
-                              style={{
-                                width: `${Math.max(
-                                  0,
-                                  Math.min(
-                                    100,
-                                    hasLoadedQuota && dailyTokenLimit > 0
-                                      ? Math.round((remainingTokensCount / dailyTokenLimit) * 100)
-                                      : 100
-                                  )
-                                )}%`,
-                              }}
-                              className="h-full rounded-full bg-zinc-900 dark:bg-zinc-100 transition-[width] duration-300"
-                            />
-                          </div>
-                          <p className="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed">
-                            Hubungkan akun untuk mendapatkan{" "}
-                            {typeof guestFreeDailyTokens === "number" && guestFreeDailyTokens > 0
-                              ? `${formatTokenNumber(guestFreeDailyTokens)} token harian`
-                              : "500.000 token harian"}{" "}
-                            yang direset otomatis {quotaResetLabel}.
-                          </p>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              onClose();
-                              onOpenAuthModal();
-                            }}
-                            className="w-full h-9 rounded-xl bg-zinc-950 hover:bg-zinc-800 text-white dark:bg-white dark:hover:bg-zinc-200 dark:text-zinc-950 text-xs font-medium transition-colors cursor-pointer"
-                          >
-                            Hubungkan Akun
-                          </button>
-                        </div>
+                        (() => {
+                          const guestTokLimit =
+                            hasLoadedQuota && dailyTokenLimit > 0 ? dailyTokenLimit : 10_000;
+                          const guestTokRem = hasLoadedQuota ? remainingTokensCount : guestTokLimit;
+                          const guestTokPct = Math.max(
+                            0,
+                            Math.min(100, Math.round((guestTokRem / guestTokLimit) * 100))
+                          );
+                          const guestImgLimit = dailyImageLimit > 0 ? dailyImageLimit : 5;
+                          const guestImgRem = hasLoadedQuota ? remainingImagesCount : guestImgLimit;
+                          const guestImgPct = Math.max(
+                            0,
+                            Math.min(100, Math.round((guestImgRem / guestImgLimit) * 100))
+                          );
+                          return (
+                            <div className="w-full space-y-3.5 md:rounded-xl md:border md:border-zinc-200/85 md:dark:border-white/[0.08] md:bg-white md:dark:bg-[#141416] md:p-4">
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
+                                  Status Paket
+                                </span>
+                                <span className="border border-zinc-300 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 text-[10.5px] font-semibold tracking-wider uppercase px-2 py-0.5 rounded-full">
+                                  MODE TAMU
+                                </span>
+                              </div>
+
+                              {/* Kuota Token Harian (Mode Tamu) */}
+                              <div className="rounded-xl border border-zinc-200/80 dark:border-white/[0.07] bg-white/80 dark:bg-white/[0.025] px-3.5 py-3 space-y-2">
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="text-xs font-medium text-zinc-600 dark:text-zinc-300">
+                                    Kuota Token Harian
+                                  </span>
+                                  <span className="text-[13.5px] font-semibold text-zinc-950 dark:text-white tabular-nums">
+                                    {formatCompactTokensId(guestTokRem)} /{" "}
+                                    {formatCompactTokensId(guestTokLimit)} token tersisa
+                                  </span>
+                                </div>
+                                <div className="w-full h-2 rounded-full bg-zinc-200/90 dark:bg-white/[0.08] overflow-hidden">
+                                  <div
+                                    style={{ width: `${guestTokPct}%` }}
+                                    className={`h-full rounded-full transition-[width] duration-500 ease-out ${
+                                      guestTokRem === 0
+                                        ? "bg-red-500 dark:bg-red-400"
+                                        : guestTokPct <= 20
+                                          ? "bg-amber-500 dark:bg-amber-400"
+                                          : "bg-indigo-500 dark:bg-indigo-400"
+                                    }`}
+                                  />
+                                </div>
+                              </div>
+
+                              {/* Kuota Gambar Harian (Mode Tamu) */}
+                              <div className="rounded-xl border border-zinc-200/80 dark:border-white/[0.07] bg-white/80 dark:bg-white/[0.025] px-3.5 py-3 space-y-2">
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-600 dark:text-zinc-300">
+                                    <Palette
+                                      className="w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400 shrink-0"
+                                      strokeWidth={1.75}
+                                    />
+                                    <span>Kuota Gambar Harian</span>
+                                  </span>
+                                  <span className="text-[13.5px] font-semibold text-zinc-950 dark:text-white tabular-nums">
+                                    {guestImgRem} / {guestImgLimit} gambar tersisa
+                                  </span>
+                                </div>
+                                <div className="w-full h-2 rounded-full bg-zinc-200/90 dark:bg-white/[0.08] overflow-hidden">
+                                  <div
+                                    style={{ width: `${guestImgPct}%` }}
+                                    className={`h-full rounded-full transition-[width] duration-500 ease-out ${
+                                      guestImgRem === 0
+                                        ? "bg-red-500 dark:bg-red-400"
+                                        : guestImgPct <= 20
+                                          ? "bg-amber-500 dark:bg-amber-400"
+                                          : "bg-indigo-500 dark:bg-indigo-400"
+                                    }`}
+                                  />
+                                </div>
+                              </div>
+
+                              <p className="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed">
+                                Reset otomatis setiap hari {quotaResetLabel}. Hubungkan akun untuk
+                                mendapatkan{" "}
+                                {typeof guestFreeDailyTokens === "number" && guestFreeDailyTokens > 0
+                                  ? `${formatCompactTokensId(guestFreeDailyTokens)} token`
+                                  : "500rb token"}{" "}
+                                &amp; 100 gambar per hari.
+                              </p>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  onClose();
+                                  onOpenAuthModal();
+                                }}
+                                className="w-full h-9 rounded-xl bg-zinc-950 hover:bg-zinc-800 text-white dark:bg-white dark:hover:bg-zinc-200 dark:text-zinc-950 text-xs font-medium transition-colors cursor-pointer"
+                              >
+                                Hubungkan Akun
+                              </button>
+                            </div>
+                          );
+                        })()
                       )}
                     </div>
                   )}

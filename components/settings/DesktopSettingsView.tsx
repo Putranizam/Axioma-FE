@@ -2,8 +2,9 @@
 
 import React from "react";
 import dynamic from "next/dynamic";
-import { ArrowLeft, Check, Lock, Plus, X } from "lucide-react";
+import { ArrowLeft, Check, Clock, Lock, Palette, Plus, X } from "lucide-react";
 import { formatTokenNumber } from "@/constants/appInfo";
+import { formatCompactTokensId } from "../UpgradeModal";
 import { TokenUsageDiagram } from "./TokenUsageDiagram";
 import type {
   DesktopSettingsPageId,
@@ -61,6 +62,9 @@ export interface DesktopSettingsViewProps {
   tokenUsagePercent: number;
   promptTokensUsedCount: number;
   completionTokensUsedCount: number;
+  dailyImageLimit: number;
+  usedImagesCount: number;
+  remainingImagesCount: number;
   quotaTariffNote: string;
   quotaResetLabel: string;
   guestFreeDailyTokens?: number;
@@ -116,6 +120,9 @@ export function DesktopSettingsView({
   tokenUsagePercent,
   promptTokensUsedCount,
   completionTokensUsedCount,
+  dailyImageLimit,
+  usedImagesCount,
+  remainingImagesCount,
   quotaTariffNote,
   quotaResetLabel,
   guestFreeDailyTokens,
@@ -154,7 +161,7 @@ export function DesktopSettingsView({
             {page === "account"
               ? "Kelola Akun"
               : page === "quota"
-                ? "Batas penggunaan"
+                ? "Batas Pengguna"
                 : page === "notifications"
                   ? "Notifikasi"
                   : page === "agent"
@@ -363,14 +370,15 @@ export function DesktopSettingsView({
                 </div>
                 <div className="text-[13.5px] leading-relaxed text-zinc-500 dark:text-zinc-400 tabular-nums">
                   {isSuperAdmin ? (
-                    <>Super Admin · Token: ∞ Unlimited</>
+                    <>Super Admin · Token: ∞ Unlimited · Gambar: ∞ Unlimited</>
                   ) : isQuotaInitialLoading ? (
-                    "Memuat kuota token harian..."
+                    "Memuat kuota harian..."
                   ) : !hasLoadedQuota ? (
-                    "Gagal memuat status kuota token."
+                    "Gagal memuat status kuota."
                   ) : isProPlan ? (
                     <>
-                      Axioma Pro · {formatTokenNumber(remainingTokensCount)} token tersisa hari ini.
+                      Axioma Pro · {formatCompactTokensId(remainingTokensCount)} token &amp;{" "}
+                      {remainingImagesCount}/{dailyImageLimit} gambar tersisa hari ini.
                       {quotaExpiresAt
                         ? ` Berlaku hingga ${new Intl.DateTimeFormat("id-ID", {
                             day: "2-digit",
@@ -381,7 +389,8 @@ export function DesktopSettingsView({
                     </>
                   ) : (
                     <>
-                      Pengguna · {formatTokenNumber(remainingTokensCount)} token tersisa · Reset{" "}
+                      Pengguna · {formatCompactTokensId(remainingTokensCount)} token ·{" "}
+                      {remainingImagesCount}/{dailyImageLimit} gambar tersisa · Reset{" "}
                       {quotaResetLabel}
                     </>
                   )}
@@ -489,56 +498,120 @@ export function DesktopSettingsView({
                   usagePercent={tokenUsagePercent}
                   promptTokensUsed={promptTokensUsedCount}
                   completionTokensUsed={completionTokensUsedCount}
+                  dailyImageLimit={dailyImageLimit}
+                  usedImages={usedImagesCount}
+                  remainingImages={remainingImagesCount}
                   resetLabel={quotaResetLabel}
                   tariffNote={quotaTariffNote}
                   onOpenSubscriptionModal={isSuperAdmin ? undefined : onOpenSubscriptionModal}
                 />
               )
             ) : (
-              <div className="rounded-2xl border border-zinc-200/85 dark:border-white/[0.08] bg-white dark:bg-[#141416] p-5 sm:p-6 space-y-4">
-                <div className="flex items-center justify-between gap-3">
-                  <span className="text-xs font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-                    Status Paket
-                  </span>
-                  <span className="border border-zinc-300 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 text-[11px] font-semibold tracking-wider uppercase px-2.5 py-0.5 rounded-full">
-                    MODE TAMU
-                  </span>
-                </div>
-                <div className="text-2xl font-semibold tracking-tight text-zinc-950 dark:text-white tabular-nums">
-                  {hasLoadedQuota ? formatTokenNumber(remainingTokensCount) : "10.000"} token
-                  tersisa
-                </div>
-                <div className="w-full h-2.5 rounded-full bg-zinc-200/90 dark:bg-white/[0.08] overflow-hidden">
-                  <div
-                    style={{
-                      width: `${Math.max(
-                        0,
-                        Math.min(
-                          100,
-                          hasLoadedQuota && dailyTokenLimit > 0
-                            ? Math.round((remainingTokensCount / dailyTokenLimit) * 100)
-                            : 100
-                        )
-                      )}%`,
-                    }}
-                    className="h-full rounded-full bg-zinc-900 dark:bg-zinc-100 transition-[width] duration-300"
-                  />
-                </div>
-                <p className="text-[13.5px] text-zinc-600 dark:text-zinc-300 leading-relaxed">
-                  Hubungkan akun Anda untuk mendapatkan{" "}
-                  {typeof guestFreeDailyTokens === "number" && guestFreeDailyTokens > 0
-                    ? `${formatTokenNumber(guestFreeDailyTokens)} token harian`
-                    : "500.000 token harian"}{" "}
-                  yang direset otomatis {quotaResetLabel}.
-                </p>
-                <button
-                  type="button"
-                  onClick={onOpenAuthModal}
-                  className="h-9 px-4 rounded-xl bg-zinc-950 text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 text-[13px] font-medium transition-colors cursor-pointer"
-                >
-                  Hubungkan Akun
-                </button>
-              </div>
+              (() => {
+                const guestTokLimit =
+                  hasLoadedQuota && dailyTokenLimit > 0 ? dailyTokenLimit : 10_000;
+                const guestTokRem = hasLoadedQuota ? remainingTokensCount : guestTokLimit;
+                const guestTokPct = Math.max(
+                  0,
+                  Math.min(100, Math.round((guestTokRem / guestTokLimit) * 100))
+                );
+                const guestImgLimit = dailyImageLimit > 0 ? dailyImageLimit : 5;
+                const guestImgRem = hasLoadedQuota ? remainingImagesCount : guestImgLimit;
+                const guestImgPct = Math.max(
+                  0,
+                  Math.min(100, Math.round((guestImgRem / guestImgLimit) * 100))
+                );
+                return (
+                  <div className="rounded-2xl border border-zinc-200/85 dark:border-white/[0.08] bg-white dark:bg-[#141416] p-5 sm:p-6 space-y-4">
+                    <div className="flex items-center justify-between gap-3">
+                      <div>
+                        <div className="text-[11px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                          Status Paket
+                        </div>
+                        <div className="mt-0.5 text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+                          Mode Tamu
+                        </div>
+                      </div>
+                      <span className="border border-zinc-300 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 text-[11px] font-semibold tracking-wider uppercase px-2.5 py-0.5 rounded-full">
+                        MODE TAMU
+                      </span>
+                    </div>
+
+                    {/* Kuota Token Harian (Mode Tamu) */}
+                    <div className="rounded-xl border border-zinc-200/80 dark:border-white/[0.07] bg-zinc-50/70 dark:bg-white/[0.025] px-4 py-3.5 space-y-2">
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="text-xs font-medium text-zinc-600 dark:text-zinc-300">
+                          Kuota Token Harian
+                        </span>
+                        <span className="text-sm font-semibold text-zinc-950 dark:text-white tabular-nums">
+                          {formatCompactTokensId(guestTokRem)} /{" "}
+                          {formatCompactTokensId(guestTokLimit)} token tersisa
+                        </span>
+                      </div>
+                      <div className="w-full h-2.5 rounded-full bg-zinc-200/90 dark:bg-white/[0.08] overflow-hidden">
+                        <div
+                          style={{ width: `${guestTokPct}%` }}
+                          className={`h-full rounded-full transition-[width] duration-500 ease-out ${
+                            guestTokRem === 0
+                              ? "bg-red-500 dark:bg-red-400"
+                              : guestTokPct <= 20
+                                ? "bg-amber-500 dark:bg-amber-400"
+                                : "bg-indigo-500 dark:bg-indigo-400"
+                          }`}
+                        />
+                      </div>
+                    </div>
+
+                    {/* Kuota Gambar Harian (Mode Tamu) */}
+                    <div className="rounded-xl border border-zinc-200/80 dark:border-white/[0.07] bg-zinc-50/70 dark:bg-white/[0.025] px-4 py-3.5 space-y-2">
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-600 dark:text-zinc-300">
+                          <Palette
+                            className="w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400 shrink-0"
+                            strokeWidth={1.75}
+                          />
+                          <span>Kuota Gambar Harian</span>
+                        </span>
+                        <span className="text-sm font-semibold text-zinc-950 dark:text-white tabular-nums">
+                          {guestImgRem} / {guestImgLimit} gambar tersisa
+                        </span>
+                      </div>
+                      <div className="w-full h-2.5 rounded-full bg-zinc-200/90 dark:bg-white/[0.08] overflow-hidden">
+                        <div
+                          style={{ width: `${guestImgPct}%` }}
+                          className={`h-full rounded-full transition-[width] duration-500 ease-out ${
+                            guestImgRem === 0
+                              ? "bg-red-500 dark:bg-red-400"
+                              : guestImgPct <= 20
+                                ? "bg-amber-500 dark:bg-amber-400"
+                                : "bg-indigo-500 dark:bg-indigo-400"
+                          }`}
+                        />
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-1.5 pt-1 text-xs text-zinc-500 dark:text-zinc-400">
+                      <Clock className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />
+                      <span>Reset otomatis setiap hari {quotaResetLabel}.</span>
+                    </div>
+
+                    <p className="text-[13.5px] text-zinc-600 dark:text-zinc-300 leading-relaxed">
+                      Hubungkan akun Anda untuk mendapatkan{" "}
+                      {typeof guestFreeDailyTokens === "number" && guestFreeDailyTokens > 0
+                        ? `${formatCompactTokensId(guestFreeDailyTokens)} token`
+                        : "500rb token"}{" "}
+                      &amp; 100 gambar per hari secara gratis.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={onOpenAuthModal}
+                      className="h-9 px-4 rounded-xl bg-zinc-950 text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 text-[13px] font-medium transition-colors cursor-pointer"
+                    >
+                      Hubungkan Akun
+                    </button>
+                  </div>
+                );
+              })()
             )}
           </div>
         )}
