@@ -479,8 +479,9 @@ interface Message {
   lensData?: AxiomaLensData;
   imageUrl?: string;
   videoUrl?: string;
+  infographicSvg?: string;
   aspectRatio?: string;
-  mediaType?: "image" | "video";
+  mediaType?: "image" | "video" | "infographic";
   mediaTitle?: string;
   mediaPrompt?: string;
   revisedPrompt?: string;
@@ -987,8 +988,9 @@ function detectMediaIntent(
 function extractStructuredMediaPayload(payload: any): {
   imageUrl?: string;
   videoUrl?: string;
+  infographicSvg?: string;
   aspectRatio?: string;
-  mediaType?: "image" | "video";
+  mediaType?: "image" | "video" | "infographic";
   mediaTitle?: string;
   mediaPrompt?: string;
   revisedPrompt?: string;
@@ -1013,12 +1015,23 @@ function extractStructuredMediaPayload(payload: any): {
       (genericMediaUrl || "").includes("/api/media/video/") ||
       /\.(mp4|webm|mov)(\?.*)?$/i.test(genericMediaUrl || ""));
 
+  const infographicSvg =
+    typeof payload.svg === "string" && payload.svg.trim().toLowerCase().includes("<svg")
+      ? payload.svg.trim()
+      : undefined;
+  const isInfographicPayload =
+    rawType === "infographic" ||
+    Boolean(infographicSvg) ||
+    (typeof payload.url === "string" && /\.svg(\?.*)?$/i.test(payload.url.trim()));
+
   const explicitImageUrl =
     typeof payload.imageUrl === "string" && payload.imageUrl.trim()
       ? payload.imageUrl.trim()
       : typeof payload.image_url === "string" && payload.image_url.trim()
         ? payload.image_url.trim()
-        : rawType === "image" && typeof payload.url === "string" && payload.url.trim()
+        : (rawType === "image" || isInfographicPayload) &&
+            typeof payload.url === "string" &&
+            payload.url.trim()
           ? payload.url.trim()
           : genericMediaUrl && !isGenericMediaVideo
             ? genericMediaUrl
@@ -1033,13 +1046,15 @@ function extractStructuredMediaPayload(payload: any): {
           : genericMediaUrl && isGenericMediaVideo
             ? genericMediaUrl
             : undefined;
-  const mediaType: "image" | "video" | undefined = explicitImageUrl
-    ? "image"
-    : explicitVideoUrl
-      ? "video"
-      : rawType === "image" || rawType === "video"
-        ? rawType
-        : undefined;
+  const mediaType: "image" | "video" | "infographic" | undefined = isInfographicPayload
+    ? "infographic"
+    : explicitImageUrl
+      ? "image"
+      : explicitVideoUrl
+        ? "video"
+        : rawType === "image" || rawType === "video"
+          ? rawType
+          : undefined;
   const mediaPrompt =
     typeof payload.mediaPrompt === "string" && payload.mediaPrompt.trim()
       ? payload.mediaPrompt.trim()
@@ -1089,6 +1104,7 @@ function extractStructuredMediaPayload(payload: any): {
   return {
     imageUrl: explicitImageUrl,
     videoUrl: explicitVideoUrl,
+    infographicSvg,
     aspectRatio,
     mediaType,
     mediaTitle,
@@ -1267,7 +1283,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
     "chat" | "lens" | "pdf" | "vision" | "image" | "video" | null
   >(null);
   const [activeMediaStatus, setActiveMediaStatus] = useState<{
-    mediaType: "image" | "video";
+    mediaType: "image" | "video" | "infographic";
     aspectRatio: string;
     stage?: string;
     progress?: number;
@@ -6384,8 +6400,9 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
         let returnedMessageId: string | undefined;
         let returnedImageUrl: string | undefined;
         let returnedVideoUrl: string | undefined;
+        let returnedInfographicSvg: string | undefined;
         let returnedAspectRatio: string | undefined;
-        let returnedMediaType: "image" | "video" | undefined;
+        let returnedMediaType: "image" | "video" | "infographic" | undefined;
         let returnedMediaTitle: string | undefined;
         let returnedMediaPrompt: string | undefined;
         let returnedRevisedPrompt: string | undefined;
@@ -6418,6 +6435,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
               agentName: returnedAgentName,
               imageUrl: returnedImageUrl,
               videoUrl: returnedVideoUrl,
+              infographicSvg: returnedInfographicSvg,
               aspectRatio: returnedAspectRatio,
               mediaType: returnedMediaType,
               mediaTitle: returnedMediaTitle,
@@ -6441,6 +6459,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
                           content: accumulatedText || m.content || fallbackCaption,
                           imageUrl: returnedImageUrl ?? m.imageUrl,
                           videoUrl: returnedVideoUrl ?? m.videoUrl,
+                          infographicSvg: returnedInfographicSvg ?? m.infographicSvg,
                           aspectRatio: returnedAspectRatio ?? m.aspectRatio,
                           mediaType: returnedMediaType ?? m.mediaType,
                           mediaTitle: returnedMediaTitle ?? m.mediaTitle,
@@ -6477,6 +6496,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
                         content: currentText,
                         imageUrl: returnedImageUrl ?? m.imageUrl,
                         videoUrl: returnedVideoUrl ?? m.videoUrl,
+                        infographicSvg: returnedInfographicSvg ?? m.infographicSvg,
                         aspectRatio: returnedAspectRatio ?? m.aspectRatio,
                         mediaType: returnedMediaType ?? m.mediaType,
                         mediaTitle: returnedMediaTitle ?? m.mediaTitle,
@@ -6498,7 +6518,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
           const dataLines = rawEvent
             .split(/\r?\n/)
             .filter((l) => l.startsWith("data:"))
-            .map((l) => l.slice(5).trim());
+            .map((l) => (l.startsWith("data: ") ? l.slice(6) : l.slice(5)));
           if (dataLines.length === 0) return;
           const jsonStr = dataLines.join("\n").trim();
           if (!jsonStr || jsonStr === "[DONE]") return;
@@ -6518,9 +6538,14 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
           }
 
           const extractedMedia = extractStructuredMediaPayload(payload);
-          const hasEventMedia = Boolean(extractedMedia.imageUrl || extractedMedia.videoUrl);
+          const hasEventMedia = Boolean(
+            extractedMedia.imageUrl || extractedMedia.videoUrl || extractedMedia.infographicSvg
+          );
           if (extractedMedia.imageUrl) returnedImageUrl = extractedMedia.imageUrl;
           if (extractedMedia.videoUrl) returnedVideoUrl = extractedMedia.videoUrl;
+          if (extractedMedia.infographicSvg) {
+            returnedInfographicSvg = extractedMedia.infographicSvg;
+          }
           if (extractedMedia.aspectRatio) returnedAspectRatio = extractedMedia.aspectRatio;
           if (extractedMedia.mediaType) returnedMediaType = extractedMedia.mediaType;
           if (extractedMedia.mediaTitle) returnedMediaTitle = extractedMedia.mediaTitle;
@@ -6551,9 +6576,16 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
             if (clampedProg !== undefined) {
               setVideoRenderProgress(clampedProg);
             }
+            const isInfographicStatus =
+              explicitStatusMedia === "infographic" ||
+              (!explicitStatusMedia &&
+                (lowerStatus.includes("infografis") ||
+                  lowerStatus.includes("infographic") ||
+                  lowerStatus.includes("vektor")));
             const isImgStatus =
               explicitStatusMedia === "image" ||
               (!explicitStatusMedia &&
+                !isInfographicStatus &&
                 (lowerStatus.includes("gambar") ||
                   lowerStatus.includes("foto") ||
                   lowerStatus.includes("image") ||
@@ -6565,19 +6597,27 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
                   lowerStatus.includes("storyboard") ||
                   lowerStatus.includes("adegan")));
 
-            if (isImgStatus || isVidStatus) {
-              const kind: "image" | "video" = isVidStatus ? "video" : "image";
+            if (isInfographicStatus || isImgStatus || isVidStatus) {
+              const kind: "image" | "video" | "infographic" = isVidStatus
+                ? "video"
+                : isInfographicStatus
+                  ? "infographic"
+                  : "image";
               const ratio =
                 typeof payload.aspectRatio === "string" && payload.aspectRatio.trim()
                   ? payload.aspectRatio.trim()
                   : kind === "video"
                     ? "16:9"
-                    : "1:1";
-              setActiveLoadingContext(kind);
+                    : kind === "infographic"
+                      ? "3:4"
+                      : "1:1";
+              setActiveLoadingContext(kind === "video" ? "video" : "image");
               setActiveMediaStatus({
                 mediaType: kind,
                 aspectRatio: ratio,
-                stage: stageLabel,
+                stage:
+                  stageLabel ||
+                  (kind === "infographic" ? "Menyusun infografis vektor..." : undefined),
                 progress: clampedProg,
               });
             }
@@ -6636,6 +6676,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
                 agentName: returnedAgentName,
                 imageUrl: returnedImageUrl,
                 videoUrl: returnedVideoUrl,
+                infographicSvg: returnedInfographicSvg,
                 aspectRatio: returnedAspectRatio,
                 mediaType: returnedMediaType,
                 mediaTitle: returnedMediaTitle,
@@ -6647,16 +6688,17 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
             }
           } else if (payload.type === "done") {
             setActiveMediaStatus(null);
-            flushIncomingStreamText();
             if (
               typeof payload.data === "string" &&
               payload.data.length > accumulatedText.length
             ) {
               accumulatedText = payload.data;
+              hasPendingChunkUpdate = true;
               if (payload.data.trim()) {
                 hasReceivedContent = true;
               }
             }
+            flushIncomingStreamText();
             if (typeof payload.agent_name === "string") returnedAgentName = payload.agent_name;
             if (typeof payload.agent_id === "string") returnedAgentId = payload.agent_id;
             if (typeof payload.user_message_id === "string" && payload.user_message_id) {
@@ -6849,7 +6891,9 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
           return;
         }
 
-        const hasStructuredMedia = Boolean(returnedImageUrl || returnedVideoUrl);
+        const hasStructuredMedia = Boolean(
+          returnedImageUrl || returnedVideoUrl || returnedInfographicSvg
+        );
         if (hasStructuredMedia) {
           hasReceivedContent = true;
         }
@@ -6875,6 +6919,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
             agentName: returnedAgentName,
             imageUrl: returnedImageUrl,
             videoUrl: returnedVideoUrl,
+            infographicSvg: returnedInfographicSvg,
             aspectRatio: returnedAspectRatio,
             mediaType: returnedMediaType,
             mediaTitle: returnedMediaTitle,
@@ -6898,6 +6943,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
                         ...m,
                         id: finalMsgId,
                         clientRenderKey: m.clientRenderKey || stableAiRenderKey,
+                        infographicSvg: returnedInfographicSvg ?? m.infographicSvg,
                         liveEpoch: m.liveEpoch ?? LIVE_STREAM_SESSION_EPOCH,
                         content: finalContent,
                         agentId: returnedAgentId,
@@ -9309,7 +9355,10 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
                   const lastUserMsg = lastUserMsgObj?.content || "";
                   const lastUserHasAttachment = Boolean(lastUserMsgObj?.attachments?.length);
                   const mediaIntent = detectMediaIntent(lastUserMsg, lastUserHasAttachment);
+                  const isInfographicPending =
+                    activeMediaStatus?.mediaType === "infographic";
                   const isImagePending =
+                    isInfographicPending ||
                     activeMediaStatus?.mediaType === "image" ||
                     activeLoadingContext === "image" ||
                     activeMediaModeRef.current === "image" ||
@@ -9321,7 +9370,8 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
                     (!lastUserHasAttachment && mediaIntent.type === "video");
 
                   const pendingRatio =
-                    activeMediaStatus?.aspectRatio || (isVideoPending ? "16:9" : "1:1");
+                    activeMediaStatus?.aspectRatio ||
+                    (isVideoPending ? "16:9" : isInfographicPending ? "3:4" : "1:1");
                   const shimmerGeometryClass =
                     pendingRatio === "9:16"
                       ? "aspect-[9/16] max-w-[230px] sm:max-w-[260px]"
@@ -9335,9 +9385,11 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
 
                   const stageMessage =
                     activeMediaStatus?.stage ||
-                    (isImagePending
-                      ? "Merender visual beresolusi tinggi..."
-                      : "Menyiapkan video sesuai permintaan...");
+                    (isInfographicPending
+                      ? "Menyusun infografis vektor beresolusi tinggi..."
+                      : isImagePending
+                        ? "Merender visual beresolusi tinggi..."
+                        : "Menyiapkan video sesuai permintaan...");
                   const effectiveVideoProgress =
                     activeMediaStatus?.progress ?? videoRenderProgress;
 
@@ -9396,7 +9448,13 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
                                 <Video className="w-4 h-4 text-zinc-600 dark:text-zinc-400 shrink-0" strokeWidth={1.5} />
                               )}
                               <span className="text-xs text-zinc-700 dark:text-zinc-300 font-medium truncate">
-                                <span>{isImagePending ? "Menyiapkan Gambar" : "Merender Video"}</span>
+                                <span>
+                                  {isInfographicPending
+                                    ? "Menyusun Infografis"
+                                    : isImagePending
+                                      ? "Menyiapkan Gambar"
+                                      : "Merender Video"}
+                                </span>
                               </span>
                             </div>
                             <span className="text-[11px] text-zinc-500 dark:text-zinc-400 tabular-nums shrink-0">

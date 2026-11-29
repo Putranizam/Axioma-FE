@@ -77,6 +77,11 @@ const AiVideoCard = dynamic(
   { ssr: false }
 );
 
+const AiInfographicCard = dynamic(
+  () => import("../AiInfographicCard").then((mod) => mod.AiInfographicCard),
+  { ssr: false }
+);
+
 export interface ChatMessageRecord {
   id: string;
   clientRenderKey?: string;
@@ -95,8 +100,9 @@ export interface ChatMessageRecord {
   lensData?: AxiomaLensData;
   imageUrl?: string;
   videoUrl?: string;
+  infographicSvg?: string;
   aspectRatio?: string;
-  mediaType?: "image" | "video";
+  mediaType?: "image" | "video" | "infographic";
   mediaTitle?: string;
   mediaPrompt?: string;
   revisedPrompt?: string;
@@ -292,18 +298,31 @@ export const MessageItem = memo(function MessageItem({
         title: formatCleanMediaTitle(rawTitle, "Video"),
       };
     }
-    if (message.mediaType === "image" || message.imageUrl || extractedInlineDataImage) {
+    if (
+      message.mediaType === "infographic" ||
+      message.infographicSvg ||
+      message.mediaType === "image" ||
+      message.imageUrl ||
+      extractedInlineDataImage
+    ) {
       const imgMatch = !extractedInlineDataImage
         ? message.content.match(/!\[([^\]]*)\]\(([^)\s]+)\)/i)
         : null;
       const rawUrl =
         message.imageUrl || extractedInlineDataImage?.dataUrl || imgMatch?.[2]?.trim();
       const rawTitle =
-        message.mediaTitle || extractedInlineDataImage?.alt || imgMatch?.[1]?.trim();
+        message.mediaTitle ||
+        (extractedInlineDataImage?.alt || imgMatch?.[1]?.trim() || "").replace(
+          /^infographic:\s*/i,
+          ""
+        );
       return {
         kind: "image",
         downloadUrl: rawUrl ? normalizeMediaUrlForClient(rawUrl, rawTitle) : undefined,
-        title: formatCleanMediaTitle(rawTitle, "Gambar"),
+        title: formatCleanMediaTitle(
+          rawTitle,
+          message.mediaType === "infographic" || message.infographicSvg ? "Infografis" : "Gambar"
+        ),
       };
     }
     const contentVidMatch = message.content.match(/!\[video:([^\]]*)\]\(([^)\s]+)\)/i);
@@ -490,6 +509,27 @@ export const MessageItem = memo(function MessageItem({
               src={String(src)}
               title={videoTitle}
               aspectRatio={message.aspectRatio}
+            />
+          );
+        }
+        const isInfographic =
+          String(alt || "").toLowerCase().startsWith("infographic:") ||
+          String(src).toLowerCase().startsWith("data:image/svg+xml") ||
+          /\.svg(\?.*)?$/i.test(String(src)) ||
+          message.mediaType === "infographic" ||
+          Boolean(message.infographicSvg);
+        if (isInfographic) {
+          const infoTitle = formatCleanMediaTitle(
+            message.mediaTitle || String(alt || "").replace(/^infographic:\s*/i, ""),
+            "Infografis"
+          );
+          return (
+            <AiInfographicCard
+              svg={message.infographicSvg}
+              src={String(src)}
+              title={infoTitle}
+              aspectRatio={message.aspectRatio}
+              onOpenLightbox={onOpenLightbox}
             />
           );
         }
@@ -810,6 +850,33 @@ export const MessageItem = memo(function MessageItem({
               </ReactMarkdown>
 
               {!isVisuallyStreaming &&
+                (message.mediaType === "infographic" ||
+                  Boolean(message.infographicSvg) ||
+                  Boolean(extractedInlineDataImage?.alt?.toLowerCase().startsWith("infographic:")) ||
+                  Boolean(extractedInlineDataImage?.dataUrl?.toLowerCase().startsWith("data:image/svg+xml"))) &&
+                (Boolean(extractedInlineDataImage?.dataUrl) ||
+                  (message.imageUrl
+                    ? !renderedMarkdownContent.includes(message.imageUrl)
+                    : Boolean(message.infographicSvg))) && (
+                  <AiInfographicCard
+                    svg={message.infographicSvg}
+                    src={message.imageUrl || extractedInlineDataImage?.dataUrl}
+                    title={formatCleanMediaTitle(
+                      (message.mediaTitle || extractedInlineDataImage?.alt || "").replace(
+                        /^infographic:\s*/i,
+                        ""
+                      ),
+                      "Infografis"
+                    )}
+                    aspectRatio={message.aspectRatio}
+                    onOpenLightbox={onOpenLightbox}
+                  />
+                )}
+              {!isVisuallyStreaming &&
+                message.mediaType !== "infographic" &&
+                !message.infographicSvg &&
+                !extractedInlineDataImage?.alt?.toLowerCase().startsWith("infographic:") &&
+                !extractedInlineDataImage?.dataUrl?.toLowerCase().startsWith("data:image/svg+xml") &&
                 (message.imageUrl || extractedInlineDataImage?.dataUrl) &&
                 (Boolean(extractedInlineDataImage?.dataUrl) ||
                   (message.imageUrl ? !renderedMarkdownContent.includes(message.imageUrl) : false)) && (
