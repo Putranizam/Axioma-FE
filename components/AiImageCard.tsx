@@ -121,7 +121,7 @@ function AiImageCardInner({ src, alt, title, aspectRatio, onOpenLightbox }: AiIm
         .replace(/[^a-z0-9_-]/g, "-")
         .replace(/-+/g, "-")
         .replace(/^-|-$/g, "")
-        .slice(0, 36) || "axioma-image";
+        .slice(0, 36) || "axiova-image";
 
     try {
       if (currentSrc.startsWith("data:")) {

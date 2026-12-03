@@ -1,4 +1,4 @@
-// Audio & Voice helper utilities for Axioma Voice Mode & Dictation
+// Audio & Voice helper utilities for Axiova Voice Mode & Dictation
 // Fully optimized for Safari iOS (iPhone), Android Chrome, and In-App WebViews
 
 export interface VoiceSupportStatus {

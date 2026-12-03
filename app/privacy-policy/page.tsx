@@ -9,17 +9,17 @@ import {
 
 export const metadata: Metadata = {
   title: {
-    absolute: "Kebijakan Privasi — Axioma",
+    absolute: "Kebijakan Privasi — Axiova",
   },
   description:
-    "Kebijakan Privasi resmi Axioma mengenai pengumpulan data akun, pemrosesan kecerdasan buatan (AI), penggunaan cookie iklan pihak ketiga (Google AdSense), penyimpanan lokal, dan hak privasi pengguna.",
+    "Kebijakan Privasi resmi Axiova mengenai pengumpulan data akun, pemrosesan kecerdasan buatan (AI), penggunaan cookie iklan pihak ketiga (Google AdSense), penyimpanan lokal, dan hak privasi pengguna.",
   alternates: {
     canonical: `${PUBLIC_APP_URL}/privacy-policy`,
   },
   openGraph: {
-    title: "Kebijakan Privasi — Axioma",
+    title: "Kebijakan Privasi — Axiova",
     description:
-      "Informasi transparan tentang cara Axioma mengumpulkan, memproses, melindungi data pengguna, serta pengelolaan cookie dan preferensi iklan.",
+      "Informasi transparan tentang cara Axiova mengumpulkan, memproses, melindungi data pengguna, serta pengelolaan cookie dan preferensi iklan.",
     url: `${PUBLIC_APP_URL}/privacy-policy`,
     type: "article",
   },
@@ -31,7 +31,7 @@ export default function PrivacyPolicyPage() {
       activePage="privacy"
       eyebrow="Dokumen Resmi"
       title="Kebijakan Privasi"
-      subtitle="Kebijakan ini menjelaskan secara transparan bagaimana Axioma mengumpulkan, menggunakan, menyimpan, dan melindungi informasi Anda saat mengakses layanan asisten AI kami."
+      subtitle="Kebijakan ini menjelaskan secara transparan bagaimana Axiova mengumpulkan, menggunakan, menyimpan, dan melindungi informasi Anda saat mengakses layanan asisten AI kami."
       updatedLabel={PUBLIC_LEGAL_UPDATED_LABEL}
     >
       <section className="space-y-3">
@@ -39,7 +39,7 @@ export default function PrivacyPolicyPage() {
           1. Data yang Kami Kumpulkan
         </h2>
         <p>
-          Axioma merancang pengumpulan data secara minimal dan proporsional sesuai fungsi yang Anda
+          Axiova merancang pengumpulan data secara minimal dan proporsional sesuai fungsi yang Anda
           gunakan di platform <strong className="text-text-primary">{PUBLIC_APP_URL}</strong>:
         </p>
         <ul className="list-disc pl-5 space-y-2">
@@ -48,7 +48,7 @@ export default function PrivacyPolicyPage() {
             Anda masuk menggunakan email atau Google OAuth melalui layanan autentikasi Supabase, kami
             menyimpan pengenal akun unik (User ID), alamat email, dan nama tampilan profil agar
             riwayat percakapan serta kuota token Anda dapat disinkronkan lintas perangkat. Anda juga
-            dapat mencoba Axioma melalui <em>Mode Tamu</em> tanpa mendaftarkan akun.
+            dapat mencoba Axiova melalui <em>Mode Tamu</em> tanpa mendaftarkan akun.
           </li>
           <li>
             <strong className="text-text-primary">Riwayat Percakapan &amp; Masukan:</strong> Teks
@@ -78,7 +78,7 @@ export default function PrivacyPolicyPage() {
           2. Penggunaan Data &amp; Pemrosesan Kecerdasan Buatan (AI)
         </h2>
         <p>
-          Data yang dikumpulkan digunakan untuk mengoperasikan fitur inti Axioma, menyajikan balasan
+          Data yang dikumpulkan digunakan untuk mengoperasikan fitur inti Axiova, menyajikan balasan
           kontekstual, menjaga keamanan ruang kerja, dan menanggapi kendala teknis pengguna.
         </p>
         <ul className="list-disc pl-5 space-y-2">
@@ -86,14 +86,14 @@ export default function PrivacyPolicyPage() {
             <strong className="text-text-primary">Pemrosesan melalui API AI Pihak Ketiga:</strong>{" "}
             Untuk menghasilkan jawaban teks, analisis kode, pemrosesan dokumen, sintesis visual, dan
             interaksi suara, isi pesan serta konteks percakapan yang relevan dikirimkan melalui
-            jalur terenkripsi (HTTPS/TLS) dari peladen Axioma ke penyedia infrastruktur model bahasa
+            jalur terenkripsi (HTTPS/TLS) dari peladen Axiova ke penyedia infrastruktur model bahasa
             pihak ketiga (termasuk Google Gemini API). Kami menyarankan pengguna untuk tidak
             memasukkan informasi rahasia yang bersifat sangat sensitif seperti kata sandi, kunci
             privat, nomor kartu pembayaran, atau rekam medis rahasia ke dalam kolom percakapan.
           </li>
           <li>
             <strong className="text-text-primary">Perlindungan Keamanan Cloudflare Turnstile:</strong>{" "}
-            Axioma menggunakan layanan verifikasi otomatis <strong>Cloudflare Turnstile</strong>{" "}
+            Axiova menggunakan layanan verifikasi otomatis <strong>Cloudflare Turnstile</strong>{" "}
             untuk membedakan pengguna manusia dari lalu lintas bot berbahaya tanpa mengganggu
             kenyamanan interaksi maupun melacak aktivitas penjelajahan lintas situs untuk tujuan
             pemasaran.
@@ -107,14 +107,14 @@ export default function PrivacyPolicyPage() {
         </h2>
         <p>
           Untuk mendukung keberlanjutan operasional dan penyediaan kuota token gratis harian bagi
-          pengguna, Axioma dapat menayangkan iklan yang dikelola oleh jaringan periklanan pihak
+          pengguna, Axiova dapat menayangkan iklan yang dikelola oleh jaringan periklanan pihak
           ketiga, termasuk <strong className="text-text-primary">Google AdSense</strong>.
         </p>
         <ul className="list-disc pl-5 space-y-2">
           <li>
             Vendor pihak ketiga, termasuk <strong className="text-text-primary">Google</strong>,
             menggunakan <em>cookie</em> (termasuk cookie periklanan Google) untuk menayangkan iklan
-            berdasarkan kunjungan pengguna sebelumnya ke situs web Axioma dan/atau situs web lainnya
+            berdasarkan kunjungan pengguna sebelumnya ke situs web Axiova dan/atau situs web lainnya
             di internet.
           </li>
           <li>
@@ -150,7 +150,7 @@ export default function PrivacyPolicyPage() {
           <li>
             Anda tetap dapat mengatur peramban Anda untuk menolak semua atau sebagian cookie, namun
             penonaktifan cookie esensial autentikasi dapat memengaruhi fungsi masuk akun (login) di
-            Axioma.
+            Axiova.
           </li>
         </ul>
       </section>
@@ -162,7 +162,7 @@ export default function PrivacyPolicyPage() {
         <ul className="list-disc pl-5 space-y-2">
           <li>
             <strong className="text-text-primary">Penyimpanan Lokal Peramban (localStorage):</strong>{" "}
-            Axioma menyimpan preferensi antarmuka secara lokal pada perangkat Anda, seperti pilihan
+            Axiova menyimpan preferensi antarmuka secara lokal pada perangkat Anda, seperti pilihan
             tema Gelap/Terang, draf pesan yang belum dikirim, status notifikasi toast, konfigurasi{" "}
             <em>Ruang Proyek</em>, <em>Context Checkpoint</em>, serta profil singkat lokal yang
             sepenuhnya berada di bawah kendali Anda.
@@ -196,7 +196,7 @@ export default function PrivacyPolicyPage() {
         </p>
         <p>
           Apabila Anda memiliki pertanyaan, keluhan, atau permintaan terkait perlindungan data
-          pribadi dan privasi di Axioma, silakan hubungi kami melalui email{" "}
+          pribadi dan privasi di Axiova, silakan hubungi kami melalui email{" "}
           <a
             href={`mailto:${PUBLIC_CONTACT_EMAIL}`}
             className="font-medium text-text-primary underline underline-offset-4"

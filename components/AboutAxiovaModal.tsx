@@ -14,10 +14,10 @@ import {
   Send,
   AlertCircle,
 } from "lucide-react";
-import { AxiomaLogoMark } from "./AxiomaLogoMark";
-import { AXIOMA_APP_VERSION } from "@/constants/appInfo";
+import { AxiovaLogoMark } from "./AxiovaLogoMark";
+import { AXIOVA_APP_VERSION } from "@/constants/appInfo";
 
-export const AXIOMA_CREATORS = [
+export const AXIOVA_CREATORS = [
   {
     initials: "NR",
     name: "Muhammad Nizam Putra Rasya",
@@ -35,7 +35,7 @@ export const AXIOMA_CREATORS = [
   },
 ] as const;
 
-export const AXIOMA_ABOUT_SYSTEM_IDENTITY = `Axioma (${AXIOMA_APP_VERSION}) dibuat oleh Muhammad Nizam Putra Rasya, Muhammad Rendy Ramadhani, dan Desbellion Seccar Ramis, dengan kemampuan inti Penalaran & Analisis, Studio Visual Terpadu, Mode Suara Langsung, dan Arsitektur Lintas Perangkat.`;
+export const AXIOVA_ABOUT_SYSTEM_IDENTITY = `Axiova (${AXIOVA_APP_VERSION}) dibuat oleh Muhammad Nizam Putra Rasya, Muhammad Rendy Ramadhani, dan Desbellion Seccar Ramis, dengan kemampuan inti Penalaran & Analisis, Studio Visual Terpadu, Mode Suara Langsung, dan Arsitektur Lintas Perangkat.`;
 
 const CORE_CAPABILITIES = [
   {
@@ -69,7 +69,7 @@ const CORE_CAPABILITIES = [
 ] as const;
 
 const STATIC_TECH_SPECS = [
-  { label: "Versi", value: AXIOMA_APP_VERSION },
+  { label: "Versi", value: AXIOVA_APP_VERSION },
   { label: "Mode", value: "Multimodal" },
 ] as const;
 
@@ -204,12 +204,12 @@ export function AboutSettingsView({
       <div className={inline ? "pb-6 border-b border-zinc-200/70 dark:border-white/[0.06]" : "relative overflow-hidden rounded-2xl bg-zinc-50/90 dark:bg-[#141416] border border-zinc-200/80 dark:border-zinc-800/80 p-5 text-center"}>
         <div className={inline ? "flex items-center gap-4" : "relative flex flex-col items-center"}>
           <div className={inline ? "shrink-0" : "relative flex items-center justify-center mx-auto mb-3"}>
-            <AxiomaLogoMark className={inline ? "w-10 h-10" : "w-12 h-12"} />
+            <AxiovaLogoMark className={inline ? "w-10 h-10" : "w-12 h-12"} />
           </div>
           <div className={inline ? "min-w-0" : "relative flex flex-col items-center"}>
             <div className={inline ? "flex items-center gap-2.5" : "flex flex-col items-center"}>
               <h2 className="text-[20px] font-semibold tracking-tight text-zinc-900 dark:text-white">
-                Axioma
+                Axiova
               </h2>
               <span className={`inline-flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-zinc-100 text-zinc-700 border border-zinc-200 dark:bg-white/[0.06] dark:text-zinc-300 dark:border-white/10 ${inline ? "" : "mt-1.5"}`}>
                 <span
@@ -221,7 +221,7 @@ export function AboutSettingsView({
                         : "bg-zinc-400 animate-pulse"
                   }`}
                 />
-                <span>{AXIOMA_APP_VERSION}</span>
+                <span>{AXIOVA_APP_VERSION}</span>
               </span>
             </div>
             <p className={`text-[13px] text-zinc-600 dark:text-zinc-400 leading-relaxed ${inline ? "mt-2" : "mt-3"}`}>
@@ -272,7 +272,7 @@ export function AboutSettingsView({
         </div>
 
         <div className={inline ? "divide-y divide-zinc-200/70 dark:divide-white/[0.06]" : "flex flex-col gap-2"}>
-          {AXIOMA_CREATORS.map((creator) => (
+          {AXIOVA_CREATORS.map((creator) => (
             <div
               key={creator.initials}
               className={
@@ -360,7 +360,7 @@ export function AboutSettingsView({
           </Link>
         </div>
         <div className="flex items-center justify-between text-[11.5px] text-zinc-500">
-          <span>© 2026 Axioma</span>
+          <span>© 2026 Axiova</span>
           <span>Hak cipta dilindungi</span>
         </div>
       </div>
@@ -383,7 +383,7 @@ export function AboutSettingsView({
 
   return (
     <div className="flex-1 md:flex-initial min-h-0 w-full flex flex-col overflow-hidden md:max-h-[85dvh] animate-fade-in">
-      <SubViewHeader title="Tentang Axioma" onBack={onBack} onClose={onClose} />
+      <SubViewHeader title="Tentang Axiova" onBack={onBack} onClose={onClose} />
 
       <div className="flex-1 md:flex-initial min-h-0 overflow-y-auto overscroll-contain touch-auto px-4 md:px-6 pt-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] md:pb-6 space-y-4 scrollbar-none [&::-webkit-scrollbar]:hidden">
         {content}
@@ -445,7 +445,7 @@ export function FeedbackSettingsView({
 
       const cleanBackend = backendUrl.trim().replace(/\/+$/, "");
 
-      // 1. Primary persistence via Axioma Backend -> Supabase `public.app_feedback` (service_role)
+      // 1. Primary persistence via Axiova Backend -> Supabase `public.app_feedback` (service_role)
       const backendDbPromise = cleanBackend
         ? (async () => {
             const authHeaders = getAuthHeaders ? await getAuthHeaders() : {};
@@ -533,14 +533,14 @@ export function FeedbackSettingsView({
     <>
       <p className="text-[13.5px] text-zinc-600 dark:text-zinc-400 leading-relaxed mb-5">
         Bagikan ide fitur baru, masukan desain, atau kendala yang Anda temui agar
-        Axioma terus berkembang lebih baik.
+        Axiova terus berkembang lebih baik.
       </p>
 
       {submitSuccess && (
         <div className="mb-5 p-4 rounded-2xl bg-emerald-50 border border-emerald-200 dark:bg-emerald-500/10 dark:border-emerald-500/25 flex items-start gap-3 animate-fade-up">
           <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
           <div className="text-[13.5px] text-emerald-800 dark:text-emerald-200 leading-relaxed">
-            Terima kasih! Masukan Anda telah dikirim ke tim pengembang Axioma.
+            Terima kasih! Masukan Anda telah dikirim ke tim pengembang Axiova.
           </div>
         </div>
       )}

@@ -81,7 +81,7 @@ export const ComposerTextarea = memo(function ComposerTextarea({
           window.scrollTo(0, 0);
         }
       }}
-      aria-label="Tulis pesan ke Axioma"
+      aria-label="Tulis pesan ke Axiova"
       placeholder={placeholder}
       style={{ height: "28px" }}
       className="flex-1 min-w-0 w-full bg-transparent resize-none border-0 outline-none focus:outline-none text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-500 text-base md:text-sm leading-[1.45] font-normal py-0.5 px-0.5 min-h-[28px] max-h-[140px] overflow-y-auto tracking-normal transition-colors duration-300 ease-out touch-manipulation"
@@ -273,7 +273,7 @@ export const ComposerSendOrVoiceButton = memo(function ComposerSendOrVoiceButton
           disabled={isSendDisabled}
           title={!isOnline ? "Koneksi internet terputus" : "Kirim pesan"}
           aria-label={!isOnline ? "Koneksi internet terputus" : "Kirim pesan"}
-          className={`w-8 h-8 rounded-full flex items-center justify-center animate-axioma-scale-in transition-[color,background-color,transform,opacity] duration-150 select-none touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400/50 dark:focus-visible:ring-zinc-600/60 ${
+          className={`w-8 h-8 rounded-full flex items-center justify-center animate-axiova-scale-in transition-[color,background-color,transform,opacity] duration-150 select-none touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400/50 dark:focus-visible:ring-zinc-600/60 ${
             !isSendDisabled
               ? `bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-100 dark:hover:bg-zinc-200 dark:text-zinc-900 active:scale-[0.95] cursor-pointer ${
                   isSendPressed ? "scale-[0.94]" : "scale-100"
@@ -297,7 +297,7 @@ export const ComposerSendOrVoiceButton = memo(function ComposerSendOrVoiceButton
           onClick={onOpenVoiceMode}
           title="Mode Suara (Percakapan langsung)"
           aria-label="Mode Suara (Percakapan langsung)"
-          className="w-8 h-8 rounded-full flex items-center justify-center animate-axioma-scale-in bg-zinc-200/75 hover:bg-zinc-300/80 text-zinc-800 dark:bg-white/[0.09] dark:hover:bg-white/[0.15] dark:text-zinc-100 active:scale-[0.95] transition-[color,background-color,transform] duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400/50 dark:focus-visible:ring-zinc-600/60"
+          className="w-8 h-8 rounded-full flex items-center justify-center animate-axiova-scale-in bg-zinc-200/75 hover:bg-zinc-300/80 text-zinc-800 dark:bg-white/[0.09] dark:hover:bg-white/[0.15] dark:text-zinc-100 active:scale-[0.95] transition-[color,background-color,transform] duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400/50 dark:focus-visible:ring-zinc-600/60"
         >
           <AudioLines className="w-4 h-4" strokeWidth={1.75} />
         </button>

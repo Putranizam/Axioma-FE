@@ -83,7 +83,7 @@ export function LivePreviewModal({
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement("a");
       anchor.href = url;
-      anchor.download = "axioma-preview.html";
+      anchor.download = "axiova-preview.html";
       document.body.appendChild(anchor);
       anchor.click();
       anchor.parentNode?.removeChild(anchor);
@@ -262,7 +262,7 @@ export function LivePreviewModal({
                   key={reloadKey}
                   srcDoc={code}
                   sandbox="allow-scripts allow-forms allow-modals"
-                  title="Axioma Live Preview"
+                  title="Axiova Live Preview"
                   className="w-full h-full border-0 bg-white"
                 />
               </div>
@@ -271,7 +271,7 @@ export function LivePreviewModal({
             <div className="flex-1 min-h-0 flex flex-col bg-[#f4f4f2] dark:bg-[#111113]">
               <div className="shrink-0 flex items-center justify-between px-4 py-2 border-b border-zinc-200/80 dark:border-white/[0.08] bg-[#ebebea]/80 dark:bg-[#18181b]">
                 <span className="text-[11px] font-mono uppercase tracking-[0.06em] text-zinc-500 dark:text-zinc-400">
-                  HTML · axioma-preview.html
+                  HTML · axiova-preview.html
                 </span>
                 <button
                   type="button"

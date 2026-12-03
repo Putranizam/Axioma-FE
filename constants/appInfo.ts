@@ -1,14 +1,14 @@
-export const AXIOMA_APP_VERSION = "v1.0 Beta" as const;
-export const AXIOMA_ENGINE_LABEL = "Axioma Engine" as const;
+export const AXIOVA_APP_VERSION = "v1.0 Beta" as const;
+export const AXIOVA_ENGINE_LABEL = "Axiova Engine" as const;
 
 export const PUBLIC_APP_URL = (
-  process.env.NEXT_PUBLIC_APP_URL || "https://axioma.my.id"
+  process.env.NEXT_PUBLIC_SITE_URL || "https://axiova.my.id"
 )
   .trim()
   .replace(/\/+$/, "");
 
 export const PUBLIC_CONTACT_EMAIL = (
-  process.env.NEXT_PUBLIC_CONTACT_EMAIL || "axiomamyid@gmail.com"
+  process.env.NEXT_PUBLIC_CONTACT_EMAIL || "support@axiova.my.id"
 ).trim();
 
 export const PUBLIC_LEGAL_UPDATED_LABEL = "27 November 2026" as const;

@@ -56,11 +56,11 @@ export function TokenUsageDiagram({
               Status Akun
             </div>
             <div className="mt-0.5 text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-              Axioma Team
+              Axiova Team
             </div>
           </div>
           <span className="bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-400/30 text-[10.5px] font-semibold tracking-wider uppercase px-2.5 py-0.5 rounded-full">
-            Axioma Team
+            Axiova Team
           </span>
         </div>
 
@@ -175,7 +175,7 @@ export function TokenUsageDiagram({
             Status Paket
           </div>
           <div className="mt-0.5 text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-            {isProPlan ? "Axioma Pro" : "Paket Free"}
+            {isProPlan ? "Axiova Pro" : "Paket Free"}
           </div>
         </div>
         <div className="flex items-center gap-2 shrink-0">
@@ -427,7 +427,7 @@ export function TokenUsageDiagram({
           {!compact && (
             <span className="text-xs text-zinc-500 dark:text-zinc-400">
               {isProPlan
-                ? "Lihat detail seluruh paket dan kapasitas token Axioma."
+                ? "Lihat detail seluruh paket dan kapasitas token Axiova."
                 : "Butuh kapasitas token lebih besar? Lihat paket Pro & Top-Up."}
             </span>
           )}

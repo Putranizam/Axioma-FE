@@ -2,26 +2,26 @@
 
 import React from "react";
 
-export interface AxiomaLensData {
+export interface AxiovaLensData {
   topic: string;
   pros: string[];
   cons: string[];
   blindspots: string[];
-  axioma: string;
+  conclusion: string;
 }
 
-export interface AxiomaLensCardProps {
-  data: AxiomaLensData;
+export interface AxiovaLensCardProps {
+  data: AxiovaLensData;
 }
 
-export const AxiomaLensCard: React.FC<AxiomaLensCardProps> = ({ data }) => {
+export const AxiovaLensCard: React.FC<AxiovaLensCardProps> = ({ data }) => {
   return (
     <div className="w-full max-w-2xl space-y-3 my-1">
       {/* Subtle Topic Header */}
       {data.topic && (
         <div className="flex items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400">
           <span className="text-[10px] font-medium uppercase tracking-wider px-2 py-0.5 rounded-full border border-zinc-200 dark:border-white/[0.1] bg-zinc-100 dark:bg-white/[0.05] text-zinc-700 dark:text-zinc-300">
-            Axioma Lens
+            Axiova Lens
           </span>
           <span className="font-medium text-zinc-900 dark:text-zinc-100 truncate">
             {data.topic}
@@ -83,7 +83,7 @@ export const AxiomaLensCard: React.FC<AxiomaLensCardProps> = ({ data }) => {
             AKSIOMA
           </span>
           <p className="text-xs sm:text-[13px] font-medium text-zinc-900 dark:text-zinc-100 leading-relaxed">
-            {data.axioma ||
+            {data.conclusion ||
               "Pertimbangkan keseimbangan manfaat jangka panjang dan risiko utama sebelum memutuskan."}
           </p>
         </div>

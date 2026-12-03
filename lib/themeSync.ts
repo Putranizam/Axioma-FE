@@ -8,8 +8,8 @@
  * status bar & bottom toolbar immediately without closing modals or refreshing.
  */
 
-export const AXIOMA_DARK_THEME_COLOR = "#0e0e10";
-export const AXIOMA_LIGHT_THEME_COLOR = "#f9f9f8";
+export const AXIOVA_DARK_THEME_COLOR = "#0e0e10";
+export const AXIOVA_LIGHT_THEME_COLOR = "#f9f9f8";
 
 let pendingRafId: number | null = null;
 
@@ -77,8 +77,8 @@ export function syncIosSafariTheme(isDark: boolean): void {
   if (typeof window === "undefined" || typeof document === "undefined") return;
 
   const targetColor = isDark
-    ? AXIOMA_DARK_THEME_COLOR
-    : AXIOMA_LIGHT_THEME_COLOR;
+    ? AXIOVA_DARK_THEME_COLOR
+    : AXIOVA_LIGHT_THEME_COLOR;
 
   clearPendingRaf();
 

@@ -125,7 +125,7 @@ function slugifyTitle(title: string): string {
       .replace(/[^a-z0-9_-]/g, "-")
       .replace(/-+/g, "-")
       .replace(/^-|-$/g, "")
-      .slice(0, 42) || "axioma-infografis"
+      .slice(0, 42) || "axiova-infografis"
   );
 }
 

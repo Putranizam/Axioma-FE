@@ -2,24 +2,24 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { PublicPageShell } from "@/components/public/PublicPageShell";
 import {
-  AXIOMA_APP_VERSION,
+  AXIOVA_APP_VERSION,
   PUBLIC_APP_URL,
   PUBLIC_CONTACT_EMAIL,
 } from "@/constants/appInfo";
 
 export const metadata: Metadata = {
   title: {
-    absolute: "Tentang Axioma — Ruang Kerja Asisten AI Jernih & Terstruktur",
+    absolute: "Tentang Axiova — Ruang Kerja Asisten AI Jernih & Terstruktur",
   },
   description:
-    "Mengenal Axioma: platform asisten kecerdasan buatan berbahasa Indonesia untuk penalaran analitis, pemrograman, analisis dokumen, sintesis visual, dan kolaborasi proyek yang cepat serta transparan.",
+    "Mengenal Axiova: platform asisten kecerdasan buatan berbahasa Indonesia untuk penalaran analitis, pemrograman, analisis dokumen, sintesis visual, dan kolaborasi proyek yang cepat serta transparan.",
   alternates: {
     canonical: `${PUBLIC_APP_URL}/about`,
   },
   openGraph: {
-    title: "Tentang Axioma — Ruang Kerja Asisten AI Jernih & Terstruktur",
+    title: "Tentang Axiova — Ruang Kerja Asisten AI Jernih & Terstruktur",
     description:
-      "Filosofi, kapabilitas utama, tim pengembang, serta komitmen privasi dan performa di balik platform AI Axioma.",
+      "Filosofi, kapabilitas utama, tim pengembang, serta komitmen privasi dan performa di balik platform AI Axiova.",
     url: `${PUBLIC_APP_URL}/about`,
     type: "website",
   },
@@ -29,7 +29,7 @@ const KEY_CAPABILITIES = [
   {
     title: "Percakapan AI Real-Time (Mode Cepat & Mendalam)",
     description:
-      "Streaming respons instan untuk tanya-jawab harian maupun eksplorasi analitis berlapis melalui pilihan profil Axioma Omni, Axioma Pro, dan Axioma Architect.",
+      "Streaming respons instan untuk tanya-jawab harian maupun eksplorasi analitis berlapis melalui pilihan profil Axiova Omni, Axiova Pro, dan Axiova Architect.",
   },
   {
     title: "Analisis Dokumen PDF, Gambar, & Pratinjau Kode",
@@ -70,26 +70,26 @@ export default function AboutPage() {
   return (
     <PublicPageShell
       activePage="about"
-      eyebrow={`Profil Platform · ${AXIOMA_APP_VERSION}`}
-      title="Tentang Axioma"
+      eyebrow={`Profil Platform · ${AXIOVA_APP_VERSION}`}
+      title="Tentang Axiova"
       subtitle="Ruang kerja kecerdasan buatan yang dirancang agar proses berpikir, menulis kode, menganalisis dokumen, dan menyusun solusi terasa jernih, ringan, serta terstruktur."
     >
       <section className="space-y-3">
         <h2 className="text-lg font-semibold tracking-tight text-text-primary">
-          Makna &amp; Filosofi Axioma
+          Makna &amp; Filosofi Axiova
         </h2>
         <p>
-          Nama <strong className="text-text-primary">Axioma</strong> berangkat dari istilah{" "}
-          <em>aksioma</em>—sebuah landasan pemikiran dasar yang jernih dan menjadi titik bertolak
-          bagi penalaran logis. Di tengah banyaknya antarmuka aplikasi AI yang terasa padat dan
-          membingungkan, Axioma dibangun dengan prinsip kesederhanaan editorial: menyingkirkan
-          gangguan visual yang tidak perlu agar fokus pengguna tetap tertuju pada substansi gagasan,
-          akurasi argumen, dan ketepatan eksekusi.
+          Nama <strong className="text-text-primary">Axiova</strong> memadukan gagasan{" "}
+          <em>aksioma</em>—sebuah landasan pemikiran dasar yang jernih bagi penalaran logis—dengan
+          semangat <em>nova</em> sebagai simbol inovasi dan cakrawala baru. Di tengah banyaknya
+          antarmuka aplikasi AI yang terasa padat dan membingungkan, Axiova dibangun dengan prinsip
+          kesederhanaan editorial: menyingkirkan gangguan visual yang tidak perlu agar fokus pengguna
+          tetap tertuju pada substansi gagasan, akurasi argumen, dan ketepatan eksekusi.
         </p>
         <p>
           Baik saat Anda sedang merancang arsitektur perangkat lunak, menelaah literatur akademik
           dalam berkas PDF, menyusun draf tulisan profesional, maupun berdiskusi santai dalam bahasa
-          Indonesia dan bahasa daerah, Axioma menyesuaikan gaya komunikasi secara alami sesuai
+          Indonesia dan bahasa daerah, Axiova menyesuaikan gaya komunikasi secara alami sesuai
           konteks kebutuhan Anda.
         </p>
       </section>
@@ -121,7 +121,7 @@ export default function AboutPage() {
         </h2>
         <ul className="list-disc pl-5 space-y-2">
           <li>
-            <strong className="text-text-primary">Kuota Token yang Transparan:</strong> Axioma
+            <strong className="text-text-primary">Kuota Token yang Transparan:</strong> Axiova
             menampilkan pemakaian token harian secara terbuka melalui diagram persentase dan rincian
             komposisi <em>Prompt (Input)</em> dibandingkan <em>Jawaban AI (Output)</em> yang direset
             otomatis setiap pukul 00.00 WIB.
@@ -134,7 +134,7 @@ export default function AboutPage() {
           </li>
           <li>
             <strong className="text-text-primary">Cepat di Segala Perangkat:</strong> Antarmuka
-            Axioma dioptimalkan dengan pemuatan komponen bertahap (<em>code-splitting</em>) dan
+            Axiova dioptimalkan dengan pemuatan komponen bertahap (<em>code-splitting</em>) dan
             dukungan penuh area aman layar ponsel modern sehingga tetap responsif baik di desktop
             maupun peramban seluler.
           </li>
@@ -166,7 +166,7 @@ export default function AboutPage() {
 
       <section className="rounded-2xl border border-border-subtle bg-bg-surface/60 p-5 sm:p-6 space-y-2">
         <h2 className="text-base font-semibold text-text-primary">
-          Hubungi Tim Axioma
+          Hubungi Tim Axiova
         </h2>
         <p className="text-[13.5px] leading-relaxed text-text-muted">
           Punya masukan fitur, pertanyaan kemitraan, atau laporan teknis? Silakan hubungi kami

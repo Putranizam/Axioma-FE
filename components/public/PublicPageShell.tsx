@@ -1,7 +1,7 @@
 import React from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { AxiomaLogoMark } from "@/components/AxiomaLogoMark";
+import { AxiovaLogoMark } from "@/components/AxiovaLogoMark";
 import { PUBLIC_CONTACT_EMAIL } from "@/constants/appInfo";
 
 export type PublicNavKey = "about" | "privacy" | "terms" | "contact";
@@ -54,8 +54,8 @@ export function PublicPageShell({
             href="/"
             className="inline-flex items-center gap-2.5 text-text-primary hover:opacity-85 transition-opacity shrink-0"
           >
-            <AxiomaLogoMark className="w-7 h-7 shrink-0" />
-            <span className="text-[16px] font-semibold tracking-tight">Axioma</span>
+            <AxiovaLogoMark className="w-7 h-7 shrink-0" />
+            <span className="text-[16px] font-semibold tracking-tight">Axiova</span>
           </Link>
 
           <nav
@@ -124,7 +124,7 @@ export function PublicPageShell({
       <footer className="border-t border-border-subtle bg-bg-elevated/50">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 pt-8 pb-[max(2rem,calc(env(safe-area-inset-bottom)+1.25rem))] space-y-5">
           <nav
-            aria-label="Tautan footer Axioma"
+            aria-label="Tautan footer Axiova"
             className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px]"
           >
             <Link
@@ -153,7 +153,7 @@ export function PublicPageShell({
           </nav>
 
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pt-4 border-t border-border-subtle/70 text-xs text-text-muted">
-            <p>© 2026 Axioma. Seluruh hak cipta dilindungi.</p>
+            <p>© 2026 Axiova. Seluruh hak cipta dilindungi.</p>
             <p>
               Kontak resmi:{" "}
               <a

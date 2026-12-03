@@ -3,7 +3,7 @@
 import React, { useState, useRef, useEffect, useCallback, useMemo } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
-import { AxiomaLogoMark } from "./AxiomaLogoMark";
+import { AxiovaLogoMark } from "./AxiovaLogoMark";
 import { syncIosSafariTheme } from "@/lib/themeSync";
 import {
   LanguageToneSelector,
@@ -24,7 +24,7 @@ import {
   loadActiveWorkspaceId,
   saveActiveWorkspaceId,
 } from "./WorkspaceSidebarSection";
-import type { AxiomaLensData } from "./AxiomaLensCard";
+import type { AxiovaLensData } from "./AxiovaLensCard";
 import { formatCompactTokensId, type QuotaModalInfo } from "./UpgradeModal";
 import {
   formatQuotaResetLabel,
@@ -334,35 +334,62 @@ const TEXTAREA_MAX_HEIGHT_PX = 192; // ~8 lines (8 * 24px line-height)
 const DEFAULT_DISPLAY_NAME = "";
 
 const STORAGE_KEYS = {
-  USER_ID: "axioma_user_id",
-  DISPLAY_NAME: "axioma_display_name",
-  SELECTED_AGENT: "axioma_selected_agent",
-  DEFAULT_AGENT: "axioma_default_agent",
-  SIDEBAR_COLLAPSED: "axioma_sidebar_collapsed",
-  THEME: "axioma_theme",
-  NOTIFICATIONS_ENABLED: "axioma_notifications_enabled",
-  LANGUAGE: "axioma_lang",
-  TONE: "axioma_tone",
-  THINKING_MODE: "axioma_thinking",
-  ANSWER_STYLE: "axioma_style",
-  SOCIAL_TARGET: "axioma_social_target",
-  USER_PROFILE: "axioma_user_profile",
-  CONTEXT_CONTROL: "axioma_context_control",
-  CHECKLIST_STATE: "axioma_checklist_state",
-  REQUIREMENT_LOCK: "axioma_requirement_lock",
-  REQUIREMENT_LOCK_ENABLED: "axioma_requirement_lock_enabled",
-  PENDING_DELETES: "axioma_pending_deletes",
-  DRAFT_PREFIX: "axioma_draft_",
-  GUEST_CHATS: "axioma_guest_chats",
-  GUEST_MSG_PREFIX: "axioma_guest_msg_",
-  GUEST_MSG_COUNT: "axioma_guest_msg_count",
+  USER_ID: "axiova_user_id",
+  DISPLAY_NAME: "axiova_display_name",
+  SELECTED_AGENT: "axiova_selected_agent",
+  DEFAULT_AGENT: "axiova_default_agent",
+  SIDEBAR_COLLAPSED: "axiova_sidebar_collapsed",
+  THEME: "axiova_theme",
+  NOTIFICATIONS_ENABLED: "axiova_notifications_enabled",
+  LANGUAGE: "axiova_lang",
+  TONE: "axiova_tone",
+  THINKING_MODE: "axiova_thinking",
+  ANSWER_STYLE: "axiova_style",
+  SOCIAL_TARGET: "axiova_social_target",
+  USER_PROFILE: "axiova_user_profile",
+  CONTEXT_CONTROL: "axiova_context_control",
+  CHECKLIST_STATE: "axiova_checklist_state",
+  REQUIREMENT_LOCK: "axiova_requirement_lock",
+  REQUIREMENT_LOCK_ENABLED: "axiova_requirement_lock_enabled",
+  PENDING_DELETES: "axiova_pending_deletes",
+  DRAFT_PREFIX: "axiova_draft_",
+  GUEST_CHATS: "axiova_guest_chats",
+  GUEST_MSG_PREFIX: "axiova_guest_msg_",
+  GUEST_MSG_COUNT: "axiova_guest_msg_count",
 } as const;
+
+let hasMigratedLegacyAxiovaStorage = false;
+function ensureLegacyStorageMigrated(): void {
+  if (hasMigratedLegacyAxiovaStorage || typeof window === "undefined") return;
+  hasMigratedLegacyAxiovaStorage = true;
+  try {
+    const legacyPrefix = "axioma_";
+    const keysToMigrate: string[] = [];
+    for (let i = 0; i < window.localStorage.length; i++) {
+      const k = window.localStorage.key(i);
+      if (k && k.startsWith(legacyPrefix)) {
+        keysToMigrate.push(k);
+      }
+    }
+    for (const oldKey of keysToMigrate) {
+      const newKey = `axiova_${oldKey.slice(legacyPrefix.length)}`;
+      const val = window.localStorage.getItem(oldKey);
+      if (val !== null && window.localStorage.getItem(newKey) === null) {
+        window.localStorage.setItem(newKey, val);
+      }
+      window.localStorage.removeItem(oldKey);
+    }
+  } catch {
+    // Ignore storage access errors
+  }
+}
 
 export const GUEST_MAX_MESSAGES = 5;
 
 function getGuestMessageCount(): number {
   if (typeof window === "undefined") return 0;
   try {
+    ensureLegacyStorageMigrated();
     const raw = localStorage.getItem(STORAGE_KEYS.GUEST_MSG_COUNT);
     const count = raw ? parseInt(raw, 10) : 0;
     return isNaN(count) ? 0 : count;
@@ -476,7 +503,7 @@ interface Message {
   requiresAuth?: boolean;
   errorDetail?: string;
   retryPayload?: RetryPayload;
-  lensData?: AxiomaLensData;
+  lensData?: AxiovaLensData;
   imageUrl?: string;
   videoUrl?: string;
   infographicSvg?: string;
@@ -525,7 +552,7 @@ const TIME_GROUP_ORDER: TimeGroupLabel[] = [
 ];
 
 interface Agent {
-  id: "axioma-pro" | "axioma-omni" | "axioma-architect";
+  id: "axiova-pro" | "axiova-omni" | "axiova-architect";
   name: string;
   shortName: string;
   tag: string;
@@ -534,22 +561,22 @@ interface Agent {
 
 const AVAILABLE_AGENTS: Agent[] = [
   {
-    id: "axioma-pro",
-    name: "Axioma Pro",
+    id: "axiova-pro",
+    name: "Axiova Pro",
     shortName: "Pro",
     tag: "Mendalam",
     description: "Logika kompleks dan penalaran analitis",
   },
   {
-    id: "axioma-omni",
-    name: "Axioma Omni",
+    id: "axiova-omni",
+    name: "Axiova Omni",
     shortName: "Omni",
     tag: "Multimodal",
     description: "Multimodal cepat untuk analisis foto, dokumen PDF, dan obrolan harian",
   },
   {
-    id: "axioma-architect",
-    name: "Axioma Architect",
+    id: "axiova-architect",
+    name: "Axiova Architect",
     shortName: "Architect",
     tag: "Kode",
     description: "Desain sistem dan sintesis kode",
@@ -557,7 +584,7 @@ const AVAILABLE_AGENTS: Agent[] = [
 ];
 
 const DYNAMIC_PLACEHOLDERS = [
-  "Tulis pesan ke Axioma...",
+  "Tulis pesan ke Axiova...",
   "Tanyakan ide atau kode...",
   "Ketik atau tekan ikon suara...",
 ] as const;
@@ -717,6 +744,7 @@ const INITIAL_CHATS: ChatSession[] = [];
 function safeGetLocalStorage(key: string): string | null {
   try {
     if (typeof window === "undefined") return null;
+    ensureLegacyStorageMigrated();
     return window.localStorage.getItem(key);
   } catch {
     return null;
@@ -829,8 +857,8 @@ function resolveAccountDefaultName(user: {
     return explicitMeta;
   }
   const email = typeof user.email === "string" ? user.email.trim() : "";
-  if (email.toLowerCase() === "axiomamyid@gmail.com") {
-    return "Axioma";
+  if (/^axi[a-z]{3}myid@gmail\.com$/i.test(email) || email.toLowerCase().endsWith("@axiova.my.id")) {
+    return "Axiova";
   }
   return email ? email.split("@")[0] || "" : "";
 }
@@ -1116,7 +1144,7 @@ function extractStructuredMediaPayload(payload: any): {
   };
 }
 
-// Duplicate sanitizeAxiomaMessageContent moved to ./chat/MessageItem.tsx
+// Duplicate sanitizeAxiovaMessageContent moved to ./chat/MessageItem.tsx
 
 interface UserAvatarProps {
   url?: string | null;
@@ -1246,9 +1274,10 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
     ? authUser.user_metadata?.avatar_url || authUser.user_metadata?.picture || null
     : null;
   const effectiveStoredDisplayName =
-    authUser?.email?.toLowerCase() === "axiomamyid@gmail.com" &&
-    displayName.trim().toLowerCase() === "axiomamyid"
-      ? "Axioma"
+    authUser?.email &&
+    /^axi[a-z]{3}myid@gmail\.com$/i.test(authUser.email) &&
+    /^axi[a-z]{3}myid$/i.test(displayName.trim())
+      ? "Axiova"
       : displayName;
   const rawUserName = authUser
     ? effectiveStoredDisplayName ||
@@ -1257,7 +1286,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
     : "Mode Tamu";
   const userName = toTitleCase(rawUserName);
 
-  const [defaultAgentId, setDefaultAgentId] = useState<Agent["id"]>("axioma-pro");
+  const [defaultAgentId, setDefaultAgentId] = useState<Agent["id"]>("axiova-pro");
   const [selectedAgent, setSelectedAgent] = useState<Agent>(AVAILABLE_AGENTS[0]);
   const language: LanguageCode = "auto";
   const [tone, setTone] = useState<ToneStyle>(DEFAULT_TONE);
@@ -1345,7 +1374,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
   const [settingsNameInput, setSettingsNameInput] = useState<string>(DEFAULT_DISPLAY_NAME);
   const [settingsNameError, setSettingsNameError] = useState<string | null>(null);
   const [settingsDefaultAgentInput, setSettingsDefaultAgentInput] =
-    useState<Agent["id"]>("axioma-pro");
+    useState<Agent["id"]>("axiova-pro");
   const [themeMode, setThemeMode] = useState<"dark" | "light" | "system">("system");
   const [expandedSettingsSection, setExpandedSettingsSection] = useState<string | null>(null);
   const [desktopSettingsPage, setDesktopSettingsPage] = useState<
@@ -1888,7 +1917,8 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
     setNotificationsEnabled(initialNotificationsEnabled);
 
     // Load saved default & selected agent (prioritize defaultAgentId when opening a fresh session without an active chat URL)
-    const savedDefault = safeGetLocalStorage(STORAGE_KEYS.DEFAULT_AGENT);
+    const rawSavedDefault = safeGetLocalStorage(STORAGE_KEYS.DEFAULT_AGENT);
+    const savedDefault = rawSavedDefault ? rawSavedDefault.replace(/^axio[mr]a-/, "axiova-") : null;
     const validDefault = AVAILABLE_AGENTS.find((a) => a.id === savedDefault);
     if (validDefault) {
       setDefaultAgentId(validDefault.id);
@@ -1899,7 +1929,8 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
       (initialChatId && VALID_UUID_REGEX.test(initialChatId)) ||
       (typeof window !== "undefined" && UUID_PATH_REGEX.test(window.location.pathname))
     );
-    const savedSelected = safeGetLocalStorage(STORAGE_KEYS.SELECTED_AGENT);
+    const rawSavedSelected = safeGetLocalStorage(STORAGE_KEYS.SELECTED_AGENT);
+    const savedSelected = rawSavedSelected ? rawSavedSelected.replace(/^axio[mr]a-/, "axiova-") : null;
     const resolvedInitialAgent = hasInitialChatRoute
       ? AVAILABLE_AGENTS.find((a) => a.id === savedSelected) ||
       validDefault ||
@@ -1966,7 +1997,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
       }
 
       try {
-        window.localStorage.removeItem("axioma_message_feedback");
+        window.localStorage.removeItem("axiova_message_feedback");
       } catch {
         // Ignore storage errors
       }
@@ -2255,7 +2286,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
     if (!window.turnstile) return;
 
     const container = document.getElementById("turnstile-container") as
-      | (HTMLElement & { __axiomaTurnstileMount?: HTMLDivElement | null })
+      | (HTMLElement & { __axiovaTurnstileMount?: HTMLDivElement | null })
       | null;
     if (!container) return;
 
@@ -2263,13 +2294,13 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
     if (turnstileWidgetIdRef.current) return;
 
     // Never mutate React-managed `container` via `innerHTML = ""` — mount into an isolated child div
-    const prevMount = container.__axiomaTurnstileMount;
+    const prevMount = container.__axiovaTurnstileMount;
     if (prevMount?.parentNode) {
       prevMount.parentNode.removeChild(prevMount);
     }
     const mountNode = document.createElement("div");
     container.appendChild(mountNode);
-    container.__axiomaTurnstileMount = mountNode;
+    container.__axiovaTurnstileMount = mountNode;
 
     try {
       const widgetId = window.turnstile.render(mountNode, {
@@ -2332,14 +2363,14 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
       }
       if (typeof document !== "undefined") {
         const container = document.getElementById("turnstile-container") as
-          | (HTMLElement & { __axiomaTurnstileMount?: HTMLDivElement | null })
+          | (HTMLElement & { __axiovaTurnstileMount?: HTMLDivElement | null })
           | null;
-        const mountNode = container?.__axiomaTurnstileMount;
+        const mountNode = container?.__axiovaTurnstileMount;
         if (mountNode?.parentNode) {
           mountNode.parentNode.removeChild(mountNode);
         }
         if (container) {
-          container.__axiomaTurnstileMount = null;
+          container.__axiovaTurnstileMount = null;
         }
       }
       const resolvers = pendingTokenResolversRef.current;
@@ -2897,13 +2928,13 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
     if (typeof window === "undefined") return;
 
     const storedError =
-      sessionStorage.getItem("axioma_google_auth_error") ||
-      localStorage.getItem("axioma_google_auth_error");
+      sessionStorage.getItem("axiova_google_auth_error") ||
+      localStorage.getItem("axiova_google_auth_error");
 
     if (storedError) {
       try {
-        sessionStorage.removeItem("axioma_google_auth_error");
-        localStorage.removeItem("axioma_google_auth_error");
+        sessionStorage.removeItem("axiova_google_auth_error");
+        localStorage.removeItem("axiova_google_auth_error");
       } catch { }
       showToastNotice(`Gagal masuk dengan Google: ${storedError}`);
       if (window.location.search.includes("auth=")) {
@@ -2912,19 +2943,19 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
     }
 
     const pendingToken =
-      sessionStorage.getItem("axioma_pending_google_id_token") ||
-      localStorage.getItem("axioma_pending_google_id_token");
+      sessionStorage.getItem("axiova_pending_google_id_token") ||
+      localStorage.getItem("axiova_pending_google_id_token");
 
     if (pendingToken) {
       const rawNonce =
-        sessionStorage.getItem("axioma_google_raw_nonce") ||
-        localStorage.getItem("axioma_google_raw_nonce");
+        sessionStorage.getItem("axiova_google_raw_nonce") ||
+        localStorage.getItem("axiova_google_raw_nonce");
 
       try {
-        sessionStorage.removeItem("axioma_pending_google_id_token");
-        localStorage.removeItem("axioma_pending_google_id_token");
-        sessionStorage.removeItem("axioma_google_raw_nonce");
-        localStorage.removeItem("axioma_google_raw_nonce");
+        sessionStorage.removeItem("axiova_pending_google_id_token");
+        localStorage.removeItem("axiova_pending_google_id_token");
+        sessionStorage.removeItem("axiova_google_raw_nonce");
+        localStorage.removeItem("axiova_google_raw_nonce");
       } catch { }
 
       if (window.location.search.includes("auth=")) {
@@ -3293,7 +3324,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
     showToastNotice("Teks berhasil diperbarui", 1800);
   }, [selectionEdit, showToastNotice]);
 
-  const handleRunAxiomaLens = useCallback(
+  const handleRunAxiovaLens = useCallback(
     async (rawTopic: string) => {
       const topic = rawTopic.trim();
       if (!topic || isLoading || isGenerating || isLensLoading) return;
@@ -3357,19 +3388,24 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
           );
         }
         if (!response.ok || !payload?.success) {
-          throw new Error(payload?.message || payload?.error || "Gagal menjalankan Axioma Lens.");
+          throw new Error(payload?.message || payload?.error || "Gagal menjalankan Axiova Lens.");
         }
         const data = payload.data || payload;
-        const lensData: AxiomaLensData = {
+        const lensData: AxiovaLensData = {
           topic: typeof data.topic === "string" ? data.topic : topic,
           pros: Array.isArray(data.pros) ? data.pros : [],
           cons: Array.isArray(data.cons) ? data.cons : [],
           blindspots: Array.isArray(data.blindspots) ? data.blindspots : [],
-          axioma: typeof data.axioma === "string" ? data.axioma : "",
+          conclusion:
+            typeof data.conclusion === "string" && data.conclusion
+              ? data.conclusion
+              : typeof data.axiova === "string"
+              ? data.axiova
+              : "",
         };
 
         const markdownFallback = [
-          `**Axioma Lens — ${lensData.topic}**`,
+          `**Axiova Lens — ${lensData.topic}**`,
           "",
           "**Peluang / Pro:**",
           ...lensData.pros.map((p) => `- ${p}`),
@@ -3377,7 +3413,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
           "**Celah / Kontra:**",
           ...lensData.cons.map((c) => `- ${c}`),
           "",
-          `**AKSIOMA:** ${lensData.axioma}`,
+          `**AKSIOMA:** ${lensData.conclusion}`,
           ...(lensData.blindspots.length > 0
             ? [`\n*Asumsi Tersembunyi:* ${lensData.blindspots.join(" · ")}`]
             : []),
@@ -3399,11 +3435,11 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
           )
         );
       } catch (err: any) {
-        const friendlyMsg = err?.message || "Gagal menjalankan Axioma Lens.";
+        const friendlyMsg = err?.message || "Gagal menjalankan Axiova Lens.";
         const errMsg: Message = {
           id: aiMsgId,
           sender: "ai",
-          content: "Axioma Lens belum dapat diproses",
+          content: "Axiova Lens belum dapat diproses",
           errorDetail: friendlyMsg,
           isError: true,
           created_at: new Date().toISOString(),
@@ -3814,7 +3850,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
       },
       {
         cmd: "/lens",
-        label: "Analisis 2 sisi (Axioma Lens)",
+        label: "Analisis 2 sisi (Axiova Lens)",
       },
     ],
     []
@@ -4536,9 +4572,9 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
         shortcuts: "Pintasan Keyboard",
         theme: "Tema",
         feedback: "Kirim Masukan",
-        about: "Tentang Axioma",
+        about: "Tentang Axiova",
       };
-      document.title = `${pageTitles[desktopSettingsPage]} — Axioma`;
+      document.title = `${pageTitles[desktopSettingsPage]} — Axiova`;
       return;
     }
     const activeTitle =
@@ -4546,9 +4582,9 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
         (activeChat?.title || chatHistory.find((c) => c.id === activeChatId)?.title)) ||
       "";
     if (activeTitle && activeTitle !== "Percakapan Baru" && currentMessages.length > 0) {
-      document.title = `${activeTitle} — Axioma`;
+      document.title = `${activeTitle} — Axiova`;
     } else {
-      document.title = "Axioma";
+      document.title = "Axiova";
     }
   }, [desktopSettingsPage, activeChatId, activeChat?.title, chatHistory, currentMessages.length]);
 
@@ -5735,10 +5771,10 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
 
   const handleSwitchToOmni = useCallback(() => {
     const omniAgent =
-      AVAILABLE_AGENTS.find((a) => a.id === "axioma-omni") || AVAILABLE_AGENTS[0];
+      AVAILABLE_AGENTS.find((a) => a.id === "axiova-omni") || AVAILABLE_AGENTS[0];
     setSelectedAgent(omniAgent);
     safeSetLocalStorage(STORAGE_KEYS.SELECTED_AGENT, omniAgent.id);
-    showToastNotice("Beralih ke Axioma Omni (mode teks hemat token)", 2200);
+    showToastNotice("Beralih ke Axiova Omni (mode teks hemat token)", 2200);
   }, [showToastNotice]);
 
   const handleUpdateDisplayName = async (
@@ -6359,7 +6395,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
       }
 
       // Sync remaining tokens immediately when exposed by backend header
-      const remainingTokensHeader = response.headers.get("X-Axioma-Remaining-Tokens");
+      const remainingTokensHeader = response.headers.get("X-Axiova-Remaining-Tokens");
       if (remainingTokensHeader !== null && remainingTokensHeader.trim() !== "") {
         if (remainingTokensHeader.trim().toLowerCase() === "unlimited") {
           setQuotaInfo((prev) => ({
@@ -7029,7 +7065,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
             return;
           }
 
-          console.warn("[AXIOMA_BACKEND_HTTP_ERROR]", {
+          console.warn("[AXIOVA_BACKEND_HTTP_ERROR]", {
             status: response.status,
             statusText: response.statusText,
             url: response.url,
@@ -7181,7 +7217,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
       }
 
       // Use console.warn (without raw Error stack object) so Next.js Dev Overlay does not hijack handled UI errors
-      console.warn("[AXIOMA_CHAT_ERROR]", {
+      console.warn("[AXIOVA_CHAT_ERROR]", {
         message: error?.message,
         name: error?.name,
         targetChatId,
@@ -7213,7 +7249,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
           error.message.includes("NetworkError") ||
           error.message.includes("fetch failed"))
       ) {
-        errorDetail = `Tidak dapat terhubung ke server Axioma (${BACKEND_URL}). Pastikan backend aktif.`;
+        errorDetail = `Tidak dapat terhubung ke server Axiova (${BACKEND_URL}). Pastikan backend aktif.`;
       } else {
         errorDetail = error?.message || "Terjadi kesalahan saat memproses pesan.";
       }
@@ -7754,10 +7790,10 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
         return;
       }
 
-      // Stage 7: Intercept `/lens <topic>` to render Axioma Lens 2-sided card
+      // Stage 7: Intercept `/lens <topic>` to render Axiova Lens 2-sided card
       const lensMatch = rawInput.trim().match(/^\/lens\s+(.+)$/i);
       if (lensMatch && lensMatch[1].trim()) {
-        await handleRunAxiomaLens(lensMatch[1].trim());
+        await handleRunAxiovaLens(lensMatch[1].trim());
         return;
       }
 
@@ -7786,7 +7822,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
         }
       );
     } catch (sendErr: any) {
-      console.warn("[AXIOMA_SEND_HANDLER_WARNING]", sendErr?.message || sendErr);
+      console.warn("[AXIOVA_SEND_HANDLER_WARNING]", sendErr?.message || sendErr);
       const fallbackMsg =
         typeof sendErr?.message === "string" && sendErr.message.trim()
           ? sendErr.message.trim()
@@ -8222,7 +8258,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
           void handleFilesSelected(e.dataTransfer.files);
         }
       }}
-      id="axioma-app-shell"
+      id="axiova-app-shell"
       style={{ transform: "translate3d(0, var(--app-offset-top), 0)" }}
       className="fixed inset-0 h-[var(--app-height,100dvh)] min-h-[100dvh] w-full max-w-none m-0 p-0 border-0 rounded-none flex flex-col justify-between md:flex-row bg-[#f9f9f8] dark:bg-[#0e0e10] text-text-secondary font-sans antialiased overflow-hidden overflow-x-hidden selection:bg-border-strong selection:text-text-primary select-none !transition-none"
     >
@@ -8264,7 +8300,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
                       if (displayLightbox.url.startsWith("data:")) {
                         const link = document.createElement("a");
                         link.href = displayLightbox.url;
-                        link.download = `${displayLightbox.name || "axioma-ai-image"}.jpg`;
+                        link.download = `${displayLightbox.name || "axiova-ai-image"}.jpg`;
                         document.body.appendChild(link);
                         link.click();
                         link.parentNode?.removeChild(link);
@@ -8274,7 +8310,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
                         const blobUrl = URL.createObjectURL(blob);
                         const link = document.createElement("a");
                         link.href = blobUrl;
-                        link.download = `${displayLightbox.name || "axioma-ai-image"}.jpg`;
+                        link.download = `${displayLightbox.name || "axiova-ai-image"}.jpg`;
                         document.body.appendChild(link);
                         link.click();
                         link.parentNode?.removeChild(link);
@@ -8544,7 +8580,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
             }`}
         >
           <div className="flex items-center gap-2">
-            <AxiomaLogoMark className="w-6 h-6 shrink-0" />
+            <AxiovaLogoMark className="w-6 h-6 shrink-0" />
             <span
               className={`font-heading text-[14px] font-bold tracking-[0.06em] uppercase text-zinc-900 dark:text-zinc-100 ${desktopSidebarMode === true
                   ? "md:hidden"
@@ -8553,7 +8589,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
                     : "md:max-lg:hidden"
                 }`}
             >
-              Axioma
+              Axiova
             </span>
             <span
               className={`text-[10px] font-medium px-1.5 py-0.5 rounded-md border border-zinc-200 dark:border-white/10 text-zinc-500 dark:text-zinc-400 leading-none select-none ${desktopSidebarMode === true
@@ -9129,7 +9165,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
             <div
               role="status"
               aria-live="polite"
-              className="ios-glass fixed bottom-24 sm:bottom-28 left-1/2 -translate-x-1/2 z-50 rounded-full px-4 py-2 text-xs font-medium text-zinc-900 dark:text-zinc-100 flex items-center gap-1.5 animate-axioma-scale-in pointer-events-none select-none whitespace-nowrap max-w-[calc(100vw-2rem)] truncate"
+              className="ios-glass fixed bottom-24 sm:bottom-28 left-1/2 -translate-x-1/2 z-50 rounded-full px-4 py-2 text-xs font-medium text-zinc-900 dark:text-zinc-100 flex items-center gap-1.5 animate-axiova-scale-in pointer-events-none select-none whitespace-nowrap max-w-[calc(100vw-2rem)] truncate"
             >
               <span>{toastNotice}</span>
             </div>
@@ -9140,7 +9176,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
             <div
               role="status"
               aria-live="polite"
-              className="ios-glass fixed bottom-24 sm:bottom-28 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full text-zinc-900 dark:text-zinc-100 flex items-center gap-2 text-xs font-medium animate-axioma-scale-in pointer-events-none select-none"
+              className="ios-glass fixed bottom-24 sm:bottom-28 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full text-zinc-900 dark:text-zinc-100 flex items-center gap-2 text-xs font-medium animate-axiova-scale-in pointer-events-none select-none"
             >
               <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
               <span>Teks disalin!</span>
@@ -9419,20 +9455,20 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
                       aria-live="polite"
                       className={`flex flex-col gap-2.5 justify-start transition-[opacity,transform] duration-200 ease-out motion-safe-transform ${isThinkingFadingOut
                           ? "opacity-0 -translate-y-1 pointer-events-none"
-                          : "opacity-100 translate-y-0 animate-axioma-fade-up"
+                          : "opacity-100 translate-y-0 animate-axiova-fade-up"
                         }`}
                     >
                       <div className="flex items-center gap-2.5 px-1 py-1">
                         {isImagePending ? (
                           <div className="w-6 h-6 rounded-md bg-zinc-200/70 border border-zinc-300/80 dark:bg-white/[0.06] dark:border-white/10 flex items-center justify-center shrink-0">
-                            <Palette className="w-3.5 h-3.5 text-zinc-700 dark:text-zinc-300 animate-axioma-breathe" strokeWidth={1.5} />
+                            <Palette className="w-3.5 h-3.5 text-zinc-700 dark:text-zinc-300 animate-axiova-breathe" strokeWidth={1.5} />
                           </div>
                         ) : isVideoPending ? (
                           <div className="w-6 h-6 rounded-md bg-zinc-200/70 border border-zinc-300/80 dark:bg-white/[0.06] dark:border-white/10 flex items-center justify-center shrink-0">
-                            <Video className="w-3.5 h-3.5 text-zinc-700 dark:text-zinc-400 animate-axioma-breathe" strokeWidth={1.5} />
+                            <Video className="w-3.5 h-3.5 text-zinc-700 dark:text-zinc-400 animate-axiova-breathe" strokeWidth={1.5} />
                           </div>
                         ) : (
-                          <AxiomaLogoMark className="w-5 h-5 shrink-0 animate-axioma-breathe" />
+                          <AxiovaLogoMark className="w-5 h-5 shrink-0 animate-axiova-breathe" />
                         )}
                         <span className="text-xs text-zinc-500 dark:text-zinc-400 animate-pulse select-none">
                           {thinkingText}
@@ -9895,7 +9931,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
                           : activeMediaMode === "video"
                             ? "Deskripsikan video sinematik yang ingin dibuat..."
                             : isGenerating || isLoading
-                              ? "Axioma sedang merespons..."
+                              ? "Axiova sedang merespons..."
                               : hasMessages
                                 ? "Lanjutkan percakapan..."
                                 : DYNAMIC_PLACEHOLDERS[placeholderIndex]
@@ -10239,7 +10275,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
                         className="h-8 px-2 max-w-[140px] sm:max-w-none rounded-lg flex items-center gap-1 text-xs font-medium text-zinc-600 hover:text-zinc-900 hover:bg-zinc-200/60 dark:text-zinc-400 dark:hover:text-zinc-100 dark:hover:bg-white/[0.07] transition-[color,background-color,transform] duration-150 cursor-pointer whitespace-nowrap active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400/50 dark:focus-visible:ring-zinc-600/60"
                       >
                         <span className="truncate">
-                          <span className="hidden min-[380px]:inline">Axioma </span>
+                          <span className="hidden min-[380px]:inline">Axiova </span>
                           <span>{selectedAgent.shortName}</span>
                         </span>
                         <ChevronDown

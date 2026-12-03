@@ -9,17 +9,17 @@ import {
 
 export const metadata: Metadata = {
   title: {
-    absolute: "Syarat & Ketentuan — Axioma",
+    absolute: "Syarat & Ketentuan — Axiova",
   },
   description:
-    "Syarat dan Ketentuan penggunaan platform asisten AI Axioma, mencakup ruang lingkup layanan, batasan akurasi output AI, sistem kuota token harian, larangan penyalahgunaan, dan hak kekayaan intelektual.",
+    "Syarat dan Ketentuan penggunaan platform asisten AI Axiova, mencakup ruang lingkup layanan, batasan akurasi output AI, sistem kuota token harian, larangan penyalahgunaan, dan hak kekayaan intelektual.",
   alternates: {
     canonical: `${PUBLIC_APP_URL}/terms`,
   },
   openGraph: {
-    title: "Syarat & Ketentuan — Axioma",
+    title: "Syarat & Ketentuan — Axiova",
     description:
-      "Ketentuan resmi penggunaan layanan asisten cerdas, pemrograman, analisis dokumen, dan kuota token di Axioma.",
+      "Ketentuan resmi penggunaan layanan asisten cerdas, pemrograman, analisis dokumen, dan kuota token di Axiova.",
     url: `${PUBLIC_APP_URL}/terms`,
     type: "article",
   },
@@ -31,7 +31,7 @@ export default function TermsPage() {
       activePage="terms"
       eyebrow="Ketentuan Penggunaan"
       title="Syarat & Ketentuan"
-      subtitle="Ketentuan ini mengatur hak dan kewajiban Anda saat mengakses serta menggunakan seluruh fitur asisten kecerdasan buatan di platform Axioma."
+      subtitle="Ketentuan ini mengatur hak dan kewajiban Anda saat mengakses serta menggunakan seluruh fitur asisten kecerdasan buatan di platform Axiova."
       updatedLabel={PUBLIC_LEGAL_UPDATED_LABEL}
     >
       <section className="space-y-3">
@@ -48,17 +48,17 @@ export default function TermsPage() {
           >
             Kebijakan Privasi
           </Link>{" "}
-          Axioma. Apabila Anda tidak menyetujui bagian mana pun dari ketentuan ini, mohon hentikan
+          Axiova. Apabila Anda tidak menyetujui bagian mana pun dari ketentuan ini, mohon hentikan
           penggunaan layanan.
         </p>
       </section>
 
       <section className="space-y-3">
         <h2 className="text-lg font-semibold tracking-tight text-text-primary">
-          2. Deskripsi Layanan AI Axioma
+          2. Deskripsi Layanan AI Axiova
         </h2>
         <p>
-          Axioma menyediakan ruang kerja kecerdasan buatan terpadu yang membantu pengguna melakukan
+          Axiova menyediakan ruang kerja kecerdasan buatan terpadu yang membantu pengguna melakukan
           penalaran analitis, penulisan dan peninjauan kode program, pembacaan lampiran dokumen PDF
           maupun gambar, percakapan suara dua arah, pengelolaan konteks proyek, serta pembuatan
           ilustrasi visual. Fitur dan pilihan model dapat berkembang dari waktu ke waktu seiring
@@ -71,7 +71,7 @@ export default function TermsPage() {
           3. Batasan Tanggung Jawab &amp; Akurasi Output AI
         </h2>
         <p>
-          Seluruh jawaban teks, rangkuman dokumen, cuplikan kode, maupun media visual di Axioma
+          Seluruh jawaban teks, rangkuman dokumen, cuplikan kode, maupun media visual di Axiova
           dihasilkan secara otomatis menggunakan model kecerdasan buatan generatif yang bersifat
           probabilistik. Oleh karena itu:
         </p>
@@ -81,13 +81,13 @@ export default function TermsPage() {
             ketidaklengkapan, atau informasi yang belum mutakhir</strong>.
           </li>
           <li>
-            Jawaban yang diberikan Axioma bukan merupakan nasihat profesional resmi di bidang medis,
+            Jawaban yang diberikan Axiova bukan merupakan nasihat profesional resmi di bidang medis,
             hukum, perpajakan, keuangan, rekayasa keselamatan, atau keamanan sistem kritis.
           </li>
           <li>
             Anda bertanggung jawab penuh untuk melakukan verifikasi mandiri, pengujian ulang kode,
             dan penilaian profesional sebelum menerapkan atau mempublikasikan hasil keluaran dari
-            Axioma. Pengelola Axioma tidak bertanggung jawab atas kerugian langsung maupun tidak
+            Axiova. Pengelola Axiova tidak bertanggung jawab atas kerugian langsung maupun tidak
             langsung yang timbul akibat ketergantungan penuh tanpa verifikasi atas output AI.
           </li>
         </ul>
@@ -124,7 +124,7 @@ export default function TermsPage() {
         <h2 className="text-lg font-semibold tracking-tight text-text-primary">
           5. Penggunaan yang Dilarang
         </h2>
-        <p>Dalam menggunakan Axioma, Anda dilarang keras untuk:</p>
+        <p>Dalam menggunakan Axiova, Anda dilarang keras untuk:</p>
         <ul className="list-disc pl-5 space-y-2">
           <li>
             Menggunakan layanan untuk tujuan yang melanggar hukum Republik Indonesia maupun hukum
@@ -142,7 +142,7 @@ export default function TermsPage() {
           </li>
           <li>
             Mengganggu, membebani secara tidak wajar, atau mencoba mengakses sistem internal dan
-            basis data Axioma tanpa otorisasi.
+            basis data Axiova tanpa otorisasi.
           </li>
         </ul>
         <p>
@@ -156,8 +156,8 @@ export default function TermsPage() {
           6. Hak Kekayaan Intelektual
         </h2>
         <p>
-          Seluruh elemen antarmuka, merek dagang, logo <strong>Axioma</strong>, rancangan visual,
-          dan kode sumber aplikasi merupakan milik tim pengembang Axioma dan dilindungi oleh
+          Seluruh elemen antarmuka, merek dagang, logo <strong>Axiova</strong>, rancangan visual,
+          dan kode sumber aplikasi merupakan milik tim pengembang Axiova dan dilindungi oleh
           ketentuan hak kekayaan intelektual yang berlaku. Anda tetap memegang hak atas materi asli
           yang Anda masukkan sebagai <em>prompt</em> atau lampiran, dengan memberikan izin teknis
           terbatas kepada sistem kami semata-mata untuk memproses permintaan Anda.
@@ -169,7 +169,7 @@ export default function TermsPage() {
           7. Perubahan Ketentuan &amp; Kontak Resmi
         </h2>
         <p>
-          Axioma berhak memperbarui Syarat &amp; Ketentuan ini sejalan dengan penambahan fitur baru,
+          Axiova berhak memperbarui Syarat &amp; Ketentuan ini sejalan dengan penambahan fitur baru,
           perubahan kebijakan penyedia model, atau penyesuaian regulasi. Penggunaan berkelanjutan
           atas layanan setelah pembaruan berlaku menandakan persetujuan Anda terhadap ketentuan yang
           diperbarui.

@@ -7,7 +7,7 @@ import { Loader2 } from "lucide-react";
 
 export default function GoogleAuthCallbackPage() {
   const router = useRouter();
-  const [statusMessage, setStatusMessage] = useState("Menghubungkan ke Axioma...");
+  const [statusMessage, setStatusMessage] = useState("Menghubungkan ke Axiova...");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   useEffect(() => {

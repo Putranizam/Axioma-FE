@@ -1,10 +1,10 @@
 /* ==========================================================================
-   Axioma Markdown Typography (Lazy-loaded inside MessageItem chunk)
+   Axiova Markdown Typography (Lazy-loaded inside MessageItem chunk)
    Restores and styles headings, ordered/unordered lists, tables, blockquotes,
    and code blocks inside AI responses without blocking initial `/` render.
    ========================================================================== */
 
-.axioma-markdown {
+.axiova-markdown {
   width: 100%;
   max-width: 100%;
   min-width: 0;
@@ -17,24 +17,24 @@
   overflow-wrap: anywhere;
 }
 
-html.dark .axioma-markdown {
+html.dark .axiova-markdown {
   color: #f4f4f5;
 }
 
-.axioma-markdown pre,
-.axioma-markdown code {
+.axiova-markdown pre,
+.axiova-markdown code {
   font-family: var(--font-mono);
   font-size: 13px;
   line-height: 1.6;
 }
 
-.axioma-markdown pre {
+.axiova-markdown pre {
   max-width: 100%;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
 }
 
-.axioma-markdown .katex-display {
+.axiova-markdown .katex-display {
   max-width: 100%;
   overflow-x: auto;
   overflow-y: hidden;
@@ -42,15 +42,15 @@ html.dark .axioma-markdown {
   -webkit-overflow-scrolling: touch;
 }
 
-.axioma-markdown > *:first-child {
+.axiova-markdown > *:first-child {
   margin-top: 0 !important;
 }
 
-.axioma-markdown > *:last-child {
+.axiova-markdown > *:last-child {
   margin-bottom: 0 !important;
 }
 
-.axioma-markdown p {
+.axiova-markdown p {
   color: #18181b;
   font-weight: 400;
   margin-top: 0;
@@ -58,11 +58,11 @@ html.dark .axioma-markdown {
   line-height: 1.7;
 }
 
-html.dark .axioma-markdown p {
+html.dark .axiova-markdown p {
   color: #f4f4f5;
 }
 
-.axioma-markdown h1 {
+.axiova-markdown h1 {
   font-size: 1.375rem; /* 22px */
   font-weight: 700;
   line-height: 1.35;
@@ -72,7 +72,7 @@ html.dark .axioma-markdown p {
   margin-bottom: 0.5em;
 }
 
-.axioma-markdown h2 {
+.axiova-markdown h2 {
   font-size: 1.1875rem; /* 19px */
   font-weight: 600;
   line-height: 1.4;
@@ -82,7 +82,7 @@ html.dark .axioma-markdown p {
   margin-bottom: 0.45em;
 }
 
-.axioma-markdown h3 {
+.axiova-markdown h3 {
   font-size: 1.0625rem; /* 17px */
   font-weight: 600;
   line-height: 1.45;
@@ -91,9 +91,9 @@ html.dark .axioma-markdown p {
   margin-bottom: 0.4em;
 }
 
-.axioma-markdown h4,
-.axioma-markdown h5,
-.axioma-markdown h6 {
+.axiova-markdown h4,
+.axiova-markdown h5,
+.axiova-markdown h6 {
   font-size: 0.96875rem; /* 15.5px */
   font-weight: 600;
   line-height: 1.5;
@@ -102,16 +102,16 @@ html.dark .axioma-markdown p {
   margin-bottom: 0.35em;
 }
 
-html.dark .axioma-markdown h1,
-html.dark .axioma-markdown h2,
-html.dark .axioma-markdown h3,
-html.dark .axioma-markdown h4,
-html.dark .axioma-markdown h5,
-html.dark .axioma-markdown h6 {
+html.dark .axiova-markdown h1,
+html.dark .axiova-markdown h2,
+html.dark .axiova-markdown h3,
+html.dark .axiova-markdown h4,
+html.dark .axiova-markdown h5,
+html.dark .axiova-markdown h6 {
   color: #ffffff;
 }
 
-.axioma-markdown ul {
+.axiova-markdown ul {
   list-style-type: disc !important;
   list-style-position: outside;
   padding-left: 1.5rem;
@@ -119,7 +119,7 @@ html.dark .axioma-markdown h6 {
   margin-bottom: 0.85em;
 }
 
-.axioma-markdown ol {
+.axiova-markdown ol {
   list-style-type: decimal !important;
   list-style-position: outside;
   padding-left: 1.5rem;
@@ -127,23 +127,23 @@ html.dark .axioma-markdown h6 {
   margin-bottom: 0.85em;
 }
 
-.axioma-markdown ul ul {
+.axiova-markdown ul ul {
   list-style-type: circle !important;
   margin-top: 0.25em;
   margin-bottom: 0.25em;
 }
 
-.axioma-markdown ul ul ul {
+.axiova-markdown ul ul ul {
   list-style-type: square !important;
 }
 
-.axioma-markdown ol ol {
+.axiova-markdown ol ol {
   list-style-type: lower-alpha !important;
   margin-top: 0.25em;
   margin-bottom: 0.25em;
 }
 
-.axioma-markdown li {
+.axiova-markdown li {
   display: list-item !important;
   margin-top: 0.3em;
   margin-bottom: 0.3em;
@@ -152,56 +152,56 @@ html.dark .axioma-markdown h6 {
   color: #18181b;
 }
 
-html.dark .axioma-markdown li {
+html.dark .axiova-markdown li {
   color: #f4f4f5;
 }
 
-.axioma-markdown li > p {
+.axiova-markdown li > p {
   margin-bottom: 0.35em;
 }
 
-.axioma-markdown li > p:last-child {
+.axiova-markdown li > p:last-child {
   margin-bottom: 0;
 }
 
-.axioma-markdown li::marker {
+.axiova-markdown li::marker {
   color: #52525b;
   font-weight: 500;
 }
 
-html.dark .axioma-markdown li::marker {
+html.dark .axiova-markdown li::marker {
   color: #a1a1aa;
 }
 
-.axioma-markdown strong {
+.axiova-markdown strong {
   font-weight: 600;
   color: #09090b;
 }
 
-html.dark .axioma-markdown strong {
+html.dark .axiova-markdown strong {
   color: #ffffff;
 }
 
-.axioma-markdown em {
+.axiova-markdown em {
   font-style: italic;
   color: #18181b;
 }
 
-html.dark .axioma-markdown em {
+html.dark .axiova-markdown em {
   color: #f4f4f5;
 }
 
-.axioma-markdown a {
+.axiova-markdown a {
   color: #2563eb;
   overflow-wrap: anywhere;
   word-break: break-word;
 }
 
-html.dark .axioma-markdown a {
+html.dark .axiova-markdown a {
   color: #60a5fa;
 }
 
-.axioma-markdown blockquote {
+.axiova-markdown blockquote {
   margin: 0.85em 0;
   padding: 0.5rem 0.9rem;
   border-left: 3px solid #d4d4d8;
@@ -211,19 +211,19 @@ html.dark .axioma-markdown a {
   font-style: italic;
 }
 
-html.dark .axioma-markdown blockquote {
+html.dark .axiova-markdown blockquote {
   border-left-color: #3f3f46;
   background-color: #18181b;
   color: #d4d4d8;
 }
 
-.axioma-markdown hr {
+.axiova-markdown hr {
   border: 0;
   border-top: 1px solid var(--border-subtle);
   margin: 1.1rem 0;
 }
 
-.axioma-markdown .axioma-table-scroll {
+.axiova-markdown .axiova-table-scroll {
   width: 100%;
   max-width: 100%;
   overflow-x: auto;
@@ -234,7 +234,7 @@ html.dark .axioma-markdown blockquote {
   -webkit-overflow-scrolling: touch;
 }
 
-.axioma-markdown table {
+.axiova-markdown table {
   width: 100%;
   border-collapse: collapse;
   text-align: left;
@@ -242,12 +242,12 @@ html.dark .axioma-markdown blockquote {
   line-height: 1.55;
 }
 
-.axioma-markdown thead {
+.axiova-markdown thead {
   background-color: var(--bg-surface);
   border-bottom: 1px solid var(--border-subtle);
 }
 
-.axioma-markdown th {
+.axiova-markdown th {
   padding: 0.6rem 0.85rem;
   font-weight: 600;
   color: #09090b;
@@ -255,15 +255,15 @@ html.dark .axioma-markdown blockquote {
   white-space: nowrap;
 }
 
-html.dark .axioma-markdown th {
+html.dark .axiova-markdown th {
   color: #ffffff;
 }
 
-.axioma-markdown th:last-child {
+.axiova-markdown th:last-child {
   border-right: 0;
 }
 
-.axioma-markdown td {
+.axiova-markdown td {
   padding: 0.55rem 0.85rem;
   color: #18181b;
   border-top: 1px solid var(--border-subtle);
@@ -271,18 +271,18 @@ html.dark .axioma-markdown th {
   vertical-align: top;
 }
 
-html.dark .axioma-markdown td {
+html.dark .axiova-markdown td {
   color: #e4e4e7;
 }
 
-.axioma-markdown td:last-child {
+.axiova-markdown td:last-child {
   border-right: 0;
 }
 
-.axioma-markdown tbody tr:nth-child(even) {
+.axiova-markdown tbody tr:nth-child(even) {
   background-color: var(--bg-surface);
 }
 
-.axioma-markdown tbody tr:hover {
+.axiova-markdown tbody tr:hover {
   background-color: var(--bg-subtle);
 }

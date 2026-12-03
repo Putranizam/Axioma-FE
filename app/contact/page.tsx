@@ -6,17 +6,17 @@ import { PUBLIC_APP_URL, PUBLIC_CONTACT_EMAIL } from "@/constants/appInfo";
 
 export const metadata: Metadata = {
   title: {
-    absolute: "Kontak & Bantuan — Axioma",
+    absolute: "Kontak & Bantuan — Axiova",
   },
   description:
-    "Saluran kontak resmi dan pusat bantuan pengguna Axioma untuk pelaporan kendala teknis, saran pengembangan fitur, serta pertanyaan privasi dan ketentuan layanan.",
+    "Saluran kontak resmi dan pusat bantuan pengguna Axiova untuk pelaporan kendala teknis, saran pengembangan fitur, serta pertanyaan privasi dan ketentuan layanan.",
   alternates: {
     canonical: `${PUBLIC_APP_URL}/contact`,
   },
   openGraph: {
-    title: "Kontak & Bantuan — Axioma",
+    title: "Kontak & Bantuan — Axiova",
     description:
-      "Hubungi tim pengembang Axioma melalui email resmi atau fitur Kirim Masukan langsung dari dalam aplikasi.",
+      "Hubungi tim pengembang Axiova melalui email resmi atau fitur Kirim Masukan langsung dari dalam aplikasi.",
     url: `${PUBLIC_APP_URL}/contact`,
     type: "website",
   },
@@ -37,7 +37,7 @@ export default function ContactPage() {
             <Mail className="w-4 h-4" strokeWidth={1.75} />
           </div>
           <h2 className="text-[15.5px] font-semibold text-text-primary">
-            Email Resmi Axioma
+            Email Resmi Axiova
           </h2>
           <p className="text-[13.5px] leading-relaxed text-text-muted">
             Untuk pertanyaan akun, permintaan terkait privasi data, kerja sama, atau kendala yang
@@ -86,7 +86,7 @@ export default function ContactPage() {
           <li>
             Buka aplikasi utama di{" "}
             <Link href="/" className="font-medium text-text-primary underline underline-offset-4">
-              Beranda Axioma
+              Beranda Axiova
             </Link>
             , lalu buka menu <strong>Setelan</strong> melalui panel profil di pojok kiri bawah.
           </li>
@@ -137,7 +137,7 @@ export default function ContactPage() {
             href="/about"
             className="rounded-xl border border-border-subtle bg-bg-elevated hover:bg-bg-surface p-4 transition-colors space-y-1"
           >
-            <div className="text-[14px] font-semibold text-text-primary">Tentang Axioma</div>
+            <div className="text-[14px] font-semibold text-text-primary">Tentang Axiova</div>
             <p className="text-xs leading-relaxed text-text-muted">
               Visi produk, fitur unggulan ruang kerja AI, dan profil tim pengembang.
             </p>

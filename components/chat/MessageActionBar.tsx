@@ -70,12 +70,12 @@ export const MessageActionBar = React.memo(function MessageActionBar({
     setIsDownloadingMedia(true);
     const ext = mediaKind === "video" ? "mp4" : "jpg";
     const slug =
-      (mediaDownloadName || "axioma-visual")
+      (mediaDownloadName || "axiova-visual")
         .toLowerCase()
         .replace(/[^a-z0-9_-]/g, "-")
         .replace(/-+/g, "-")
         .replace(/^-|-$/g, "")
-        .slice(0, 36) || "axioma-visual";
+        .slice(0, 36) || "axiova-visual";
 
     try {
       if (mediaDownloadUrl.startsWith("data:")) {
@@ -184,7 +184,7 @@ export const MessageActionBar = React.memo(function MessageActionBar({
             <div
               role="menu"
               aria-label="Aksi tambahan balasan"
-              className="ios-glass absolute left-0 bottom-full mb-1.5 z-40 min-w-[192px] rounded-xl p-1 bg-white/95 dark:bg-[#141417]/95 border border-zinc-200 dark:border-white/[0.08] shadow-xl animate-axioma-scale-in"
+              className="ios-glass absolute left-0 bottom-full mb-1.5 z-40 min-w-[192px] rounded-xl p-1 bg-white/95 dark:bg-[#141417]/95 border border-zinc-200 dark:border-white/[0.08] shadow-xl animate-axiova-scale-in"
             >
               {!isMediaMessage && (
                 <button

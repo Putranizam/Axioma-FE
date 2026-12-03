@@ -187,7 +187,7 @@ export function ChatHeader({
 
                 <div className="px-3 py-1.5 space-y-1.5">
                   <div className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
-                    Suara Axioma
+                    Suara Axiova
                   </div>
                   <div className="grid grid-cols-2 gap-1.5">
                     {(

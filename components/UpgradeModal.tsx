@@ -204,7 +204,7 @@ export function UpgradeModal({
   const freeTier = quotaInfo?.tiers?.free;
   const proTier = quotaInfo?.tiers?.pro;
 
-  const freeTierName = freeTier?.name || "Axioma Gratis";
+  const freeTierName = freeTier?.name || "Axiova Gratis";
   const freeTierPrice =
     typeof freeTier?.priceIdr === "number" ? formatIdrCurrency(freeTier.priceIdr) : "Rp 0";
   const freeBenefitsList =
@@ -212,7 +212,7 @@ export function UpgradeModal({
       ? freeTier.highlights
       : FALLBACK_FREE_BENEFITS;
 
-  const proTierName = proTier?.name || "Axioma Pro";
+  const proTierName = proTier?.name || "Axiova Pro";
   const proTierPrice =
     typeof proTier?.priceIdr === "number" ? formatIdrCurrency(proTier.priceIdr) : "Rp 49.000";
   const proBenefitsList =
@@ -238,7 +238,7 @@ export function UpgradeModal({
 
   const modalTitle = isLimitTriggered
     ? "Kuota Token Harian Tercapai"
-    : "Paket & Langganan Axioma";
+    : "Paket & Langganan Axiova";
 
   return createPortal(
     <div
@@ -509,7 +509,7 @@ export function UpgradeModal({
               }}
               className="inline-flex items-center justify-center sm:justify-end gap-1.5 text-[12.5px] font-medium text-zinc-800 hover:text-zinc-950 dark:text-zinc-200 dark:hover:text-white py-1.5 px-3 rounded-lg bg-zinc-100 hover:bg-zinc-200/80 dark:bg-white/[0.06] dark:hover:bg-white/[0.1] transition-colors cursor-pointer active:scale-[0.98]"
             >
-              <span>Lanjut chat teks dengan Axioma Omni</span>
+              <span>Lanjut chat teks dengan Axiova Omni</span>
               <ArrowRight className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />
             </button>
           )}

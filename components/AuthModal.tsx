@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
-import { AxiomaLogoMark } from "./AxiomaLogoMark";
+import { AxiovaLogoMark } from "./AxiovaLogoMark";
 import {
   X,
   Mail,
@@ -217,10 +217,10 @@ export default function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps
         {/* Header (solid opaque, aman di bawah status bar / Dynamic Island) */}
         <div className="relative z-30 shrink-0 flex items-start justify-between gap-3 pt-[max(0.875rem,env(safe-area-inset-top))] pb-3 px-4 md:p-0 md:pb-5 bg-[#f9f9f8] dark:bg-[#0e0e10] md:bg-white md:dark:bg-[#161618] border-b border-zinc-200/80 dark:border-white/[0.08] md:border-b-0">
           <div className="flex items-center gap-3 min-w-0">
-            <AxiomaLogoMark className="w-8 h-8 shrink-0" />
+            <AxiovaLogoMark className="w-8 h-8 shrink-0" />
             <div className="min-w-0">
               <h2 id="auth-modal-title" className="font-heading text-[18px] font-semibold text-zinc-900 dark:text-zinc-100 tracking-[-0.015em] leading-snug">
-                {tab === "signin" ? "Masuk ke Axioma" : tab === "signup" ? "Buat Akun Axioma" : "Masuk Tanpa Sandi"}
+                {tab === "signin" ? "Masuk ke Axiova" : tab === "signup" ? "Buat Akun Axiova" : "Masuk Tanpa Sandi"}
               </h2>
               <p className="text-[13px] text-zinc-500 dark:text-zinc-400 mt-0.5 leading-relaxed">
                 Simpan riwayat percakapan di cloud dengan aman

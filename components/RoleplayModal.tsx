@@ -272,7 +272,7 @@ export const RoleplayModal: React.FC<RoleplayModalProps> = ({
       className="fixed inset-0 z-50 w-full h-[var(--app-height,100dvh)] max-w-none max-h-none m-0 p-0 bg-white dark:bg-[#0e0e10] md:bg-black/45 md:dark:bg-black/55 md:flex md:items-center md:justify-center md:p-4 overflow-hidden font-sans"
       role="dialog"
       aria-modal="true"
-      aria-label="Simulasi Roleplay Axioma"
+      aria-label="Simulasi Roleplay Axiova"
       onClick={onClose}
     >
       <div

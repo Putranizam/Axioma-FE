@@ -56,7 +56,7 @@ function buildPrintableHtml(opts: PrintableDocumentOptions): string {
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>${safeTitle} — Axioma</title>
+  <title>${safeTitle} — Axiova</title>
   <style>
     @page {
       size: A4;
@@ -231,14 +231,14 @@ function buildPrintableHtml(opts: PrintableDocumentOptions): string {
 <body>
   <main class="page">
     <header class="doc-header">
-      <div class="doc-brand">AXIOMA</div>
+      <div class="doc-brand">AXIOVA</div>
       <h1>${safeTitle}</h1>
       ${safeSubtitle ? `<p class="subtitle">${safeSubtitle}</p>` : ""}
       <div class="meta">${safeMeta ? `${safeMeta} · ` : ""}${escapePrintableHtml(generatedDate)}</div>
     </header>
     ${opts.bodyHtml}
     <footer class="doc-footer">
-      <span>Disusun dengan Axioma · axioma.my.id</span>
+      <span>Disusun dengan Axiova · axiova.my.id</span>
       <span>${escapePrintableHtml(generatedDate)}</span>
     </footer>
   </main>
@@ -414,9 +414,9 @@ export function exportStoryboardPdf(params: PrintableStoryboardParams): boolean 
   `;
 
   return openPrintableDocument({
-    title: params.title || "Storyboard Axioma Studio",
+    title: params.title || "Storyboard Axiova Studio",
     subtitle: params.synopsis,
-    meta: `Axioma Studio · ${params.scenes.length} Adegan`,
+    meta: `Axiova Studio · ${params.scenes.length} Adegan`,
     bodyHtml,
   });
 }

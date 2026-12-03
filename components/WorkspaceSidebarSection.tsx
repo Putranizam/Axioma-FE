@@ -10,13 +10,23 @@ export interface WorkspaceItem {
   createdAt: string;
 }
 
-const WORKSPACES_STORAGE_KEY = "axioma_workspaces";
-const ACTIVE_WORKSPACE_STORAGE_KEY = "axioma_active_workspace_id";
+const WORKSPACES_STORAGE_KEY = "axiova_workspaces";
+const LEGACY_WORKSPACES_STORAGE_KEY = "axioma_workspaces";
+const ACTIVE_WORKSPACE_STORAGE_KEY = "axiova_active_workspace_id";
+const LEGACY_ACTIVE_WORKSPACE_STORAGE_KEY = "axioma_active_workspace_id";
 
 export function loadWorkspaces(): WorkspaceItem[] {
   if (typeof window === "undefined") return [];
   try {
-    const raw = window.localStorage.getItem(WORKSPACES_STORAGE_KEY);
+    let raw = window.localStorage.getItem(WORKSPACES_STORAGE_KEY);
+    if (raw === null) {
+      const legacyRaw = window.localStorage.getItem(LEGACY_WORKSPACES_STORAGE_KEY);
+      if (legacyRaw !== null) {
+        window.localStorage.setItem(WORKSPACES_STORAGE_KEY, legacyRaw);
+        window.localStorage.removeItem(LEGACY_WORKSPACES_STORAGE_KEY);
+        raw = legacyRaw;
+      }
+    }
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
@@ -48,7 +58,16 @@ export function saveWorkspaces(workspaces: WorkspaceItem[]): void {
 export function loadActiveWorkspaceId(): string | null {
   if (typeof window === "undefined") return null;
   try {
-    return window.localStorage.getItem(ACTIVE_WORKSPACE_STORAGE_KEY) || null;
+    let active = window.localStorage.getItem(ACTIVE_WORKSPACE_STORAGE_KEY);
+    if (active === null) {
+      const legacyActive = window.localStorage.getItem(LEGACY_ACTIVE_WORKSPACE_STORAGE_KEY);
+      if (legacyActive !== null) {
+        window.localStorage.setItem(ACTIVE_WORKSPACE_STORAGE_KEY, legacyActive);
+        window.localStorage.removeItem(LEGACY_ACTIVE_WORKSPACE_STORAGE_KEY);
+        active = legacyActive;
+      }
+    }
+    return active || null;
   } catch {
     return null;
   }

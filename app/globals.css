@@ -212,7 +212,7 @@ code {
   }
 }
 
-#axioma-app-shell {
+#axiova-app-shell {
   transition: none !important;
   animation: none !important;
   min-height: 0 !important;
@@ -255,17 +255,17 @@ code {
   scrollbar-width: none !important;
 }
 
-/* Theme-matched Axioma brand mark: loads only the active theme PNG with zero double preload */
-.axioma-logo-mark {
+/* Theme-matched Axiova brand mark: loads only the active theme PNG with zero double preload */
+.axiova-logo-mark {
   display: inline-block;
-  background-image: url("/brand/light/axioma-logo.png");
+  background-image: url("/brand/light/axiova-logo.png");
   background-size: contain;
   background-position: center;
   background-repeat: no-repeat;
 }
 
-html.dark .axioma-logo-mark {
-  background-image: url("/brand/dark/axioma-logo.png");
+html.dark .axiova-logo-mark {
+  background-image: url("/brand/dark/axiova-logo.png");
 }
 
 /* ==========================================================================
@@ -445,7 +445,7 @@ html.dark .axioma-logo-mark {
 }
 
 /* Native iOS / macOS Smooth & Slow Enjoy Keyframes */
-@keyframes axiomaFadeUp {
+@keyframes axiovaFadeUp {
   from {
     opacity: 0;
     transform: translateY(10px);
@@ -456,7 +456,7 @@ html.dark .axioma-logo-mark {
   }
 }
 
-@keyframes axiomaScaleIn {
+@keyframes axiovaScaleIn {
   from {
     opacity: 0;
     transform: scale(0.96) translateY(4px);
@@ -467,7 +467,7 @@ html.dark .axioma-logo-mark {
   }
 }
 
-@keyframes axiomaBreathe {
+@keyframes axiovaBreathe {
   0%,
   100% {
     opacity: 0.45;
@@ -479,18 +479,18 @@ html.dark .axioma-logo-mark {
   }
 }
 
-.animate-axioma-fade-up {
-  animation: axiomaFadeUp 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+.animate-axiova-fade-up {
+  animation: axiovaFadeUp 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
   will-change: transform, opacity;
 }
 
-.animate-axioma-scale-in {
-  animation: axiomaScaleIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+.animate-axiova-scale-in {
+  animation: axiovaScaleIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
   will-change: transform, opacity;
 }
 
-.animate-axioma-breathe {
-  animation: axiomaBreathe 2s ease-in-out infinite;
+.animate-axiova-breathe {
+  animation: axiovaBreathe 2s ease-in-out infinite;
   will-change: transform, opacity;
 }
 
@@ -652,8 +652,8 @@ html.dark .axioma-logo-mark {
   .animate-user-bubble,
   .animate-ai-bubble,
   .animate-message-in,
-  .animate-axioma-fade-up,
-  .animate-axioma-scale-in,
+  .animate-axiova-fade-up,
+  .animate-axiova-scale-in,
   .animate-error-shake,
   .streaming-prose > *:last-child,
   .animate-fade-in,
@@ -666,7 +666,7 @@ html.dark .axioma-logo-mark {
     transform: none !important;
   }
 
-  .animate-axioma-breathe,
+  .animate-axiova-breathe,
   .animate-voice-bar {
     animation: breathingPulse 2.2s ease-in-out infinite !important;
     transform: none !important;

@@ -121,7 +121,7 @@ export function LanguageToneSelector({
         <div
           role="dialog"
           aria-label="Pengaturan mode berpikir dan kontrol konteks"
-          className="ios-glass absolute bottom-full left-0 mb-2 z-50 w-[min(17.5rem,calc(100vw-2rem))] max-h-[min(68vh,calc(var(--app-height,100dvh)-140px))] overflow-y-auto overscroll-y-contain [-webkit-overflow-scrolling:touch] scrollbar-none rounded-2xl p-3 bg-white/95 dark:bg-[#0e0e10]/95 border border-zinc-200 dark:border-white/[0.08] shadow-xl origin-bottom-left animate-axioma-scale-in"
+          className="ios-glass absolute bottom-full left-0 mb-2 z-50 w-[min(17.5rem,calc(100vw-2rem))] max-h-[min(68vh,calc(var(--app-height,100dvh)-140px))] overflow-y-auto overscroll-y-contain [-webkit-overflow-scrolling:touch] scrollbar-none rounded-2xl p-3 bg-white/95 dark:bg-[#0e0e10]/95 border border-zinc-200 dark:border-white/[0.08] shadow-xl origin-bottom-left animate-axiova-scale-in"
         >
           {/* Section 1: MODE BERPIKIR */}
           <div>

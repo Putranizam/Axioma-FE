@@ -1245,7 +1245,7 @@ export default function VoiceModeOverlay({
     canvas.toBlob(
       (blob) => {
         if (!blob) return;
-        const capturedFile = new File([blob], `axioma-kamera-${Date.now()}.jpg`, {
+        const capturedFile = new File([blob], `axiova-kamera-${Date.now()}.jpg`, {
           type: "image/jpeg",
         });
         onCaptureFiles?.([capturedFile]);
@@ -1324,7 +1324,7 @@ export default function VoiceModeOverlay({
 
   return (
     <div
-      aria-label="Mode Suara Langsung Axioma"
+      aria-label="Mode Suara Langsung Axiova"
       className="flex-1 flex flex-col min-h-0 overflow-hidden relative select-none animate-fade-in bg-transparent"
     >
       {/* Ambient Blue-Indigo Glow at bottom of screen */}
@@ -1531,7 +1531,7 @@ export default function VoiceModeOverlay({
                         </div>
 
                         <p className="mt-2 text-[12px] text-zinc-600 dark:text-zinc-400">
-                          Axioma dapat membuat kesalahan.
+                          Axiova dapat membuat kesalahan.
                         </p>
                       </div>
                     )}
@@ -1554,7 +1554,7 @@ export default function VoiceModeOverlay({
                   <span className="w-2 h-2 rounded-full bg-zinc-900 dark:bg-zinc-100 animate-bounce [animation-delay:-0.3s]" />
                   <span className="w-2 h-2 rounded-full bg-zinc-900 dark:bg-zinc-100 animate-bounce [animation-delay:-0.15s]" />
                   <span className="w-2 h-2 rounded-full bg-zinc-900 dark:bg-zinc-100 animate-bounce" />
-                  <span className="text-xs text-zinc-600 dark:text-zinc-400 ml-1.5">Axioma sedang berpikir...</span>
+                  <span className="text-xs text-zinc-600 dark:text-zinc-400 ml-1.5">Axiova sedang berpikir...</span>
                 </div>
               )}
             </div>
@@ -1669,7 +1669,7 @@ export default function VoiceModeOverlay({
             </div>
           )}
 
-          {/* "Ketuk untuk menyela" Capsule — ONLY visible when Axioma is speaking */}
+          {/* "Ketuk untuk menyela" Capsule — ONLY visible when Axiova is speaking */}
           {isSpeaking && (
             <div className="absolute bottom-full left-1/2 -translate-x-1/2 flex justify-center pointer-events-none z-40">
               <button
@@ -1776,12 +1776,12 @@ export default function VoiceModeOverlay({
               }}
               aria-label={
                 isSpeaking
-                  ? "Ketuk untuk menyela Axioma"
+                  ? "Ketuk untuk menyela Axiova"
                   : isMuted
                   ? "Mikrofon dibisukan"
                   : "Visualizer suara aktif"
               }
-              title={isSpeaking ? "Ketuk untuk menyela" : "Axioma mendengarkan"}
+              title={isSpeaking ? "Ketuk untuk menyela" : "Axiova mendengarkan"}
               className="w-[116px] h-[54px] rounded-full bg-[#0a0a0e] border border-white/[0.07] relative overflow-hidden flex items-end justify-center shadow-[0_0_40px_rgba(37,99,235,0.35)] cursor-pointer active:scale-[0.97] transition-transform"
             >
               {/* Layer 1: Outer Indigo Aura */}

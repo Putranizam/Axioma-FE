@@ -2,8 +2,8 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Axioma — Ruang Kerja Agen AI Cerdas",
-    short_name: "Axioma",
+    name: "Axiova",
+    short_name: "Axiova",
     description:
       "Asisten AI cerdas berbahasa Indonesia untuk penalaran strategis, penulisan profesional, dan arsitektur perangkat lunak.",
     start_url: "/",

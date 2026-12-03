@@ -3,7 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { ChevronDown, LogOut, Mail, Pencil, Settings } from "lucide-react";
-import { AxiomaLogoMark } from "../AxiomaLogoMark";
+import { AxiovaLogoMark } from "../AxiovaLogoMark";
 
 export interface ProfileSheetProps {
   isEntered: boolean;
@@ -114,9 +114,9 @@ export function ProfileSheet({
 
             <div className="flex items-center justify-between pb-3">
               <div className="flex items-center gap-2">
-                <AxiomaLogoMark className="w-5 h-5 shrink-0" />
+                <AxiovaLogoMark className="w-5 h-5 shrink-0" />
                 <span className="font-heading text-[14px] font-bold tracking-[0.06em] uppercase text-zinc-900 dark:text-zinc-100">
-                  Axioma
+                  Axiova
                 </span>
               </div>
               <button
@@ -159,7 +159,7 @@ export function ProfileSheet({
                   </span>
                   {(accountTier === "super_admin" || isUnlimited) && (
                     <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-400/30 text-[10px] font-semibold leading-none shrink-0">
-                      Axioma Team
+                      Axiova Team
                     </span>
                   )}
                 </div>

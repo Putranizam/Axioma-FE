@@ -14,12 +14,12 @@ import type {
 } from "./types";
 
 const AboutSettingsView = dynamic(
-  () => import("../AboutAxiomaModal").then((mod) => mod.AboutSettingsView),
+  () => import("../AboutAxiovaModal").then((mod) => mod.AboutSettingsView),
   { ssr: false }
 );
 
 const FeedbackSettingsView = dynamic(
-  () => import("../AboutAxiomaModal").then((mod) => mod.FeedbackSettingsView),
+  () => import("../AboutAxiovaModal").then((mod) => mod.FeedbackSettingsView),
   { ssr: false }
 );
 
@@ -145,7 +145,7 @@ export function DesktopSettingsView({
   const isProPlan = quotaPlan === "pro";
 
   return (
-    <div className="hidden md:flex flex-1 min-h-0 w-full overflow-y-auto scrollbar-none bg-[#f9f9f8] dark:bg-[#0e0e10] animate-axioma-fade-up">
+    <div className="hidden md:flex flex-1 min-h-0 w-full overflow-y-auto scrollbar-none bg-[#f9f9f8] dark:bg-[#0e0e10] animate-axiova-fade-up">
       <div className="w-full max-w-[680px] mx-auto px-6 py-8">
         {/* Editorial Flat Header */}
         <div className="border-b border-zinc-200/70 dark:border-white/[0.07] pb-4 mb-6">
@@ -174,7 +174,7 @@ export function DesktopSettingsView({
                           ? "Tema"
                           : page === "feedback"
                             ? "Kirim Masukan"
-                            : "Tentang Axioma"}
+                            : "Tentang Axiova"}
           </h1>
         </div>
 
@@ -249,7 +249,7 @@ export function DesktopSettingsView({
                 className="w-full bg-white dark:bg-[#161618] border border-zinc-200/90 dark:border-white/[0.08] focus:border-zinc-400 dark:focus:border-white/25 rounded-xl px-3.5 py-2.5 text-[14px] text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:outline-none resize-none transition-colors"
               />
               <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                Membantu Axioma menyesuaikan gaya &amp; konteks jawaban. Tersimpan lokal dan bisa
+                Membantu Axiova menyesuaikan gaya &amp; konteks jawaban. Tersimpan lokal dan bisa
                 diatur lewat Kontrol Konteks.
               </p>
             </div>
@@ -350,7 +350,7 @@ export function DesktopSettingsView({
               )}
 
               <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                Batasan &amp; aturan wajib proyek yang selalu dipatuhi Axioma di setiap percakapan
+                Batasan &amp; aturan wajib proyek yang selalu dipatuhi Axiova di setiap percakapan
                 saat aktif.
               </p>
             </div>
@@ -364,20 +364,20 @@ export function DesktopSettingsView({
                   </span>
                   {isProPlan && (
                     <span className="bg-zinc-950 text-white dark:bg-white dark:text-zinc-950 text-[10.5px] font-semibold tracking-wide px-2 py-0.5 rounded-full">
-                      Axioma Pro · Aktif
+                      Axiova Pro · Aktif
                     </span>
                   )}
                 </div>
                 <div className="text-[13.5px] leading-relaxed text-zinc-500 dark:text-zinc-400 tabular-nums">
                   {isSuperAdmin ? (
-                    <>Axioma Team · Token: ∞ Unlimited · Gambar: ∞ Unlimited</>
+                    <>Axiova Team · Token: ∞ Unlimited · Gambar: ∞ Unlimited</>
                   ) : isQuotaInitialLoading ? (
                     "Memuat kuota harian..."
                   ) : !hasLoadedQuota ? (
                     "Gagal memuat status kuota."
                   ) : isProPlan ? (
                     <>
-                      Axioma Pro · {formatCompactTokensId(remainingTokensCount)} token &amp;{" "}
+                      Axiova Pro · {formatCompactTokensId(remainingTokensCount)} token &amp;{" "}
                       {remainingImagesCount}/{dailyImageLimit} gambar tersisa hari ini.
                       {quotaExpiresAt
                         ? ` Berlaku hingga ${new Intl.DateTimeFormat("id-ID", {

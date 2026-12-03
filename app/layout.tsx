@@ -19,7 +19,7 @@ const jetbrainsMono = JetBrains_Mono({
   weight: ["400", "500"],
 });
 
-const APP_URL = (process.env.NEXT_PUBLIC_APP_URL || "https://axioma.my.id")
+const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://axiova.my.id")
   .trim()
   .replace(/\/+$/, "");
 
@@ -35,8 +35,16 @@ const BACKEND_ORIGIN = (() => {
   }
 })();
 
+const WEBSITE_JSON_LD = {
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  name: "Axiova",
+  alternateName: ["Axiova AI", "axiova.my.id"],
+  url: `${SITE_URL}/`,
+};
+
 export const metadata: Metadata = {
-  metadataBase: new URL(APP_URL),
+  metadataBase: new URL(SITE_URL),
   robots: {
     index: true,
     follow: true,
@@ -46,18 +54,18 @@ export const metadata: Metadata = {
     },
   },
   alternates: {
-    canonical: "/",
+    canonical: SITE_URL,
   },
   title: {
-    default: "Axioma — Asisten Cerdas & Studio Visual",
-    template: "%s | Axioma",
+    default: "Axiova — Asisten Cerdas & Studio Visual",
+    template: "%s — Axiova",
   },
   description:
     "Platform asisten AI terpadu untuk penalaran analitis, pemrograman, sintesis visual, dan interaksi suara real-time.",
-  applicationName: "Axioma",
+  applicationName: "Axiova",
   appleWebApp: {
     capable: true,
-    title: "Axioma",
+    title: "Axiova",
     statusBarStyle: "black-translucent",
   },
   formatDetection: {
@@ -65,27 +73,27 @@ export const metadata: Metadata = {
   },
   openGraph: {
     type: "website",
-    siteName: "Axioma",
+    siteName: "Axiova",
     locale: "id_ID",
-    title: "Axioma — Asisten Cerdas & Studio Visual",
+    title: "Axiova",
     description:
       "Platform asisten AI terpadu untuk penalaran analitis, pemrograman, dan sintesis visual.",
-    url: APP_URL,
+    url: SITE_URL,
     images: [
       {
-        url: "/og-image.png?v=2",
+        url: `${SITE_URL}/og-image.png?v=2`,
         width: 1200,
         height: 630,
-        alt: "Axioma AI Platform",
+        alt: "Axiova AI Platform",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Axioma — Asisten Cerdas & Studio Visual",
+    title: "Axiova",
     description:
       "Platform asisten AI terpadu untuk penalaran analitis, pemrograman, dan sintesis visual.",
-    images: ["/og-image.png?v=2"],
+    images: [`${SITE_URL}/og-image.png?v=2`],
   },
   icons: {
     icon: [
@@ -153,10 +161,14 @@ export default function RootLayout({
       <head>
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <link rel="dns-prefetch" href={BACKEND_ORIGIN} />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(WEBSITE_JSON_LD) }}
+        />
         {/* Note: Never load external pagead2.googlesyndication.com scripts on localhost / dev to avoid DOM hydration & removeChild conflicts */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var d=document.documentElement;var m=window.matchMedia("(prefers-color-scheme: dark)");function apply(){var t=localStorage.getItem("axioma_theme");var isDark=t==="dark"||((!t||t==="system")&&m.matches);var bg=isDark?"#0e0e10":"#f9f9f8";var bar=isDark?"black-translucent":"default";if(isDark){d.classList.add("dark");d.classList.remove("light");}else{d.classList.remove("dark");d.classList.add("light");}d.style.colorScheme=isDark?"dark":"light";d.style.backgroundColor=bg;if(document.body){document.body.style.backgroundColor=bg;}var metas=document.querySelectorAll('meta[name="theme-color"]');if(metas.length>0){metas.forEach(function(el){el.setAttribute("content",bg);});}else{var el=document.createElement("meta");el.name="theme-color";el.setAttribute("content",bg);document.head.appendChild(el);}var ap=document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');if(ap){ap.setAttribute("content",bar);}else{var apel=document.createElement("meta");apel.name="apple-mobile-web-app-status-bar-style";apel.setAttribute("content",bar);document.head.appendChild(apel);}}apply();if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",apply,{once:true});}if(m&&m.addEventListener){m.addEventListener("change",function(){var t=localStorage.getItem("axioma_theme");if(!t||t==="system"){apply();}});}else if(m&&m.addListener){m.addListener(function(){var t=localStorage.getItem("axioma_theme");if(!t||t==="system"){apply();}});}}catch(e){}})();`,
+            __html: `(function(){try{var d=document.documentElement;var m=window.matchMedia("(prefers-color-scheme: dark)");var oldT=localStorage.getItem("axioma_theme");if(oldT!==null){if(localStorage.getItem("axiova_theme")===null){localStorage.setItem("axiova_theme",oldT);}localStorage.removeItem("axioma_theme");}function apply(){var t=localStorage.getItem("axiova_theme");var isDark=t==="dark"||((!t||t==="system")&&m.matches);var bg=isDark?"#0e0e10":"#f9f9f8";var bar=isDark?"black-translucent":"default";if(isDark){d.classList.add("dark");d.classList.remove("light");}else{d.classList.remove("dark");d.classList.add("light");}d.style.colorScheme=isDark?"dark":"light";d.style.backgroundColor=bg;if(document.body){document.body.style.backgroundColor=bg;}var metas=document.querySelectorAll('meta[name="theme-color"]');if(metas.length>0){metas.forEach(function(el){el.setAttribute("content",bg);});}else{var el=document.createElement("meta");el.name="theme-color";el.setAttribute("content",bg);document.head.appendChild(el);}var ap=document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');if(ap){ap.setAttribute("content",bar);}else{var apel=document.createElement("meta");apel.name="apple-mobile-web-app-status-bar-style";apel.setAttribute("content",bar);document.head.appendChild(apel);}}apply();if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",apply,{once:true});}if(m&&m.addEventListener){m.addEventListener("change",function(){var t=localStorage.getItem("axiova_theme");if(!t||t==="system"){apply();}});}else if(m&&m.addListener){m.addListener(function(){var t=localStorage.getItem("axiova_theme");if(!t||t==="system"){apply();}});}}catch(e){}})();`,
           }}
         />
       </head>

@@ -41,12 +41,12 @@ export function AiVideoCard({ src, title, aspectRatio }: AiVideoCardProps) {
   const cardWidthClass =
     (aspectRatio || "").trim() === "9:16" ? "max-w-[280px]" : "max-w-xl";
 
-  const cleanTitle = (title || "video-axioma")
+  const cleanTitle = (title || "video-axiova")
     .toLowerCase()
     .replace(/[^a-z0-9_-]/g, "-")
     .replace(/-+/g, "-")
     .replace(/^-|-$/g, "")
-    .slice(0, 36) || "video-axioma";
+    .slice(0, 36) || "video-axiova";
 
   const handleFullscreen = (e: React.MouseEvent) => {
     e.stopPropagation();

@@ -207,7 +207,7 @@ export function ContextCheckpointModal({
       />
 
       {/* Modal Sheet (Full-Screen on Mobile < md, Centered Card on Desktop >= md) */}
-      <div className="relative z-10 w-full h-[var(--app-height,100dvh)] max-w-none max-h-none m-0 rounded-none border-0 md:inset-auto md:h-auto md:max-w-[520px] md:max-h-[82dvh] md:rounded-2xl md:border md:border-zinc-200 md:dark:border-white/[0.08] bg-[#f9f9f8] md:bg-white dark:bg-[#0e0e10] md:shadow-2xl flex flex-col overflow-hidden animate-axioma-scale-in">
+      <div className="relative z-10 w-full h-[var(--app-height,100dvh)] max-w-none max-h-none m-0 rounded-none border-0 md:inset-auto md:h-auto md:max-w-[520px] md:max-h-[82dvh] md:rounded-2xl md:border md:border-zinc-200 md:dark:border-white/[0.08] bg-[#f9f9f8] md:bg-white dark:bg-[#0e0e10] md:shadow-2xl flex flex-col overflow-hidden animate-axiova-scale-in">
         {/* Header + 2-Tab Segmented Switch */}
         <div className="shrink-0 px-4 md:px-5 pt-[max(0.875rem,env(safe-area-inset-top))] md:pt-4 pb-3 border-b border-zinc-200 dark:border-white/[0.08] space-y-3">
           <div className="flex items-center justify-between gap-3">
@@ -386,10 +386,10 @@ export function ContextCheckpointModal({
               <section className="space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <label
-                    htmlFor="axioma-context-correction"
+                    htmlFor="axiova-context-correction"
                     className="text-[10px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 select-none"
                   >
-                    KOREKSI PEMAHAMAN AXIOMA
+                    KOREKSI PEMAHAMAN AXIOVA
                   </label>
                   {savedFeedback && (
                     <span className="inline-flex items-center gap-1 text-[11px] font-medium text-zinc-700 dark:text-zinc-300">
@@ -400,12 +400,12 @@ export function ContextCheckpointModal({
                 </div>
 
                 <textarea
-                  id="axioma-context-correction"
+                  id="axiova-context-correction"
                   rows={3}
                   maxLength={800}
                   value={correctionDraft}
                   onChange={(e) => setCorrectionDraft(e.target.value)}
-                  placeholder="Ada yang salah dipahami Axioma? Tulis koreksi singkat di sini..."
+                  placeholder="Ada yang salah dipahami Axiova? Tulis koreksi singkat di sini..."
                   className="w-full rounded-xl bg-zinc-50 dark:bg-white/[0.03] border border-zinc-200 dark:border-white/[0.1] focus:border-zinc-400 dark:focus:border-white/25 px-3 py-2.5 text-base md:text-sm leading-relaxed text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-500 outline-none resize-none transition-colors"
                 />
 

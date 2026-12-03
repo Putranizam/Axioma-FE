@@ -23,14 +23,24 @@ export interface ChatContextState {
   decisions: DecisionJournalItem[];
 }
 
-const CONTEXT_STORAGE_PREFIX = "axioma_ctx_";
+const CONTEXT_STORAGE_PREFIX = "axiova_ctx_";
+const LEGACY_CONTEXT_STORAGE_PREFIX = "axioma_ctx_";
 
 export function loadChatContextState(chatId?: string | null): ChatContextState {
   if (typeof window === "undefined" || !chatId) {
     return { checkpoint: null, contextCorrection: "", decisions: [] };
   }
   try {
-    const raw = window.localStorage.getItem(`${CONTEXT_STORAGE_PREFIX}${chatId}`);
+    let raw = window.localStorage.getItem(`${CONTEXT_STORAGE_PREFIX}${chatId}`);
+    if (raw === null) {
+      const legacyKey = `${LEGACY_CONTEXT_STORAGE_PREFIX}${chatId}`;
+      const legacyRaw = window.localStorage.getItem(legacyKey);
+      if (legacyRaw !== null) {
+        window.localStorage.setItem(`${CONTEXT_STORAGE_PREFIX}${chatId}`, legacyRaw);
+        window.localStorage.removeItem(legacyKey);
+        raw = legacyRaw;
+      }
+    }
     if (!raw) return { checkpoint: null, contextCorrection: "", decisions: [] };
     const parsed = JSON.parse(raw) as Partial<ChatContextState>;
     const decisions: DecisionJournalItem[] = Array.isArray(parsed.decisions)

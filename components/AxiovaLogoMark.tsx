@@ -1,24 +1,24 @@
 import React from "react";
 
-interface AxiomaLogoMarkProps {
+interface AxiovaLogoMarkProps {
   className?: string;
   size?: number;
   priority?: boolean;
 }
 
 /**
- * Logo resmi Axioma 3D Ribbon "A" dengan deteksi tema real-time berbasis CSS:
+ * Logo resmi Axiova 3D Ribbon "A" dengan deteksi tema real-time berbasis CSS:
  * - Hanya mengunduh 1 aset sesuai tema aktif (`html.dark` vs terang), tanpa double preload `<link rel="preload">`.
  * - Berpindah tema seketika tanpa flicker saat pengguna mengubah mode Terang/Gelap/Sistem.
  */
-export function AxiomaLogoMark({ className = "w-full h-full" }: AxiomaLogoMarkProps) {
+export function AxiovaLogoMark({ className = "w-full h-full" }: AxiovaLogoMarkProps) {
   return (
     <span
       role="img"
-      aria-label="Axioma"
-      className={`axioma-logo-mark shrink-0 ${className}`}
+      aria-label="Axiova"
+      className={`axiova-logo-mark shrink-0 ${className}`}
     />
   );
 }
 
-export default AxiomaLogoMark;
+export default AxiovaLogoMark;

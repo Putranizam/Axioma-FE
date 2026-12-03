@@ -9,13 +9,13 @@ import rehypeKatex from "rehype-katex";
 import "katex/dist/katex.min.css";
 import "./markdown.css";
 import {
-  sanitizeAxiomaMessageContent,
+  sanitizeAxiovaMessageContent,
   stabilizeStreamingMarkdown,
   type RetryPayloadRecord,
 } from "@/lib/sanitizeMessage";
 import { useSmoothStreamText } from "@/hooks/useSmoothStreamText";
 
-export { sanitizeAxiomaMessageContent, type RetryPayloadRecord };
+export { sanitizeAxiovaMessageContent, type RetryPayloadRecord };
 import {
   Check,
   CircleAlert,
@@ -26,14 +26,14 @@ import {
   Pencil,
   RotateCw,
 } from "lucide-react";
-import { AxiomaLogoMark } from "../AxiomaLogoMark";
+import { AxiovaLogoMark } from "../AxiovaLogoMark";
 import { MessageActionBar } from "./MessageActionBar";
 import { FollowUpChips } from "./FollowUpChips";
 import { formatCleanMediaTitle, normalizeMediaUrlForClient } from "../AiImageCard";
 import { resolveVideoClientUrl } from "../AiVideoCard";
 import { formatFileSize, type AttachmentItem } from "@/lib/attachments";
 import { formatForWhatsApp } from "@/utils/whatsappFormat";
-import type { AxiomaLensData } from "../AxiomaLensCard";
+import type { AxiovaLensData } from "../AxiovaLensCard";
 import type { AdaptiveAnswerAction } from "@/constants/language";
 
 function safeMarkdownUrlTransform(url: string): string {
@@ -62,8 +62,8 @@ const CodeBlock = dynamic(() => import("../CodeBlock").then((mod) => mod.CodeBlo
   ssr: false,
 });
 
-const AxiomaLensCard = dynamic(
-  () => import("../AxiomaLensCard").then((mod) => mod.AxiomaLensCard),
+const AxiovaLensCard = dynamic(
+  () => import("../AxiovaLensCard").then((mod) => mod.AxiovaLensCard),
   { ssr: false }
 );
 
@@ -97,7 +97,7 @@ export interface ChatMessageRecord {
   requiresAuth?: boolean;
   errorDetail?: string;
   retryPayload?: RetryPayloadRecord;
-  lensData?: AxiomaLensData;
+  lensData?: AxiovaLensData;
   imageUrl?: string;
   videoUrl?: string;
   infographicSvg?: string;
@@ -257,7 +257,7 @@ export const MessageItem = memo(function MessageItem({
     const withoutInlineDataImg = extractedInlineDataImage
       ? message.content.replace(/!\[[^\]]*\]\(data:image\/[^)\s]+\)/gi, "").trim()
       : message.content;
-    return sanitizeAxiomaMessageContent(withoutInlineDataImg);
+    return sanitizeAxiovaMessageContent(withoutInlineDataImg);
   }, [message.sender, message.isError, message.content, extractedInlineDataImage]);
 
   const renderedMarkdownContent = useMemo(() => {
@@ -268,7 +268,7 @@ export const MessageItem = memo(function MessageItem({
     const partialWithoutInlineData = displayedText.includes("data:image/")
       ? displayedText.replace(/!\[[^\]]*\]\(data:image\/[^)\s]*\)?/gi, "")
       : displayedText;
-    const cleanPartial = sanitizeAxiomaMessageContent(partialWithoutInlineData, {
+    const cleanPartial = sanitizeAxiovaMessageContent(partialWithoutInlineData, {
       preserveTrailingSpace: true,
     });
     return stabilizeStreamingMarkdown(cleanPartial, true);
@@ -475,7 +475,7 @@ export const MessageItem = memo(function MessageItem({
       },
       table({ children }) {
         return (
-          <div className="axioma-table-scroll">
+          <div className="axiova-table-scroll">
             <table>{children}</table>
           </div>
         );
@@ -616,7 +616,7 @@ export const MessageItem = memo(function MessageItem({
     return (
       <div
         style={{ animationDuration: "280ms" }}
-        className="w-full flex justify-end animate-axioma-fade-up group relative my-0 sm:my-0.5"
+        className="w-full flex justify-end animate-axiova-fade-up group relative my-0 sm:my-0.5"
       >
         <div className="flex flex-col items-end max-w-[85%] sm:max-w-[75%] lg:max-w-[70%]">
           {message.attachments && message.attachments.length > 0 && (
@@ -723,7 +723,7 @@ export const MessageItem = memo(function MessageItem({
   if (message.isError) {
     if (message.requiresAuth) {
       return (
-        <div className="flex justify-start animate-axioma-fade-up w-full">
+        <div className="flex justify-start animate-axiova-fade-up w-full">
           <div className="w-full max-w-xl rounded-2xl border border-zinc-200/90 dark:border-white/[0.1] bg-white dark:bg-[#141417] px-4 py-4 space-y-3 shadow-sm">
             <div className="flex items-start gap-2.5 text-sm">
               <CircleAlert
@@ -813,14 +813,14 @@ export const MessageItem = memo(function MessageItem({
   return (
     <div
       style={{ animationDuration: "280ms" }}
-      className="w-full flex justify-start animate-axioma-fade-up group relative"
+      className="w-full flex justify-start animate-axiova-fade-up group relative"
     >
       <div className="w-full space-y-2 sm:space-y-2.5 min-w-0">
-        {/* Axioma Identity Header */}
+        {/* Axiova Identity Header */}
         <div className="inline-flex items-center gap-2 mb-1.5 select-none">
-          <AxiomaLogoMark className="w-4 h-4 shrink-0" />
+          <AxiovaLogoMark className="w-4 h-4 shrink-0" />
           <span className="text-[13px] font-medium text-zinc-900 dark:text-zinc-300">
-            Axioma
+            Axiova
           </span>
         </div>
 
@@ -829,14 +829,14 @@ export const MessageItem = memo(function MessageItem({
             data-ai-message-id={message.id}
             onMouseUp={() => onAiTextSelect(message.id, message.content)}
           >
-            <AxiomaLensCard data={message.lensData} />
+            <AxiovaLensCard data={message.lensData} />
           </div>
         ) : (
           <div className="space-y-2">
             <div
               data-ai-message-id={message.id}
               onMouseUp={() => onAiTextSelect(message.id, message.content)}
-              className={`axioma-markdown w-full max-w-full sm:max-w-[70ch] min-w-0 font-normal text-zinc-900 dark:text-zinc-100 text-[15.5px] leading-relaxed tracking-[-0.005em] break-words transition-opacity duration-200 ${
+              className={`axiova-markdown w-full max-w-full sm:max-w-[70ch] min-w-0 font-normal text-zinc-900 dark:text-zinc-100 text-[15.5px] leading-relaxed tracking-[-0.005em] break-words transition-opacity duration-200 ${
                 isVisuallyStreaming ? "streaming-prose" : ""
               }`}
             >

@@ -5,7 +5,7 @@ export interface RetryPayloadRecord {
   regenerate?: boolean;
 }
 
-export function sanitizeAxiomaMessageContent(
+export function sanitizeAxiovaMessageContent(
   raw: string,
   options?: { preserveTrailingSpace?: boolean }
 ): string {

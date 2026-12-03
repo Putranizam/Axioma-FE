@@ -72,19 +72,19 @@ export async function POST(req: NextRequest) {
     const receiverEmail = (
       process.env.FEEDBACK_RECEIVER_EMAIL ||
       smtpUser ||
-      "axiomamyid@gmail.com"
+      "support@axiova.my.id"
     ).trim();
 
     const timestamp = formatWibString();
     const replyToAddress =
       cleanEmail && cleanEmail.includes("@") ? cleanEmail : smtpUser || receiverEmail;
-    const subject = `[Axioma ${cleanCategory}] Masukan dari ${cleanName || "Pengguna"} — ${timestamp}`;
+    const subject = `[Axiova ${cleanCategory}] Masukan dari ${cleanName || "Pengguna"} — ${timestamp}`;
 
     const htmlBody = `
       <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 560px; margin: 0 auto; background: #0d0d10; color: #f4f4f5; border-radius: 20px; border: 1px solid #27272a; padding: 28px;">
         <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #27272a; padding-bottom: 16px; margin-bottom: 20px;">
           <div>
-            <h2 style="margin: 0; font-size: 18px; color: #ffffff;">Masukan Pengguna Axioma</h2>
+            <h2 style="margin: 0; font-size: 18px; color: #ffffff;">Masukan Pengguna Axiova</h2>
             <p style="margin: 4px 0 0; font-size: 12px; color: #a1a1aa;">Diterima pada ${escapeHtml(timestamp)} WIB</p>
           </div>
           <span style="background: #27272a; color: #e4e4e7; padding: 5px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;">${escapeHtml(cleanCategory)}</span>
@@ -112,7 +112,7 @@ export async function POST(req: NextRequest) {
         });
 
         await transporter.sendMail({
-          from: `"Axioma Feedback Center" <${smtpUser}>`,
+          from: `"Axiova Feedback Center" <${smtpUser}>`,
           to: receiverEmail,
           replyTo: replyToAddress,
           subject,

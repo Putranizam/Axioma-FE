@@ -9,7 +9,7 @@ export type DesktopSettingsPageId =
   | "feedback"
   | "about";
 
-export type SettingsAgentId = "axioma-pro" | "axioma-omni" | "axioma-architect";
+export type SettingsAgentId = "axiova-pro" | "axiova-omni" | "axiova-architect";
 
 export interface SettingsAgentOption {
   id: SettingsAgentId;

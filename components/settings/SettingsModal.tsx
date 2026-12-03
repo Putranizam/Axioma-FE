@@ -21,7 +21,7 @@ import {
   User,
   X,
 } from "lucide-react";
-import { AXIOMA_APP_VERSION, formatTokenNumber } from "@/constants/appInfo";
+import { AXIOVA_APP_VERSION, formatTokenNumber } from "@/constants/appInfo";
 import { formatCompactTokensId } from "../UpgradeModal";
 import { TokenUsageDiagram } from "./TokenUsageDiagram";
 import type {
@@ -32,12 +32,12 @@ import type {
 } from "./types";
 
 const AboutSettingsView = dynamic(
-  () => import("../AboutAxiomaModal").then((mod) => mod.AboutSettingsView),
+  () => import("../AboutAxiovaModal").then((mod) => mod.AboutSettingsView),
   { ssr: false }
 );
 
 const FeedbackSettingsView = dynamic(
-  () => import("../AboutAxiomaModal").then((mod) => mod.FeedbackSettingsView),
+  () => import("../AboutAxiovaModal").then((mod) => mod.FeedbackSettingsView),
   { ssr: false }
 );
 
@@ -349,7 +349,7 @@ export function SettingsModal({
                               <span className="h-4 w-12 rounded-full bg-zinc-200/80 dark:bg-white/[0.08] animate-pulse" />
                             ) : isProPlan ? (
                               <span className="bg-zinc-950 text-white dark:bg-white dark:text-zinc-950 text-[10px] font-semibold tracking-wider uppercase px-2 py-0.5 rounded-full">
-                                Axioma Pro · Aktif
+                                Axiova Pro · Aktif
                               </span>
                             ) : (
                               <span className="border border-zinc-300 dark:border-zinc-700 text-zinc-600 dark:text-zinc-400 text-[10px] font-medium uppercase px-1.5 py-0.5 rounded">
@@ -359,13 +359,13 @@ export function SettingsModal({
                           </div>
                           <p className="text-[11.5px] text-zinc-500 dark:text-zinc-400 leading-relaxed tabular-nums">
                             {isSuperAdmin
-                              ? "Axioma Team · Token: ∞ Unlimited · Gambar: ∞ Unlimited"
+                              ? "Axiova Team · Token: ∞ Unlimited · Gambar: ∞ Unlimited"
                               : isQuotaInitialLoading
                               ? "Memuat kuota harian..."
                               : !hasLoadedQuota
                                 ? "Gagal memuat status kuota."
                                 : isProPlan
-                                  ? `Axioma Pro · ${formatCompactTokensId(remainingTokensCount)} token · ${remainingImagesCount}/${dailyImageLimit} gambar tersisa · Reset ${quotaResetLabel}`
+                                  ? `Axiova Pro · ${formatCompactTokensId(remainingTokensCount)} token · ${remainingImagesCount}/${dailyImageLimit} gambar tersisa · Reset ${quotaResetLabel}`
                                   : `Pengguna · ${formatCompactTokensId(remainingTokensCount)} token · ${remainingImagesCount}/${dailyImageLimit} gambar tersisa · Reset ${quotaResetLabel}`}
                           </p>
                           {!isSuperAdmin && (
@@ -843,7 +843,7 @@ export function SettingsModal({
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
                       <span className="text-[13px] md:text-xs leading-relaxed text-zinc-500 dark:text-zinc-400 whitespace-nowrap max-w-[140px] md:max-w-[90px] truncate">
-                        {availableAgents.find((a) => a.id === defaultAgentId)?.name || "Axioma Pro"}
+                        {availableAgents.find((a) => a.id === defaultAgentId)?.name || "Axiova Pro"}
                       </span>
                       <ChevronRight
                         className={`w-5 h-5 md:w-3.5 md:h-3.5 text-zinc-400 shrink-0 transition-transform ${
@@ -1119,7 +1119,7 @@ export function SettingsModal({
                     </div>
                   </button>
 
-                  {/* 2) Tentang Axioma */}
+                  {/* 2) Tentang Axiova */}
                   <button
                     type="button"
                     onClick={() => {
@@ -1137,12 +1137,12 @@ export function SettingsModal({
                         strokeWidth={1.75}
                       />
                       <span className="text-[15px] font-medium leading-snug text-zinc-900 dark:text-zinc-100 md:text-[13.5px] md:font-normal md:text-zinc-800 md:dark:text-zinc-200 truncate">
-                        Tentang Axioma
+                        Tentang Axiova
                       </span>
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
                       <span className="text-[13px] md:text-xs leading-relaxed text-zinc-500 dark:text-zinc-400 whitespace-nowrap">
-                        {AXIOMA_APP_VERSION}
+                        {AXIOVA_APP_VERSION}
                       </span>
                       <ChevronRight className="w-5 h-5 md:w-3.5 md:h-3.5 text-zinc-400 group-hover:text-zinc-700 dark:text-zinc-500 dark:group-hover:text-zinc-300 transition-colors shrink-0" />
                     </div>
@@ -1154,7 +1154,7 @@ export function SettingsModal({
               <div className="w-full rounded-none md:rounded-xl bg-white/80 dark:bg-transparent md:bg-zinc-50/90 md:dark:bg-white/[0.03] border-y md:border border-zinc-200/70 dark:border-white/[0.06] px-4 py-4 md:p-3 space-y-2 md:mx-1 md:w-auto">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-semibold text-zinc-900 dark:text-zinc-100 tracking-tight">
-                    Apa yang Baru ({AXIOMA_APP_VERSION})
+                    Apa yang Baru ({AXIOVA_APP_VERSION})
                   </span>
                   <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-md border border-zinc-200 dark:border-white/10 text-zinc-500 dark:text-zinc-400">
                     Beta
@@ -1174,7 +1174,7 @@ export function SettingsModal({
                     <span className="mt-1.5 w-1 h-1 rounded-full bg-zinc-400 dark:bg-zinc-500 shrink-0" />
                     <span>
                       <strong className="font-medium text-zinc-900 dark:text-zinc-100">
-                        Axioma Lens:
+                        Axiova Lens:
                       </strong>{" "}
                       Analisis 2 sisi pro, kontra, dan celah pakai{" "}
                       <code className="font-mono text-[10.5px]">/lens</code>.
@@ -1226,7 +1226,7 @@ export function SettingsModal({
 
               {/* Clean Version Footer (Mobile only) */}
               <div className="md:hidden px-4 pt-2 pb-1 text-center text-xs text-zinc-500 space-y-1">
-                <div>Axioma {AXIOMA_APP_VERSION}</div>
+                <div>Axiova {AXIOVA_APP_VERSION}</div>
                 <div className="text-[11px] leading-relaxed">
                   Riwayat percakapan tersimpan secara aman di peramban perangkat ini.
                 </div>
