@@ -7,9 +7,9 @@ interface AxiovaLogoMarkProps {
 }
 
 /**
- * Logo resmi Axiova 3D Ribbon "A" dengan deteksi tema real-time berbasis CSS:
- * - Hanya mengunduh 1 aset sesuai tema aktif (`html.dark` vs terang), tanpa double preload `<link rel="preload">`.
- * - Berpindah tema seketika tanpa flicker saat pengguna mengubah mode Terang/Gelap/Sistem.
+ * Komponen logo terpusat (Single Source of Truth) Axiova:
+ * - Merender `/logo.svg` (100% transparan, vektor tajam di semua ukuran layar) secara in-place
+ *   tanpa mengubah dimensi maupun tata letak komponen pemanggil.
  */
 export function AxiovaLogoMark({ className = "w-full h-full" }: AxiovaLogoMarkProps) {
   return (

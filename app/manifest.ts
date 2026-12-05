@@ -13,6 +13,12 @@ export default function manifest(): MetadataRoute.Manifest {
     lang: "id",
     icons: [
       {
+        src: "/logo.svg",
+        sizes: "any",
+        type: "image/svg+xml",
+        purpose: "any",
+      },
+      {
         src: "/favicon.ico",
         sizes: "48x48 96x96",
         type: "image/x-icon",

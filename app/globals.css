@@ -255,17 +255,18 @@ code {
   scrollbar-width: none !important;
 }
 
-/* Theme-matched Axiova brand mark: loads only the active theme PNG with zero double preload */
+/* Single Source of Truth Axiova transparent SVG mark (/logo.svg) */
 .axiova-logo-mark {
   display: inline-block;
-  background-image: url("/brand/light/axiova-logo.png");
+  background-image: url("/logo.svg");
   background-size: contain;
   background-position: center;
   background-repeat: no-repeat;
+  filter: drop-shadow(0 0.5px 1px rgba(67, 56, 202, 0.28));
 }
 
 html.dark .axiova-logo-mark {
-  background-image: url("/brand/dark/axiova-logo.png");
+  filter: none;
 }
 
 /* ==========================================================================
