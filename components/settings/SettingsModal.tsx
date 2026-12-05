@@ -25,7 +25,7 @@ import {
   User,
   X,
 } from "lucide-react";
-import { AXIOVA_APP_VERSION, formatTokenNumber } from "@/constants/appInfo";
+import { formatTokenNumber } from "@/constants/appInfo";
 import { formatCompactTokensId } from "../UpgradeModal";
 import { TokenUsageDiagram } from "./TokenUsageDiagram";
 import type {
@@ -1119,62 +1119,83 @@ export function SettingsModal({
                       <ChevronRight className="w-5 h-5 md:w-3.5 md:h-3.5 text-zinc-400 group-hover:text-zinc-700 dark:text-zinc-500 dark:group-hover:text-zinc-300 transition-colors shrink-0" />
                     </div>
                   </button>
+
+                  {/* 2) Tentang Axiova */}
+                  <Link
+                    href="/about"
+                    onClick={onClose}
+                    className="w-full px-4 py-4 min-h-[54px] rounded-none flex items-center justify-between gap-3 text-left hover:bg-zinc-50 dark:hover:bg-white/[0.04] transition-colors cursor-pointer group no-underline md:px-3 md:py-2 md:min-h-0 md:rounded-xl md:text-[13.5px] md:text-zinc-800 md:dark:text-zinc-200 md:hover:bg-zinc-100 md:dark:hover:bg-white/[0.06] md:duration-150"
+                  >
+                    <div className="flex items-center min-w-0">
+                      <Info
+                        className="w-5 h-5 text-zinc-600 dark:text-zinc-300 mr-4 md:w-4 md:h-4 md:text-zinc-500 md:dark:text-zinc-400 md:mr-3 shrink-0"
+                        strokeWidth={1.75}
+                      />
+                      <span className="text-[15px] font-medium leading-snug text-zinc-900 dark:text-zinc-100 md:text-[13.5px] md:font-normal md:text-zinc-800 md:dark:text-zinc-200 truncate">
+                        Tentang Axiova
+                      </span>
+                    </div>
+                    <ChevronRight className="w-5 h-5 md:w-3.5 md:h-3.5 text-zinc-400 group-hover:text-zinc-700 dark:text-zinc-500 dark:group-hover:text-zinc-300 transition-colors shrink-0" />
+                  </Link>
+
+                  {/* 3) Kebijakan Privasi */}
+                  <Link
+                    href="/privacy-policy"
+                    onClick={onClose}
+                    className="w-full px-4 py-4 min-h-[54px] rounded-none flex items-center justify-between gap-3 text-left hover:bg-zinc-50 dark:hover:bg-white/[0.04] transition-colors cursor-pointer group no-underline md:px-3 md:py-2 md:min-h-0 md:rounded-xl md:text-[13.5px] md:text-zinc-800 md:dark:text-zinc-200 md:hover:bg-zinc-100 md:dark:hover:bg-white/[0.06] md:duration-150"
+                  >
+                    <div className="flex items-center min-w-0">
+                      <ShieldCheck
+                        className="w-5 h-5 text-zinc-600 dark:text-zinc-300 mr-4 md:w-4 md:h-4 md:text-zinc-500 md:dark:text-zinc-400 md:mr-3 shrink-0"
+                        strokeWidth={1.75}
+                      />
+                      <span className="text-[15px] font-medium leading-snug text-zinc-900 dark:text-zinc-100 md:text-[13.5px] md:font-normal md:text-zinc-800 md:dark:text-zinc-200 truncate">
+                        Kebijakan Privasi
+                      </span>
+                    </div>
+                    <ChevronRight className="w-5 h-5 md:w-3.5 md:h-3.5 text-zinc-400 group-hover:text-zinc-700 dark:text-zinc-500 dark:group-hover:text-zinc-300 transition-colors shrink-0" />
+                  </Link>
+
+                  {/* 4) Syarat & Ketentuan */}
+                  <Link
+                    href="/terms"
+                    onClick={onClose}
+                    className="w-full px-4 py-4 min-h-[54px] rounded-none flex items-center justify-between gap-3 text-left hover:bg-zinc-50 dark:hover:bg-white/[0.04] transition-colors cursor-pointer group no-underline md:px-3 md:py-2 md:min-h-0 md:rounded-xl md:text-[13.5px] md:text-zinc-800 md:dark:text-zinc-200 md:hover:bg-zinc-100 md:dark:hover:bg-white/[0.06] md:duration-150"
+                  >
+                    <div className="flex items-center min-w-0">
+                      <FileText
+                        className="w-5 h-5 text-zinc-600 dark:text-zinc-300 mr-4 md:w-4 md:h-4 md:text-zinc-500 md:dark:text-zinc-400 md:mr-3 shrink-0"
+                        strokeWidth={1.75}
+                      />
+                      <span className="text-[15px] font-medium leading-snug text-zinc-900 dark:text-zinc-100 md:text-[13.5px] md:font-normal md:text-zinc-800 md:dark:text-zinc-200 truncate">
+                        Syarat &amp; Ketentuan
+                      </span>
+                    </div>
+                    <ChevronRight className="w-5 h-5 md:w-3.5 md:h-3.5 text-zinc-400 group-hover:text-zinc-700 dark:text-zinc-500 dark:group-hover:text-zinc-300 transition-colors shrink-0" />
+                  </Link>
+
+                  {/* 5) Hubungi Kami */}
+                  <Link
+                    href="/contact"
+                    onClick={onClose}
+                    className="w-full px-4 py-4 min-h-[54px] rounded-none flex items-center justify-between gap-3 text-left hover:bg-zinc-50 dark:hover:bg-white/[0.04] transition-colors cursor-pointer group no-underline md:px-3 md:py-2 md:min-h-0 md:rounded-xl md:text-[13.5px] md:text-zinc-800 md:dark:text-zinc-200 md:hover:bg-zinc-100 md:dark:hover:bg-white/[0.06] md:duration-150"
+                  >
+                    <div className="flex items-center min-w-0">
+                      <Mail
+                        className="w-5 h-5 text-zinc-600 dark:text-zinc-300 mr-4 md:w-4 md:h-4 md:text-zinc-500 md:dark:text-zinc-400 md:mr-3 shrink-0"
+                        strokeWidth={1.75}
+                      />
+                      <span className="text-[15px] font-medium leading-snug text-zinc-900 dark:text-zinc-100 md:text-[13.5px] md:font-normal md:text-zinc-800 md:dark:text-zinc-200 truncate">
+                        Hubungi Kami
+                      </span>
+                    </div>
+                    <ChevronRight className="w-5 h-5 md:w-3.5 md:h-3.5 text-zinc-400 group-hover:text-zinc-700 dark:text-zinc-500 dark:group-hover:text-zinc-300 transition-colors shrink-0" />
+                  </Link>
                 </div>
               </div>
 
-              {/* Stage 10B: Apa yang Baru */}
-              <div className="w-full rounded-none md:rounded-xl bg-white/80 dark:bg-transparent md:bg-zinc-50/90 md:dark:bg-white/[0.03] border-y md:border border-zinc-200/70 dark:border-white/[0.06] px-4 py-4 md:p-3 space-y-2 md:mx-1 md:w-auto">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-zinc-900 dark:text-zinc-100 tracking-tight">
-                    Apa yang Baru
-                  </span>
-                  <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-md border border-zinc-200 dark:border-white/10 text-zinc-500 dark:text-zinc-400">
-                    {AXIOVA_APP_VERSION}
-                  </span>
-                </div>
-                <ul className="space-y-1.5 text-[11.5px] leading-relaxed text-zinc-600 dark:text-zinc-300">
-                  <li className="flex items-start gap-2">
-                    <span className="mt-1.5 w-1 h-1 rounded-full bg-zinc-400 dark:bg-zinc-500 shrink-0" />
-                    <span>
-                      <strong className="font-medium text-zinc-900 dark:text-zinc-100">
-                        Bedah PDF:
-                      </strong>{" "}
-                      Ringkas dokumen, istilah kunci, &amp; prediksi pertanyaan kritis.
-                    </span>
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <span className="mt-1.5 w-1 h-1 rounded-full bg-zinc-400 dark:bg-zinc-500 shrink-0" />
-                    <span>
-                      <strong className="font-medium text-zinc-900 dark:text-zinc-100">
-                        Axiova Lens:
-                      </strong>{" "}
-                      Analisis 2 sisi pro, kontra, dan celah pakai{" "}
-                      <code className="font-mono text-[10.5px]">/lens</code>.
-                    </span>
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <span className="mt-1.5 w-1 h-1 rounded-full bg-zinc-400 dark:bg-zinc-500 shrink-0" />
-                    <span>
-                      <strong className="font-medium text-zinc-900 dark:text-zinc-100">
-                        Roleplay + Rapor:
-                      </strong>{" "}
-                      Simulasi sidang, HRD, atau negosiasi dengan ekspor PDF.
-                    </span>
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <span className="mt-1.5 w-1 h-1 rounded-full bg-zinc-400 dark:bg-zinc-500 shrink-0" />
-                    <span>
-                      <strong className="font-medium text-zinc-900 dark:text-zinc-100">
-                        Kontrol Konteks:
-                      </strong>{" "}
-                      Atur riwayat, profil, mode privat, dan kunci syarat proyek.
-                    </span>
-                  </li>
-                </ul>
-              </div>
-
-              {/* Grup 4: Hapus semua percakapan */}
-              <div className="w-full rounded-none bg-white/80 dark:bg-transparent border-y border-red-200/70 dark:border-red-500/15 hover:bg-red-50/70 dark:hover:bg-red-500/[0.06] transition overflow-hidden md:bg-transparent md:dark:bg-transparent md:border-0 md:border-t md:border-zinc-200/70 md:dark:border-white/[0.08] md:rounded-none md:mt-1 md:pt-1 md:hover:bg-transparent md:dark:hover:bg-transparent">
+              {/* Grup 4: Hapus semua percakapan (Aksi Destruktif Terisolasi) */}
+              <div className="w-full rounded-none bg-white/80 dark:bg-transparent border-y border-red-200/70 dark:border-red-500/15 hover:bg-red-50/70 dark:hover:bg-red-500/[0.06] transition overflow-hidden md:bg-transparent md:dark:bg-transparent md:border-0 md:border-t md:border-zinc-200/70 md:dark:border-white/[0.08] md:rounded-none md:mt-1.5 md:pt-1.5 md:hover:bg-transparent md:dark:hover:bg-transparent">
                 <button
                   type="button"
                   onClick={() => {
@@ -1196,88 +1217,9 @@ export function SettingsModal({
                 </button>
               </div>
 
-              {/* Grup 5: Tentang & Legal (Paling Bawah) */}
-              <div className="w-full border-t border-zinc-200/70 dark:border-white/[0.08] pt-3 md:mt-1 md:pt-2">
-                <div className="w-full text-[11px] font-semibold uppercase tracking-[0.08em] text-zinc-500 dark:text-zinc-400 px-4 pb-1.5 md:font-medium md:normal-case md:tracking-normal md:px-3 md:pb-1">
-                  Tentang &amp; Legal
-                </div>
-                <nav
-                  aria-label="Tentang dan dokumen legal Axiova"
-                  className="w-full rounded-none bg-white/80 dark:bg-transparent border-y border-zinc-200/70 dark:border-white/[0.06] divide-y divide-zinc-200/70 dark:divide-white/[0.06] overflow-hidden md:bg-transparent md:dark:bg-transparent md:border-0 md:rounded-none md:divide-y-0 md:space-y-0.5"
-                >
-                  <Link
-                    href="/about"
-                    onClick={onClose}
-                    className="w-full px-4 py-3.5 min-h-[52px] rounded-none flex items-center justify-between gap-3 text-left hover:bg-zinc-50 dark:hover:bg-white/[0.04] transition-colors cursor-pointer group no-underline md:px-3 md:py-2 md:min-h-0 md:rounded-xl md:text-[13.5px] md:text-zinc-800 md:dark:text-zinc-200 md:hover:bg-zinc-100 md:dark:hover:bg-white/[0.06] md:duration-150"
-                  >
-                    <div className="flex items-center min-w-0">
-                      <Info
-                        className="w-5 h-5 text-zinc-600 dark:text-zinc-300 mr-4 md:w-4 md:h-4 md:text-zinc-500 md:dark:text-zinc-400 md:mr-3 shrink-0"
-                        strokeWidth={1.75}
-                      />
-                      <span className="text-[15px] font-medium leading-snug text-zinc-900 dark:text-zinc-100 md:text-[13.5px] md:font-normal md:text-zinc-800 md:dark:text-zinc-200 truncate">
-                        Tentang Axiova
-                      </span>
-                    </div>
-                    <ChevronRight className="w-5 h-5 md:w-3.5 md:h-3.5 text-zinc-400 group-hover:text-zinc-700 dark:text-zinc-500 dark:group-hover:text-zinc-300 transition-colors shrink-0" />
-                  </Link>
-
-                  <Link
-                    href="/privacy-policy"
-                    onClick={onClose}
-                    className="w-full px-4 py-3.5 min-h-[52px] rounded-none flex items-center justify-between gap-3 text-left hover:bg-zinc-50 dark:hover:bg-white/[0.04] transition-colors cursor-pointer group no-underline md:px-3 md:py-2 md:min-h-0 md:rounded-xl md:text-[13.5px] md:text-zinc-800 md:dark:text-zinc-200 md:hover:bg-zinc-100 md:dark:hover:bg-white/[0.06] md:duration-150"
-                  >
-                    <div className="flex items-center min-w-0">
-                      <ShieldCheck
-                        className="w-5 h-5 text-zinc-600 dark:text-zinc-300 mr-4 md:w-4 md:h-4 md:text-zinc-500 md:dark:text-zinc-400 md:mr-3 shrink-0"
-                        strokeWidth={1.75}
-                      />
-                      <span className="text-[15px] font-medium leading-snug text-zinc-900 dark:text-zinc-100 md:text-[13.5px] md:font-normal md:text-zinc-800 md:dark:text-zinc-200 truncate">
-                        Kebijakan Privasi
-                      </span>
-                    </div>
-                    <ChevronRight className="w-5 h-5 md:w-3.5 md:h-3.5 text-zinc-400 group-hover:text-zinc-700 dark:text-zinc-500 dark:group-hover:text-zinc-300 transition-colors shrink-0" />
-                  </Link>
-
-                  <Link
-                    href="/terms"
-                    onClick={onClose}
-                    className="w-full px-4 py-3.5 min-h-[52px] rounded-none flex items-center justify-between gap-3 text-left hover:bg-zinc-50 dark:hover:bg-white/[0.04] transition-colors cursor-pointer group no-underline md:px-3 md:py-2 md:min-h-0 md:rounded-xl md:text-[13.5px] md:text-zinc-800 md:dark:text-zinc-200 md:hover:bg-zinc-100 md:dark:hover:bg-white/[0.06] md:duration-150"
-                  >
-                    <div className="flex items-center min-w-0">
-                      <FileText
-                        className="w-5 h-5 text-zinc-600 dark:text-zinc-300 mr-4 md:w-4 md:h-4 md:text-zinc-500 md:dark:text-zinc-400 md:mr-3 shrink-0"
-                        strokeWidth={1.75}
-                      />
-                      <span className="text-[15px] font-medium leading-snug text-zinc-900 dark:text-zinc-100 md:text-[13.5px] md:font-normal md:text-zinc-800 md:dark:text-zinc-200 truncate">
-                        Syarat &amp; Ketentuan
-                      </span>
-                    </div>
-                    <ChevronRight className="w-5 h-5 md:w-3.5 md:h-3.5 text-zinc-400 group-hover:text-zinc-700 dark:text-zinc-500 dark:group-hover:text-zinc-300 transition-colors shrink-0" />
-                  </Link>
-
-                  <Link
-                    href="/contact"
-                    onClick={onClose}
-                    className="w-full px-4 py-3.5 min-h-[52px] rounded-none flex items-center justify-between gap-3 text-left hover:bg-zinc-50 dark:hover:bg-white/[0.04] transition-colors cursor-pointer group no-underline md:px-3 md:py-2 md:min-h-0 md:rounded-xl md:text-[13.5px] md:text-zinc-800 md:dark:text-zinc-200 md:hover:bg-zinc-100 md:dark:hover:bg-white/[0.06] md:duration-150"
-                  >
-                    <div className="flex items-center min-w-0">
-                      <Mail
-                        className="w-5 h-5 text-zinc-600 dark:text-zinc-300 mr-4 md:w-4 md:h-4 md:text-zinc-500 md:dark:text-zinc-400 md:mr-3 shrink-0"
-                        strokeWidth={1.75}
-                      />
-                      <span className="text-[15px] font-medium leading-snug text-zinc-900 dark:text-zinc-100 md:text-[13.5px] md:font-normal md:text-zinc-800 md:dark:text-zinc-200 truncate">
-                        Hubungi Kami
-                      </span>
-                    </div>
-                    <ChevronRight className="w-5 h-5 md:w-3.5 md:h-3.5 text-zinc-400 group-hover:text-zinc-700 dark:text-zinc-500 dark:group-hover:text-zinc-300 transition-colors shrink-0" />
-                  </Link>
-                </nav>
-
-                {/* Subtle Brand Micro-Footer */}
-                <div className="px-4 pt-3 pb-1 md:px-3 md:pt-2 md:pb-0.5 text-center md:text-left text-xs text-zinc-400 dark:text-zinc-500 select-none">
-                  Axiova · axiova.my.id
-                </div>
+              {/* Subtle Brand Micro-Footer (Paling Bawah) */}
+              <div className="px-4 pt-1 pb-1 md:px-3 md:pt-1.5 md:pb-1 text-center md:text-left text-xs text-zinc-400 dark:text-zinc-500 select-none">
+                Axiova · axiova.my.id
               </div>
             </div>
           </>
