@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import dynamic from "next/dynamic";
@@ -173,15 +173,69 @@ export function SettingsModal({
 }: SettingsModalProps) {
   const isProPlan = quotaPlan === "pro";
   const [isAboutOpen, setIsAboutOpen] = useState(false);
+  const [aboutFlyoutPos, setAboutFlyoutPos] = useState<{
+    left: number;
+    bottom: number;
+  } | null>(null);
+  const aboutButtonRef = useRef<HTMLButtonElement>(null);
+  const aboutFlyoutRef = useRef<HTMLDivElement>(null);
+
+  const updateAboutFlyoutPosition = useCallback(() => {
+    if (typeof window === "undefined" || window.innerWidth < 640) {
+      setAboutFlyoutPos(null);
+      return;
+    }
+    const btn = aboutButtonRef.current;
+    if (!btn) return;
+    const rect = btn.getBoundingClientRect();
+    const flyoutWidth = 232;
+    const left = Math.min(rect.right + 8, window.innerWidth - flyoutWidth - 12);
+    const rawBottom = window.innerHeight - rect.bottom - 8;
+    const bottom = Math.max(12, Math.min(rawBottom, window.innerHeight - 210));
+    setAboutFlyoutPos({ left, bottom });
+  }, []);
 
   useEffect(() => {
     if (!isEntered) {
       setIsAboutOpen(false);
+      setAboutFlyoutPos(null);
       if (settingsView !== "main") {
         onChangeSettingsView("main");
       }
     }
   }, [isEntered, settingsView, onChangeSettingsView]);
+
+  useEffect(() => {
+    if (!isAboutOpen) return;
+    updateAboutFlyoutPosition();
+    const handleOutside = (e: MouseEvent | TouchEvent) => {
+      const target = e.target as Node | null;
+      if (!target) return;
+      if (
+        aboutFlyoutRef.current?.contains(target) ||
+        aboutButtonRef.current?.contains(target)
+      ) {
+        return;
+      }
+      setIsAboutOpen(false);
+    };
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.stopPropagation();
+        setIsAboutOpen(false);
+      }
+    };
+    window.addEventListener("resize", updateAboutFlyoutPosition);
+    document.addEventListener("mousedown", handleOutside);
+    document.addEventListener("touchstart", handleOutside);
+    window.addEventListener("keydown", handleKey, true);
+    return () => {
+      window.removeEventListener("resize", updateAboutFlyoutPosition);
+      document.removeEventListener("mousedown", handleOutside);
+      document.removeEventListener("touchstart", handleOutside);
+      window.removeEventListener("keydown", handleKey, true);
+    };
+  }, [isAboutOpen, updateAboutFlyoutPosition]);
 
   if (typeof document === "undefined") {
     return null;
@@ -1119,13 +1173,19 @@ export function SettingsModal({
                     </div>
                   </button>
 
-                  {/* 2) Tentang Axiova (Expandable/Accordion In-Place) */}
+                  {/* 2) Tentang Axiova (Floating Side Flyout on >= sm, Safe Inline Fallback on < sm) */}
                   <div>
                     <button
+                      ref={aboutButtonRef}
                       type="button"
                       aria-expanded={isAboutOpen}
+                      aria-haspopup="menu"
                       onClick={() => setIsAboutOpen((prev) => !prev)}
-                      className="w-full px-4 py-4 min-h-[54px] rounded-none flex items-center justify-between gap-3 text-left hover:bg-zinc-50 dark:hover:bg-white/[0.04] transition-colors cursor-pointer group md:px-3 md:py-2 md:min-h-0 md:rounded-xl md:text-[13.5px] md:text-zinc-800 md:dark:text-zinc-200 md:hover:bg-zinc-100 md:dark:hover:bg-white/[0.06] md:duration-150"
+                      className={`w-full px-4 py-4 min-h-[54px] rounded-none flex items-center justify-between gap-3 text-left transition-colors cursor-pointer group md:px-3 md:py-2 md:min-h-0 md:rounded-xl md:text-[13.5px] md:duration-150 ${
+                        isAboutOpen
+                          ? "bg-zinc-100/90 dark:bg-white/[0.08] md:text-zinc-900 md:dark:text-white"
+                          : "hover:bg-zinc-50 dark:hover:bg-white/[0.04] md:text-zinc-800 md:dark:text-zinc-200 md:hover:bg-zinc-100 md:dark:hover:bg-white/[0.06]"
+                      }`}
                     >
                       <div className="flex items-center min-w-0">
                         <Info
@@ -1136,84 +1196,78 @@ export function SettingsModal({
                           Tentang Axiova
                         </span>
                       </div>
-                      <ChevronRight
-                        className={`w-5 h-5 md:w-3.5 md:h-3.5 text-zinc-400 group-hover:text-zinc-700 dark:text-zinc-500 dark:group-hover:text-zinc-300 transition-transform duration-200 shrink-0 ${
-                          isAboutOpen ? "rotate-90" : ""
-                        }`}
-                      />
+                      <ChevronRight className="w-5 h-5 md:w-3.5 md:h-3.5 text-zinc-400 group-hover:text-zinc-700 dark:text-zinc-500 dark:group-hover:text-zinc-300 transition-colors shrink-0" />
                     </button>
 
+                    {/* Mobile (< 640px) safe inline fallback */}
                     {isAboutOpen && (
                       <nav
                         aria-label="Profil dan dokumen legal Axiova"
-                        className="mx-3 mb-2 mt-0.5 pl-3 border-l border-zinc-200/80 dark:border-white/[0.08] bg-zinc-50/70 dark:bg-white/[0.025] rounded-r-xl divide-y divide-zinc-200/60 dark:divide-white/[0.05] md:mx-2 md:mb-1 md:pl-2.5 md:divide-y-0 md:space-y-0.5 md:py-1 animate-fade-in"
+                        className="sm:hidden mx-3 mb-2 mt-0.5 pl-3 border-l border-zinc-200/80 dark:border-white/[0.08] bg-zinc-50/70 dark:bg-white/[0.025] rounded-r-xl divide-y divide-zinc-200/60 dark:divide-white/[0.05] animate-fade-in"
                       >
                         <Link
                           href="/about"
-                          onClick={onClose}
-                          className="w-full px-3 py-3 min-h-[46px] rounded-none flex items-center justify-between gap-3 text-left hover:bg-zinc-100/70 dark:hover:bg-white/[0.04] transition-colors cursor-pointer group no-underline md:px-2.5 md:py-1.5 md:min-h-0 md:rounded-lg md:text-[13px] md:text-zinc-700 md:dark:text-zinc-300"
+                          onClick={() => {
+                            setIsAboutOpen(false);
+                            onClose();
+                          }}
+                          className="w-full px-3 py-3 min-h-[46px] flex items-center justify-between gap-3 text-left hover:bg-zinc-100/70 dark:hover:bg-white/[0.04] transition-colors cursor-pointer group no-underline"
                         >
                           <div className="flex items-center min-w-0">
-                            <Info
-                              className="w-4 h-4 text-zinc-500 dark:text-zinc-400 mr-3 md:w-3.5 md:h-3.5 md:mr-2.5 shrink-0"
-                              strokeWidth={1.75}
-                            />
-                            <span className="text-[14px] font-medium leading-snug text-zinc-800 dark:text-zinc-200 md:text-[13px] md:font-normal truncate">
+                            <Info className="w-4 h-4 text-zinc-500 dark:text-zinc-400 mr-3 shrink-0" strokeWidth={1.75} />
+                            <span className="text-[14px] font-medium text-zinc-800 dark:text-zinc-200 truncate">
                               Profil Axiova
                             </span>
                           </div>
-                          <ChevronRight className="w-4 h-4 md:w-3.5 md:h-3.5 text-zinc-400 group-hover:text-zinc-700 dark:text-zinc-500 dark:group-hover:text-zinc-300 transition-colors shrink-0" />
+                          <ChevronRight className="w-4 h-4 text-zinc-400 shrink-0" />
                         </Link>
-
                         <Link
                           href="/privacy-policy"
-                          onClick={onClose}
-                          className="w-full px-3 py-3 min-h-[46px] rounded-none flex items-center justify-between gap-3 text-left hover:bg-zinc-100/70 dark:hover:bg-white/[0.04] transition-colors cursor-pointer group no-underline md:px-2.5 md:py-1.5 md:min-h-0 md:rounded-lg md:text-[13px] md:text-zinc-700 md:dark:text-zinc-300"
+                          onClick={() => {
+                            setIsAboutOpen(false);
+                            onClose();
+                          }}
+                          className="w-full px-3 py-3 min-h-[46px] flex items-center justify-between gap-3 text-left hover:bg-zinc-100/70 dark:hover:bg-white/[0.04] transition-colors cursor-pointer group no-underline"
                         >
                           <div className="flex items-center min-w-0">
-                            <ShieldCheck
-                              className="w-4 h-4 text-zinc-500 dark:text-zinc-400 mr-3 md:w-3.5 md:h-3.5 md:mr-2.5 shrink-0"
-                              strokeWidth={1.75}
-                            />
-                            <span className="text-[14px] font-medium leading-snug text-zinc-800 dark:text-zinc-200 md:text-[13px] md:font-normal truncate">
+                            <ShieldCheck className="w-4 h-4 text-zinc-500 dark:text-zinc-400 mr-3 shrink-0" strokeWidth={1.75} />
+                            <span className="text-[14px] font-medium text-zinc-800 dark:text-zinc-200 truncate">
                               Kebijakan Privasi
                             </span>
                           </div>
-                          <ChevronRight className="w-4 h-4 md:w-3.5 md:h-3.5 text-zinc-400 group-hover:text-zinc-700 dark:text-zinc-500 dark:group-hover:text-zinc-300 transition-colors shrink-0" />
+                          <ChevronRight className="w-4 h-4 text-zinc-400 shrink-0" />
                         </Link>
-
                         <Link
                           href="/terms"
-                          onClick={onClose}
-                          className="w-full px-3 py-3 min-h-[46px] rounded-none flex items-center justify-between gap-3 text-left hover:bg-zinc-100/70 dark:hover:bg-white/[0.04] transition-colors cursor-pointer group no-underline md:px-2.5 md:py-1.5 md:min-h-0 md:rounded-lg md:text-[13px] md:text-zinc-700 md:dark:text-zinc-300"
+                          onClick={() => {
+                            setIsAboutOpen(false);
+                            onClose();
+                          }}
+                          className="w-full px-3 py-3 min-h-[46px] flex items-center justify-between gap-3 text-left hover:bg-zinc-100/70 dark:hover:bg-white/[0.04] transition-colors cursor-pointer group no-underline"
                         >
                           <div className="flex items-center min-w-0">
-                            <FileText
-                              className="w-4 h-4 text-zinc-500 dark:text-zinc-400 mr-3 md:w-3.5 md:h-3.5 md:mr-2.5 shrink-0"
-                              strokeWidth={1.75}
-                            />
-                            <span className="text-[14px] font-medium leading-snug text-zinc-800 dark:text-zinc-200 md:text-[13px] md:font-normal truncate">
+                            <FileText className="w-4 h-4 text-zinc-500 dark:text-zinc-400 mr-3 shrink-0" strokeWidth={1.75} />
+                            <span className="text-[14px] font-medium text-zinc-800 dark:text-zinc-200 truncate">
                               Syarat &amp; Ketentuan
                             </span>
                           </div>
-                          <ChevronRight className="w-4 h-4 md:w-3.5 md:h-3.5 text-zinc-400 group-hover:text-zinc-700 dark:text-zinc-500 dark:group-hover:text-zinc-300 transition-colors shrink-0" />
+                          <ChevronRight className="w-4 h-4 text-zinc-400 shrink-0" />
                         </Link>
-
                         <Link
                           href="/contact"
-                          onClick={onClose}
-                          className="w-full px-3 py-3 min-h-[46px] rounded-none flex items-center justify-between gap-3 text-left hover:bg-zinc-100/70 dark:hover:bg-white/[0.04] transition-colors cursor-pointer group no-underline md:px-2.5 md:py-1.5 md:min-h-0 md:rounded-lg md:text-[13px] md:text-zinc-700 md:dark:text-zinc-300"
+                          onClick={() => {
+                            setIsAboutOpen(false);
+                            onClose();
+                          }}
+                          className="w-full px-3 py-3 min-h-[46px] flex items-center justify-between gap-3 text-left hover:bg-zinc-100/70 dark:hover:bg-white/[0.04] transition-colors cursor-pointer group no-underline"
                         >
                           <div className="flex items-center min-w-0">
-                            <Mail
-                              className="w-4 h-4 text-zinc-500 dark:text-zinc-400 mr-3 md:w-3.5 md:h-3.5 md:mr-2.5 shrink-0"
-                              strokeWidth={1.75}
-                            />
-                            <span className="text-[14px] font-medium leading-snug text-zinc-800 dark:text-zinc-200 md:text-[13px] md:font-normal truncate">
+                            <Mail className="w-4 h-4 text-zinc-500 dark:text-zinc-400 mr-3 shrink-0" strokeWidth={1.75} />
+                            <span className="text-[14px] font-medium text-zinc-800 dark:text-zinc-200 truncate">
                               Hubungi Kami
                             </span>
                           </div>
-                          <ChevronRight className="w-4 h-4 md:w-3.5 md:h-3.5 text-zinc-400 group-hover:text-zinc-700 dark:text-zinc-500 dark:group-hover:text-zinc-300 transition-colors shrink-0" />
+                          <ChevronRight className="w-4 h-4 text-zinc-400 shrink-0" />
                         </Link>
                       </nav>
                     )}
@@ -1252,6 +1306,84 @@ export function SettingsModal({
           </>
         )}
       </div>
+
+      {/* Desktop Floating Side Flyout for "Tentang Axiova" (z-[60], outside overflow container) */}
+      {isEntered && settingsView === "main" && isAboutOpen && aboutFlyoutPos && (
+        <div
+          ref={aboutFlyoutRef}
+          role="menu"
+          aria-label="Profil dan dokumen legal Axiova"
+          style={{
+            left: `${aboutFlyoutPos.left}px`,
+            bottom: `${aboutFlyoutPos.bottom}px`,
+          }}
+          className="hidden sm:block fixed z-[60] w-[232px] rounded-xl bg-white dark:bg-[#161618] border border-zinc-200/80 dark:border-white/[0.08] shadow-xl p-1.5 space-y-0.5 animate-fade-in"
+        >
+          <Link
+            href="/about"
+            role="menuitem"
+            onClick={() => {
+              setIsAboutOpen(false);
+              onClose();
+            }}
+            className="w-full px-3 py-2 rounded-lg flex items-center justify-between gap-2.5 text-[13.5px] text-zinc-800 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-white/[0.06] transition-colors cursor-pointer group no-underline"
+          >
+            <div className="flex items-center min-w-0">
+              <Info className="w-4 h-4 text-zinc-500 dark:text-zinc-400 mr-2.5 shrink-0" strokeWidth={1.75} />
+              <span className="truncate">Profil Axiova</span>
+            </div>
+            <ChevronRight className="w-3.5 h-3.5 text-zinc-400 group-hover:text-zinc-700 dark:text-zinc-500 dark:group-hover:text-zinc-300 transition-colors shrink-0" />
+          </Link>
+
+          <Link
+            href="/privacy-policy"
+            role="menuitem"
+            onClick={() => {
+              setIsAboutOpen(false);
+              onClose();
+            }}
+            className="w-full px-3 py-2 rounded-lg flex items-center justify-between gap-2.5 text-[13.5px] text-zinc-800 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-white/[0.06] transition-colors cursor-pointer group no-underline"
+          >
+            <div className="flex items-center min-w-0">
+              <ShieldCheck className="w-4 h-4 text-zinc-500 dark:text-zinc-400 mr-2.5 shrink-0" strokeWidth={1.75} />
+              <span className="truncate">Kebijakan Privasi</span>
+            </div>
+            <ChevronRight className="w-3.5 h-3.5 text-zinc-400 group-hover:text-zinc-700 dark:text-zinc-500 dark:group-hover:text-zinc-300 transition-colors shrink-0" />
+          </Link>
+
+          <Link
+            href="/terms"
+            role="menuitem"
+            onClick={() => {
+              setIsAboutOpen(false);
+              onClose();
+            }}
+            className="w-full px-3 py-2 rounded-lg flex items-center justify-between gap-2.5 text-[13.5px] text-zinc-800 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-white/[0.06] transition-colors cursor-pointer group no-underline"
+          >
+            <div className="flex items-center min-w-0">
+              <FileText className="w-4 h-4 text-zinc-500 dark:text-zinc-400 mr-2.5 shrink-0" strokeWidth={1.75} />
+              <span className="truncate">Syarat &amp; Ketentuan</span>
+            </div>
+            <ChevronRight className="w-3.5 h-3.5 text-zinc-400 group-hover:text-zinc-700 dark:text-zinc-500 dark:group-hover:text-zinc-300 transition-colors shrink-0" />
+          </Link>
+
+          <Link
+            href="/contact"
+            role="menuitem"
+            onClick={() => {
+              setIsAboutOpen(false);
+              onClose();
+            }}
+            className="w-full px-3 py-2 rounded-lg flex items-center justify-between gap-2.5 text-[13.5px] text-zinc-800 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-white/[0.06] transition-colors cursor-pointer group no-underline"
+          >
+            <div className="flex items-center min-w-0">
+              <Mail className="w-4 h-4 text-zinc-500 dark:text-zinc-400 mr-2.5 shrink-0" strokeWidth={1.75} />
+              <span className="truncate">Hubungi Kami</span>
+            </div>
+            <ChevronRight className="w-3.5 h-3.5 text-zinc-400 group-hover:text-zinc-700 dark:text-zinc-500 dark:group-hover:text-zinc-300 transition-colors shrink-0" />
+          </Link>
+        </div>
+      )}
     </div>,
     document.body
   );
