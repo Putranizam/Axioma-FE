@@ -243,9 +243,6 @@ export function SettingsModal({
                 >
                   Setelan
                 </h1>
-                <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-md border border-zinc-200 dark:border-white/10 text-zinc-500 dark:text-zinc-400">
-                  Beta
-                </span>
               </div>
               <button
                 type="button"
@@ -1129,10 +1126,10 @@ export function SettingsModal({
               <div className="w-full rounded-none md:rounded-xl bg-white/80 dark:bg-transparent md:bg-zinc-50/90 md:dark:bg-white/[0.03] border-y md:border border-zinc-200/70 dark:border-white/[0.06] px-4 py-4 md:p-3 space-y-2 md:mx-1 md:w-auto">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-semibold text-zinc-900 dark:text-zinc-100 tracking-tight">
-                    Apa yang Baru ({AXIOVA_APP_VERSION})
+                    Apa yang Baru
                   </span>
                   <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-md border border-zinc-200 dark:border-white/10 text-zinc-500 dark:text-zinc-400">
-                    Beta
+                    {AXIOVA_APP_VERSION}
                   </span>
                 </div>
                 <ul className="space-y-1.5 text-[11.5px] leading-relaxed text-zinc-600 dark:text-zinc-300">

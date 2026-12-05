@@ -1,4 +1,4 @@
-export const AXIOVA_APP_VERSION = "v1.0 Beta" as const;
+export const AXIOVA_APP_VERSION = "v1.0" as const;
 export const AXIOVA_ENGINE_LABEL = "Axiova Engine" as const;
 
 export const PUBLIC_APP_URL = (

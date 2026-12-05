@@ -8591,16 +8591,6 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
             >
               Axiova
             </span>
-            <span
-              className={`text-[10px] font-medium px-1.5 py-0.5 rounded-md border border-zinc-200 dark:border-white/10 text-zinc-500 dark:text-zinc-400 leading-none select-none ${desktopSidebarMode === true
-                  ? "md:hidden"
-                  : desktopSidebarMode === false
-                    ? ""
-                    : "md:max-lg:hidden"
-                }`}
-            >
-              Beta
-            </span>
           </div>
           <button
             type="button"
