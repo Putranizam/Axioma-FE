@@ -173,6 +173,7 @@ export function SettingsModal({
 }: SettingsModalProps) {
   const isProPlan = quotaPlan === "pro";
   const [isAboutOpen, setIsAboutOpen] = useState(false);
+  const [useInlineAbout, setUseInlineAbout] = useState(true);
   const [aboutFlyoutPos, setAboutFlyoutPos] = useState<{
     left: number;
     bottom: number;
@@ -181,14 +182,26 @@ export function SettingsModal({
   const aboutFlyoutRef = useRef<HTMLDivElement>(null);
 
   const updateAboutFlyoutPosition = useCallback(() => {
-    if (typeof window === "undefined" || window.innerWidth < 640) {
+    if (typeof window === "undefined") {
+      setUseInlineAbout(true);
       setAboutFlyoutPos(null);
       return;
     }
     const btn = aboutButtonRef.current;
-    if (!btn) return;
+    if (!btn || window.innerWidth < 768) {
+      setUseInlineAbout(true);
+      setAboutFlyoutPos(null);
+      return;
+    }
     const rect = btn.getBoundingClientRect();
     const flyoutWidth = 232;
+    const spaceRight = window.innerWidth - rect.right;
+    if (spaceRight < flyoutWidth + 16) {
+      setUseInlineAbout(true);
+      setAboutFlyoutPos(null);
+      return;
+    }
+    setUseInlineAbout(false);
     const left = Math.min(rect.right + 8, window.innerWidth - flyoutWidth - 12);
     const rawBottom = window.innerHeight - rect.bottom - 8;
     const bottom = Math.max(12, Math.min(rawBottom, window.innerHeight - 210));
@@ -208,7 +221,7 @@ export function SettingsModal({
   useEffect(() => {
     if (!isAboutOpen) return;
     updateAboutFlyoutPosition();
-    const handleOutside = (e: MouseEvent | TouchEvent) => {
+    const handleOutside = (e: PointerEvent) => {
       const target = e.target as Node | null;
       if (!target) return;
       if (
@@ -226,13 +239,11 @@ export function SettingsModal({
       }
     };
     window.addEventListener("resize", updateAboutFlyoutPosition);
-    document.addEventListener("mousedown", handleOutside);
-    document.addEventListener("touchstart", handleOutside);
+    document.addEventListener("pointerdown", handleOutside);
     window.addEventListener("keydown", handleKey, true);
     return () => {
       window.removeEventListener("resize", updateAboutFlyoutPosition);
-      document.removeEventListener("mousedown", handleOutside);
-      document.removeEventListener("touchstart", handleOutside);
+      document.removeEventListener("pointerdown", handleOutside);
       window.removeEventListener("keydown", handleKey, true);
     };
   }, [isAboutOpen, updateAboutFlyoutPosition]);
@@ -1173,15 +1184,18 @@ export function SettingsModal({
                     </div>
                   </button>
 
-                  {/* 2) Tentang Axiova (Floating Side Flyout on >= sm, Safe Inline Fallback on < sm) */}
+                  {/* 2) Tentang Axiova (Floating Side Flyout on Desktop, Inline Accordion on Mobile/Narrow) */}
                   <div>
                     <button
                       ref={aboutButtonRef}
                       type="button"
                       aria-expanded={isAboutOpen}
                       aria-haspopup="menu"
-                      onClick={() => setIsAboutOpen((prev) => !prev)}
-                      className={`w-full px-4 py-4 min-h-[54px] rounded-none flex items-center justify-between gap-3 text-left transition-colors cursor-pointer group md:px-3 md:py-2 md:min-h-0 md:rounded-xl md:text-[13.5px] md:duration-150 ${
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setIsAboutOpen((prev) => !prev);
+                      }}
+                      className={`w-full px-4 py-4 min-h-[54px] rounded-none flex items-center justify-between gap-3 text-left transition-colors cursor-pointer touch-manipulation group md:px-3 md:py-2 md:min-h-0 md:rounded-xl md:text-[13.5px] md:duration-150 ${
                         isAboutOpen
                           ? "bg-zinc-100/90 dark:bg-white/[0.08] md:text-zinc-900 md:dark:text-white"
                           : "hover:bg-zinc-50 dark:hover:bg-white/[0.04] md:text-zinc-800 md:dark:text-zinc-200 md:hover:bg-zinc-100 md:dark:hover:bg-white/[0.06]"
@@ -1196,14 +1210,18 @@ export function SettingsModal({
                           Tentang Axiova
                         </span>
                       </div>
-                      <ChevronRight className="w-5 h-5 md:w-3.5 md:h-3.5 text-zinc-400 group-hover:text-zinc-700 dark:text-zinc-500 dark:group-hover:text-zinc-300 transition-colors shrink-0" />
+                      <ChevronRight
+                        className={`w-5 h-5 md:w-3.5 md:h-3.5 text-zinc-400 group-hover:text-zinc-700 dark:text-zinc-500 dark:group-hover:text-zinc-300 transition-[color,transform] duration-200 shrink-0 ${
+                          isAboutOpen && useInlineAbout ? "rotate-90" : ""
+                        }`}
+                      />
                     </button>
 
-                    {/* Mobile (< 640px) safe inline fallback */}
-                    {isAboutOpen && (
+                    {/* Mobile / Narrow Viewport Inline Accordion */}
+                    {isAboutOpen && useInlineAbout && (
                       <nav
                         aria-label="Profil dan dokumen legal Axiova"
-                        className="sm:hidden mx-3 mb-2 mt-0.5 pl-3 border-l border-zinc-200/80 dark:border-white/[0.08] bg-zinc-50/70 dark:bg-white/[0.025] rounded-r-xl divide-y divide-zinc-200/60 dark:divide-white/[0.05] animate-fade-in"
+                        className="mx-3 mb-2 mt-0.5 pl-3 border-l border-zinc-200/80 dark:border-white/[0.08] bg-zinc-50/70 dark:bg-white/[0.025] rounded-r-xl divide-y divide-zinc-200/60 dark:divide-white/[0.05] animate-fade-in"
                       >
                         <Link
                           href="/about"
@@ -1308,7 +1326,7 @@ export function SettingsModal({
       </div>
 
       {/* Desktop Floating Side Flyout for "Tentang Axiova" (z-[60], outside overflow container) */}
-      {isEntered && settingsView === "main" && isAboutOpen && aboutFlyoutPos && (
+      {isEntered && settingsView === "main" && isAboutOpen && !useInlineAbout && aboutFlyoutPos && (
         <div
           ref={aboutFlyoutRef}
           role="menu"
@@ -1317,7 +1335,7 @@ export function SettingsModal({
             left: `${aboutFlyoutPos.left}px`,
             bottom: `${aboutFlyoutPos.bottom}px`,
           }}
-          className="hidden sm:block fixed z-[60] w-[232px] rounded-xl bg-white dark:bg-[#161618] border border-zinc-200/80 dark:border-white/[0.08] shadow-xl p-1.5 space-y-0.5 animate-fade-in"
+          className="fixed z-[60] w-[232px] rounded-xl bg-white dark:bg-[#161618] border border-zinc-200/80 dark:border-white/[0.08] shadow-xl p-1.5 space-y-0.5 animate-fade-in"
         >
           <Link
             href="/about"
