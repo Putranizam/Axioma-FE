@@ -179,6 +179,8 @@ export function SettingsModal({
     bottom: number;
   } | null>(null);
   const aboutButtonRef = useRef<HTMLButtonElement>(null);
+  const aboutContainerRef = useRef<HTMLDivElement>(null);
+  const aboutInlineNavRef = useRef<HTMLElement>(null);
   const aboutFlyoutRef = useRef<HTMLDivElement>(null);
 
   const updateAboutFlyoutPosition = useCallback(() => {
@@ -221,32 +223,52 @@ export function SettingsModal({
   useEffect(() => {
     if (!isAboutOpen) return;
     updateAboutFlyoutPosition();
-    const handleOutside = (e: PointerEvent) => {
-      const target = e.target as Node | null;
-      if (!target) return;
-      if (
-        aboutFlyoutRef.current?.contains(target) ||
-        aboutButtonRef.current?.contains(target)
-      ) {
-        return;
-      }
-      setIsAboutOpen(false);
-    };
+    window.addEventListener("resize", updateAboutFlyoutPosition);
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.stopPropagation();
         setIsAboutOpen(false);
       }
     };
-    window.addEventListener("resize", updateAboutFlyoutPosition);
-    document.addEventListener("pointerdown", handleOutside);
     window.addEventListener("keydown", handleKey, true);
     return () => {
       window.removeEventListener("resize", updateAboutFlyoutPosition);
-      document.removeEventListener("pointerdown", handleOutside);
       window.removeEventListener("keydown", handleKey, true);
     };
   }, [isAboutOpen, updateAboutFlyoutPosition]);
+
+  // Only attach click-outside listener on Desktop Flyout mode; never on Mobile Inline Accordion
+  useEffect(() => {
+    if (!isAboutOpen || useInlineAbout) return;
+    const handleOutside = (e: PointerEvent) => {
+      const target = e.target as Node | null;
+      if (!target) return;
+      if (
+        aboutFlyoutRef.current?.contains(target) ||
+        aboutContainerRef.current?.contains(target) ||
+        aboutButtonRef.current?.contains(target)
+      ) {
+        return;
+      }
+      setIsAboutOpen(false);
+    };
+    document.addEventListener("pointerdown", handleOutside);
+    return () => {
+      document.removeEventListener("pointerdown", handleOutside);
+    };
+  }, [isAboutOpen, useInlineAbout]);
+
+  // Smoothly scroll inline "Tentang Axiova" list into view on mobile so all 4 links are visible
+  useEffect(() => {
+    if (!isAboutOpen || !useInlineAbout) return;
+    const timer = window.setTimeout(() => {
+      aboutInlineNavRef.current?.scrollIntoView({
+        behavior: "smooth",
+        block: "nearest",
+      });
+    }, 50);
+    return () => window.clearTimeout(timer);
+  }, [isAboutOpen, useInlineAbout]);
 
   if (typeof document === "undefined") {
     return null;
@@ -1185,7 +1207,7 @@ export function SettingsModal({
                   </button>
 
                   {/* 2) Tentang Axiova (Floating Side Flyout on Desktop, Inline Accordion on Mobile/Narrow) */}
-                  <div>
+                  <div ref={aboutContainerRef}>
                     <button
                       ref={aboutButtonRef}
                       type="button"
@@ -1220,16 +1242,18 @@ export function SettingsModal({
                     {/* Mobile / Narrow Viewport Inline Accordion */}
                     {isAboutOpen && useInlineAbout && (
                       <nav
+                        ref={aboutInlineNavRef}
                         aria-label="Profil dan dokumen legal Axiova"
                         className="mx-3 mb-2 mt-0.5 pl-3 border-l border-zinc-200/80 dark:border-white/[0.08] bg-zinc-50/70 dark:bg-white/[0.025] rounded-r-xl divide-y divide-zinc-200/60 dark:divide-white/[0.05] animate-fade-in"
                       >
                         <Link
                           href="/about"
-                          onClick={() => {
+                          onClick={(e) => {
+                            e.stopPropagation();
                             setIsAboutOpen(false);
                             onClose();
                           }}
-                          className="w-full px-3 py-3 min-h-[46px] flex items-center justify-between gap-3 text-left hover:bg-zinc-100/70 dark:hover:bg-white/[0.04] transition-colors cursor-pointer group no-underline"
+                          className="w-full px-3 py-3 min-h-[46px] flex items-center justify-between gap-3 text-left hover:bg-zinc-100/70 dark:hover:bg-white/[0.04] transition-colors cursor-pointer touch-manipulation group no-underline"
                         >
                           <div className="flex items-center min-w-0">
                             <Info className="w-4 h-4 text-zinc-500 dark:text-zinc-400 mr-3 shrink-0" strokeWidth={1.75} />
@@ -1241,11 +1265,12 @@ export function SettingsModal({
                         </Link>
                         <Link
                           href="/privacy-policy"
-                          onClick={() => {
+                          onClick={(e) => {
+                            e.stopPropagation();
                             setIsAboutOpen(false);
                             onClose();
                           }}
-                          className="w-full px-3 py-3 min-h-[46px] flex items-center justify-between gap-3 text-left hover:bg-zinc-100/70 dark:hover:bg-white/[0.04] transition-colors cursor-pointer group no-underline"
+                          className="w-full px-3 py-3 min-h-[46px] flex items-center justify-between gap-3 text-left hover:bg-zinc-100/70 dark:hover:bg-white/[0.04] transition-colors cursor-pointer touch-manipulation group no-underline"
                         >
                           <div className="flex items-center min-w-0">
                             <ShieldCheck className="w-4 h-4 text-zinc-500 dark:text-zinc-400 mr-3 shrink-0" strokeWidth={1.75} />
@@ -1257,11 +1282,12 @@ export function SettingsModal({
                         </Link>
                         <Link
                           href="/terms"
-                          onClick={() => {
+                          onClick={(e) => {
+                            e.stopPropagation();
                             setIsAboutOpen(false);
                             onClose();
                           }}
-                          className="w-full px-3 py-3 min-h-[46px] flex items-center justify-between gap-3 text-left hover:bg-zinc-100/70 dark:hover:bg-white/[0.04] transition-colors cursor-pointer group no-underline"
+                          className="w-full px-3 py-3 min-h-[46px] flex items-center justify-between gap-3 text-left hover:bg-zinc-100/70 dark:hover:bg-white/[0.04] transition-colors cursor-pointer touch-manipulation group no-underline"
                         >
                           <div className="flex items-center min-w-0">
                             <FileText className="w-4 h-4 text-zinc-500 dark:text-zinc-400 mr-3 shrink-0" strokeWidth={1.75} />
@@ -1273,11 +1299,12 @@ export function SettingsModal({
                         </Link>
                         <Link
                           href="/contact"
-                          onClick={() => {
+                          onClick={(e) => {
+                            e.stopPropagation();
                             setIsAboutOpen(false);
                             onClose();
                           }}
-                          className="w-full px-3 py-3 min-h-[46px] flex items-center justify-between gap-3 text-left hover:bg-zinc-100/70 dark:hover:bg-white/[0.04] transition-colors cursor-pointer group no-underline"
+                          className="w-full px-3 py-3 min-h-[46px] flex items-center justify-between gap-3 text-left hover:bg-zinc-100/70 dark:hover:bg-white/[0.04] transition-colors cursor-pointer touch-manipulation group no-underline"
                         >
                           <div className="flex items-center min-w-0">
                             <Mail className="w-4 h-4 text-zinc-500 dark:text-zinc-400 mr-3 shrink-0" strokeWidth={1.75} />
