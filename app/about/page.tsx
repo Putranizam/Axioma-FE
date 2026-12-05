@@ -17,11 +17,27 @@ export const metadata: Metadata = {
     canonical: `${PUBLIC_APP_URL}/about`,
   },
   openGraph: {
+    siteName: "Axiova",
     title: "Tentang Axiova — Ruang Kerja Asisten AI Jernih & Terstruktur",
     description:
       "Filosofi, kapabilitas utama, tim pengembang, serta komitmen privasi dan performa di balik platform AI Axiova.",
     url: `${PUBLIC_APP_URL}/about`,
     type: "website",
+    images: [
+      {
+        url: `${PUBLIC_APP_URL}/og-image.png`,
+        width: 1200,
+        height: 630,
+        alt: "Axiova — Asisten Cerdas & Studio Visual",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Tentang Axiova — Ruang Kerja Asisten AI Jernih & Terstruktur",
+    description:
+      "Filosofi, kapabilitas utama, tim pengembang, serta komitmen privasi dan performa di balik platform AI Axiova.",
+    images: [`${PUBLIC_APP_URL}/og-image.png`],
   },
 };
 
@@ -87,10 +103,10 @@ export default function AboutPage() {
           tetap tertuju pada substansi gagasan, akurasi argumen, dan ketepatan eksekusi.
         </p>
         <p>
-          Baik saat Anda sedang merancang arsitektur perangkat lunak, menelaah literatur akademik
-          dalam berkas PDF, menyusun draf tulisan profesional, maupun berdiskusi santai dalam bahasa
-          Indonesia dan bahasa daerah, Axiova menyesuaikan gaya komunikasi secara alami sesuai
-          konteks kebutuhan Anda.
+          Melalui domain resmi <strong className="text-text-primary">axiova.my.id</strong>, baik saat
+          Anda sedang merancang arsitektur perangkat lunak, menelaah literatur akademik dalam berkas
+          PDF, menyusun draf tulisan profesional, maupun berdiskusi santai dalam bahasa Indonesia dan
+          bahasa daerah, Axiova menyesuaikan gaya komunikasi secara alami sesuai konteks kebutuhan Anda.
         </p>
       </section>
 

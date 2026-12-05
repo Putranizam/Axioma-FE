@@ -14,11 +14,27 @@ export const metadata: Metadata = {
     canonical: `${PUBLIC_APP_URL}/contact`,
   },
   openGraph: {
+    siteName: "Axiova",
     title: "Kontak & Bantuan — Axiova",
     description:
       "Hubungi tim pengembang Axiova melalui email resmi atau fitur Kirim Masukan langsung dari dalam aplikasi.",
     url: `${PUBLIC_APP_URL}/contact`,
     type: "website",
+    images: [
+      {
+        url: `${PUBLIC_APP_URL}/og-image.png`,
+        width: 1200,
+        height: 630,
+        alt: "Axiova — Asisten Cerdas & Studio Visual",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Kontak & Bantuan — Axiova",
+    description:
+      "Hubungi tim pengembang Axiova melalui email resmi atau fitur Kirim Masukan langsung dari dalam aplikasi.",
+    images: [`${PUBLIC_APP_URL}/og-image.png`],
   },
 };
 
@@ -86,7 +102,7 @@ export default function ContactPage() {
           <li>
             Buka aplikasi utama di{" "}
             <Link href="/" className="font-medium text-text-primary underline underline-offset-4">
-              Beranda Axiova
+              Beranda Axiova (axiova.my.id)
             </Link>
             , lalu buka menu <strong>Setelan</strong> melalui panel profil di pojok kiri bawah.
           </li>

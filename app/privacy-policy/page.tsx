@@ -17,11 +17,27 @@ export const metadata: Metadata = {
     canonical: `${PUBLIC_APP_URL}/privacy-policy`,
   },
   openGraph: {
+    siteName: "Axiova",
     title: "Kebijakan Privasi — Axiova",
     description:
       "Informasi transparan tentang cara Axiova mengumpulkan, memproses, melindungi data pengguna, serta pengelolaan cookie dan preferensi iklan.",
     url: `${PUBLIC_APP_URL}/privacy-policy`,
     type: "article",
+    images: [
+      {
+        url: `${PUBLIC_APP_URL}/og-image.png`,
+        width: 1200,
+        height: 630,
+        alt: "Axiova — Asisten Cerdas & Studio Visual",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Kebijakan Privasi — Axiova",
+    description:
+      "Informasi transparan tentang cara Axiova mengumpulkan, memproses, melindungi data pengguna, serta pengelolaan cookie dan preferensi iklan.",
+    images: [`${PUBLIC_APP_URL}/og-image.png`],
   },
 };
 

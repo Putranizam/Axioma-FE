@@ -153,7 +153,7 @@ export function PublicPageShell({
           </nav>
 
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pt-4 border-t border-border-subtle/70 text-xs text-text-muted">
-            <p>© 2026 Axiova. Seluruh hak cipta dilindungi.</p>
+            <p>© 2026 Axiova (axiova.my.id). Seluruh hak cipta dilindungi.</p>
             <p>
               Kontak resmi:{" "}
               <a

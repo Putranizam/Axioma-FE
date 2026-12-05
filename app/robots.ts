@@ -1,34 +1,27 @@
 import type { MetadataRoute } from "next";
-import { PUBLIC_APP_URL } from "@/constants/appInfo";
-
-const ALLOWED_PUBLIC_PATHS = [
-  "/",
-  "/about",
-  "/privacy-policy",
-  "/terms",
-  "/contact",
-  "/ads.txt",
-];
 
 export default function robots(): MetadataRoute.Robots {
+  const baseUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://axiova.my.id")
+    .trim()
+    .replace(/\/+$/, "");
+
   return {
     rules: [
       {
         userAgent: "*",
-        allow: ALLOWED_PUBLIC_PATHS,
+        allow: "/",
         disallow: ["/api/"],
       },
       {
-        userAgent: "Googlebot",
-        allow: ALLOWED_PUBLIC_PATHS,
-        disallow: ["/api/"],
+        userAgent: ["Mediapartners-Google", "AdsBot-Google"],
+        allow: "/",
       },
       {
-        userAgent: "Mediapartners-Google",
-        allow: ALLOWED_PUBLIC_PATHS,
+        userAgent: ["Googlebot", "Googlebot-Image"],
+        allow: "/",
         disallow: ["/api/"],
       },
     ],
-    sitemap: `${PUBLIC_APP_URL}/sitemap.xml`,
+    sitemap: `${baseUrl}/sitemap.xml`,
   };
 }

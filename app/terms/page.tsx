@@ -17,11 +17,27 @@ export const metadata: Metadata = {
     canonical: `${PUBLIC_APP_URL}/terms`,
   },
   openGraph: {
+    siteName: "Axiova",
     title: "Syarat & Ketentuan — Axiova",
     description:
       "Ketentuan resmi penggunaan layanan asisten cerdas, pemrograman, analisis dokumen, dan kuota token di Axiova.",
     url: `${PUBLIC_APP_URL}/terms`,
     type: "article",
+    images: [
+      {
+        url: `${PUBLIC_APP_URL}/og-image.png`,
+        width: 1200,
+        height: 630,
+        alt: "Axiova — Asisten Cerdas & Studio Visual",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Syarat & Ketentuan — Axiova",
+    description:
+      "Ketentuan resmi penggunaan layanan asisten cerdas, pemrograman, analisis dokumen, dan kuota token di Axiova.",
+    images: [`${PUBLIC_APP_URL}/og-image.png`],
   },
 };
 
