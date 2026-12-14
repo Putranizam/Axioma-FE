@@ -95,6 +95,7 @@ import {
   Lock,
   Scale,
   ShieldCheck,
+  BookOpen,
 } from "lucide-react";
 import type { AttachmentItem, PendingAttachment } from "../lib/attachments";
 
@@ -8644,6 +8645,37 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
               </span>
             </button>
 
+            {/* SSR Editorial Hub Link */}
+            <Link
+              href="/panduan"
+              onClick={() => {
+                if (isTouchOrMobile) setIsMobileSidebarOpen(false);
+              }}
+              title="Panduan & Artikel"
+              aria-label="Panduan & Artikel"
+              className={`w-full flex items-center rounded-xl text-zinc-600 hover:text-zinc-900 hover:bg-zinc-200/60 dark:text-zinc-400 dark:hover:text-zinc-100 dark:hover:bg-white/[0.06] h-9 px-3.5 text-[13.5px] font-medium leading-snug transition-colors ${desktopSidebarMode === true
+                  ? "justify-start md:w-10 md:px-0 md:mx-auto md:justify-center"
+                  : desktopSidebarMode === false
+                    ? "justify-between"
+                    : "justify-between md:max-lg:w-10 md:max-lg:px-0 md:max-lg:mx-auto md:max-lg:justify-center"
+                }`}
+            >
+              <span className="inline-flex items-center gap-2">
+                <BookOpen className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+                <span
+                  className={
+                    desktopSidebarMode === true
+                      ? "md:hidden"
+                      : desktopSidebarMode === false
+                        ? ""
+                        : "md:max-lg:hidden"
+                  }
+                >
+                  Panduan &amp; Artikel
+                </span>
+              </span>
+            </Link>
+
             {/* Guest Mode Cloud Sync Prompt Banner */}
             <div
               className={`bg-white dark:bg-[#161618] border border-zinc-200/80 dark:border-white/[0.08] rounded-2xl p-4 shadow-[0_2px_12px_rgba(0,0,0,0.03)] dark:shadow-none flex flex-col gap-3 shrink-0 ${desktopSidebarMode === true
@@ -8716,6 +8748,37 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
                 </span>
               </span>
             </button>
+
+            {/* SSR Editorial Hub Link */}
+            <Link
+              href="/panduan"
+              onClick={() => {
+                if (isTouchOrMobile) setIsMobileSidebarOpen(false);
+              }}
+              title="Panduan & Artikel"
+              aria-label="Panduan & Artikel"
+              className={`w-full flex items-center rounded-xl text-zinc-600 hover:text-zinc-900 hover:bg-zinc-200/60 dark:text-zinc-400 dark:hover:text-zinc-100 dark:hover:bg-white/[0.06] h-9 px-3.5 text-[13.5px] font-medium leading-snug transition-colors ${desktopSidebarMode === true
+                  ? "justify-start md:w-10 md:px-0 md:mx-auto md:justify-center"
+                  : desktopSidebarMode === false
+                    ? "justify-between"
+                    : "justify-between md:max-lg:w-10 md:max-lg:px-0 md:max-lg:mx-auto md:max-lg:justify-center"
+                }`}
+            >
+              <span className="inline-flex items-center gap-2">
+                <BookOpen className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+                <span
+                  className={
+                    desktopSidebarMode === true
+                      ? "md:hidden"
+                      : desktopSidebarMode === false
+                        ? ""
+                        : "md:max-lg:hidden"
+                  }
+                >
+                  Panduan &amp; Artikel
+                </span>
+              </span>
+            </Link>
 
             {/* Real-time Search Filter for Authenticated Users */}
             <div

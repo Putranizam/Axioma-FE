@@ -4,7 +4,7 @@ import { ArrowRight } from "lucide-react";
 import { AxiovaLogoMark } from "@/components/AxiovaLogoMark";
 import { PUBLIC_CONTACT_EMAIL } from "@/constants/appInfo";
 
-export type PublicNavKey = "about" | "privacy" | "terms" | "contact";
+export type PublicNavKey = "guides" | "about" | "privacy" | "terms" | "contact";
 
 interface PublicPageShellProps {
   activePage: PublicNavKey;
@@ -21,6 +21,7 @@ const PUBLIC_NAV_ITEMS: ReadonlyArray<{
   shortLabel: string;
   href: string;
 }> = [
+  { key: "guides", label: "Panduan & Artikel", shortLabel: "Panduan", href: "/panduan" },
   { key: "about", label: "Tentang", shortLabel: "Tentang", href: "/about" },
   {
     key: "privacy",
