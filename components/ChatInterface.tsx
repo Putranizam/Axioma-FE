@@ -2266,19 +2266,59 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
     };
   }, [isProfileDropdownOpen]);
 
-  // Lightweight Render backend warmup & MessageItem chunk preload deferred until browser idle so it never contends with initial load
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    return scheduleIdleWork(() => {
-      preloadMessageItemChunk();
-      if (BACKEND_URL) {
-        void fetch(`${BACKEND_URL}/api/health`, {
+  // Non-blocking, throttled Render backend warm-up ping (min 5 min interval) + MessageItem chunk preload
+  const lastBackendActivityRef = useRef<number>(0);
+  const warmupInFlightRef = useRef<boolean>(false);
+
+  const pingBackendHealth = useCallback(() => {
+    if (typeof window === "undefined" || !BACKEND_URL) return;
+    if (warmupInFlightRef.current) return;
+    const now = Date.now();
+    const WARMUP_THROTTLE_MS = 5 * 60 * 1000;
+    if (lastBackendActivityRef.current > 0 && now - lastBackendActivityRef.current < WARMUP_THROTTLE_MS) {
+      return;
+    }
+
+    lastBackendActivityRef.current = now;
+    warmupInFlightRef.current = true;
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 12_000);
+
+    void (async () => {
+      try {
+        await fetch(`${BACKEND_URL}/health`, {
           method: "GET",
           cache: "no-store",
-        }).catch(() => { });
+          signal: controller.signal,
+        });
+      } catch {
+        // Silently ignore transient cold-start/network failures to avoid console errors or unhandled rejections
+      } finally {
+        window.clearTimeout(timeoutId);
+        warmupInFlightRef.current = false;
       }
-    }, 2500);
+    })();
   }, []);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const cancelIdle = scheduleIdleWork(() => {
+      preloadMessageItemChunk();
+      pingBackendHealth();
+    }, 2500);
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        pingBackendHealth();
+      }
+    };
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
+    return () => {
+      cancelIdle();
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
+  }, [pingBackendHealth]);
 
   // Cloudflare Turnstile Invisible Widget Setup (lazy-loaded on first user interaction to avoid initial TBT)
   const renderTurnstileWidget = useCallback(async () => {
@@ -6198,6 +6238,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
     setChatLoading(targetChatId, true);
     setChatGenerating(targetChatId, true);
     stoppedByUserByChatRef.current[targetChatId] = false;
+    lastBackendActivityRef.current = Date.now();
 
     const activeAgentSnapshot = selectedAgent;
     const controller = new AbortController();
@@ -9495,11 +9536,13 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
                     thinkingText = stageMessage;
                   } else if (isVideoPending) {
                     thinkingText = stageMessage;
-                  } else if (activeLoadingContext === "lens" || thinkingMode === "critical") {
-                    thinkingText = "Menganalisis peluang & celah...";
                   } else if (waitingSeconds >= 25) {
                     thinkingText =
                       "Jawaban panjang butuh waktu lebih lama. Anda bisa menekan Stop kapan saja.";
+                  } else if (waitingSeconds >= 4) {
+                    thinkingText = "Membangunkan server AI, tunggu sebentar...";
+                  } else if (activeLoadingContext === "lens" || thinkingMode === "critical") {
+                    thinkingText = "Menganalisis peluang & celah...";
                   }
 
                   return (
@@ -9992,7 +10035,10 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
                       onChangeValue={handleTextareaChange}
                       onKeyDown={handleKeyDown}
                       onPaste={handlePaste}
-                      onFocusInput={ensureTurnstileInitialized}
+                      onFocusInput={() => {
+                        ensureTurnstileInitialized();
+                        pingBackendHealth();
+                      }}
                     />
                   )
                 }
