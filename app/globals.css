@@ -255,13 +255,10 @@ code {
   scrollbar-width: none !important;
 }
 
-/* Single Source of Truth Axiova transparent SVG mark (/logo.svg) */
+/* Single Source of Truth Axiova transparent logo mark (/axiova-logo-new.png) */
 .axiova-logo-mark {
   display: inline-block;
-  background-image: url("/logo.svg");
-  background-size: contain;
-  background-position: center;
-  background-repeat: no-repeat;
+  object-fit: contain;
   filter: drop-shadow(0 0.5px 1px rgba(67, 56, 202, 0.28));
 }
 

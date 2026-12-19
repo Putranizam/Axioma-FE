@@ -8,15 +8,23 @@ interface AxiovaLogoMarkProps {
 
 /**
  * Komponen logo terpusat (Single Source of Truth) Axiova:
- * - Merender `/logo.svg` (100% transparan, vektor tajam di semua ukuran layar) secara in-place
- *   tanpa mengubah dimensi maupun tata letak komponen pemanggil.
+ * - Merender `/axiova-logo-new.png` (transparan, proporsi terjaga `object-contain`)
+ *   secara in-place tanpa mengubah dimensi maupun tata letak komponen pemanggil.
  */
-export function AxiovaLogoMark({ className = "w-full h-full" }: AxiovaLogoMarkProps) {
+export function AxiovaLogoMark({
+  className = "w-full h-full",
+  size,
+  priority = false,
+}: AxiovaLogoMarkProps) {
   return (
-    <span
-      role="img"
-      aria-label="Axiova"
-      className={`axiova-logo-mark shrink-0 ${className}`}
+    <img
+      src="/axiova-logo-new.png"
+      alt="Axiova"
+      width={size}
+      height={size}
+      decoding={priority ? "sync" : "async"}
+      loading={priority ? "eager" : undefined}
+      className={`axiova-logo-mark object-contain shrink-0 select-none ${className}`}
     />
   );
 }
