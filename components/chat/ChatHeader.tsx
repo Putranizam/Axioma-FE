@@ -313,22 +313,30 @@ export function ChatHeader({
           {/* Right: Compact Checkpoint + Mobile New Chat + Mobile Profile */}
           <div className="flex items-center gap-1 shrink-0">
             {messageCount >= 2 && (
-              <button
-                type="button"
-                onClick={onOpenCheckpointModal}
-                aria-label="Buka panel konteks dan checkpoint percakapan"
-                title="Konteks & Checkpoint"
-                className="relative w-9 h-9 md:w-auto md:h-8 md:px-2.5 rounded-xl inline-flex items-center justify-center gap-1.5 text-zinc-600 hover:text-zinc-950 hover:bg-zinc-200/60 dark:text-zinc-400 dark:hover:text-zinc-100 dark:hover:bg-white/[0.06] text-xs font-medium tracking-tight transition-colors cursor-pointer active:scale-[0.96] whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400/50 dark:focus-visible:ring-zinc-600/60"
-              >
-                <Bookmark className="w-[17px] h-[17px] md:w-3.5 md:h-3.5 shrink-0" strokeWidth={1.6} />
-                <span className="hidden md:inline">Checkpoint</span>
-                {hasActiveContext && (
-                  <span
-                    aria-hidden="true"
-                    className="w-1.5 h-1.5 rounded-full bg-zinc-900 dark:bg-white shrink-0 max-md:absolute max-md:top-2 max-md:right-2"
-                  />
-                )}
-              </button>
+              <div className="relative group/checkpoint">
+                <button
+                  type="button"
+                  onClick={onOpenCheckpointModal}
+                  aria-label="Simpan ringkasan konteks dan keputusan penting percakapan ini"
+                  title="Simpan ringkasan konteks & keputusan penting agar diskusi panjang tetap konsisten"
+                  className="relative w-9 h-9 md:w-auto md:h-8 md:px-2.5 rounded-xl inline-flex items-center justify-center gap-1.5 text-zinc-600 hover:text-zinc-950 hover:bg-zinc-200/60 dark:text-zinc-400 dark:hover:text-zinc-100 dark:hover:bg-white/[0.06] text-xs font-medium tracking-tight transition-colors cursor-pointer active:scale-[0.96] whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400/50 dark:focus-visible:ring-zinc-600/60"
+                >
+                  <Bookmark className="w-[17px] h-[17px] md:w-3.5 md:h-3.5 shrink-0" strokeWidth={1.6} />
+                  <span className="hidden md:inline">Checkpoint</span>
+                  {hasActiveContext && (
+                    <span
+                      aria-hidden="true"
+                      className="w-1.5 h-1.5 rounded-full bg-zinc-900 dark:bg-white shrink-0 max-md:absolute max-md:top-2 max-md:right-2"
+                    />
+                  )}
+                </button>
+                <span
+                  role="tooltip"
+                  className="pointer-events-none hidden md:block absolute right-0 top-full mt-1.5 w-60 px-2.5 py-1.5 rounded-lg bg-zinc-900 text-zinc-100 dark:bg-zinc-800 dark:text-zinc-100 border border-white/10 text-[11px] leading-snug shadow-lg opacity-0 group-hover/checkpoint:opacity-100 group-focus-within/checkpoint:opacity-100 transition-opacity z-40"
+                >
+                  Simpan ringkasan konteks &amp; keputusan penting agar diskusi panjang tetap fokus.
+                </span>
+              </div>
             )}
 
             {/* Mobile Quick New Chat Icon Button */}

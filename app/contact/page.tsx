@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Mail, Clock, MessageSquarePlus, ShieldCheck } from "lucide-react";
 import { PublicPageShell } from "@/components/public/PublicPageShell";
+import { ContactFormClient } from "@/components/public/ContactFormClient";
 import { PUBLIC_APP_URL, PUBLIC_CONTACT_EMAIL } from "@/constants/appInfo";
 
 export const metadata: Metadata = {
@@ -85,6 +86,9 @@ export default function ContactPage() {
           </p>
         </div>
       </section>
+
+      {/* Direct Public Contact Form (Rate-Limited + Honeypot Anti-Spam) */}
+      <ContactFormClient />
 
       {/* In-App Feedback Guide */}
       <section className="rounded-2xl border border-border-subtle bg-bg-elevated p-5 sm:p-6 space-y-3">

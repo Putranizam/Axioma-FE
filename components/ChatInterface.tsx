@@ -4,6 +4,13 @@ import React, { useState, useRef, useEffect, useCallback, useMemo } from "react"
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { AxiovaLogoMark } from "./AxiovaLogoMark";
+import {
+  type GreetingPrefix,
+  getAccountUsername,
+  getGreetingPrefixByHour,
+  pickNonRepeatingGreetingSentence,
+  composeRealtimeGreeting,
+} from "@/lib/greetings";
 import { syncIosSafariTheme } from "@/lib/themeSync";
 import {
   LanguageToneSelector,
@@ -95,7 +102,8 @@ import {
   Lock,
   Scale,
   ShieldCheck,
-  BookOpen,
+  Link2,
+  Globe,
 } from "lucide-react";
 import type { AttachmentItem, PendingAttachment } from "../lib/attachments";
 
@@ -316,6 +324,97 @@ declare global {
   }
 }
 
+// Hybrid Link / Web Analysis helpers
+function detectFirstUrl(text: string): string | null {
+  if (!text) return null;
+  const match = text.match(/https?:\/\/[^\s<>"'`)\]]+/i);
+  if (!match) return null;
+  const cleaned = match[0].replace(/[.,;:!?)'"]+$/, "");
+  try {
+    const parsed = new URL(cleaned);
+    return parsed.protocol === "http:" || parsed.protocol === "https:" ? parsed.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
+function getUrlDomain(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./i, "");
+  } catch {
+    return url.slice(0, 40);
+  }
+}
+
+function normalizeUserUrlInput(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  const withProtocol = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+  try {
+    const parsed = new URL(withProtocol);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return null;
+    if (!parsed.hostname || !parsed.hostname.includes(".")) return null;
+    return parsed.toString();
+  } catch {
+    return null;
+  }
+}
+
+const URL_PRESET_PROMPTS = {
+  summary: "Ringkas cepat isi halaman ini dalam poin-poin utama:",
+  critique:
+    "Bedah poin-poin utama dari halaman ini lalu berikan kritik, celah logika, dan catatan penting:",
+  interview:
+    "Buat simulasi wawancara kerja berdasarkan lowongan ini. Ajukan satu pertanyaan per giliran dan beri umpan balik atas jawaban saya:",
+} as const;
+
+function isPlaceholderChatTitle(raw?: string | null): boolean {
+  const norm = (raw || "").trim().toLowerCase();
+  return (
+    !norm ||
+    norm === "new chat" ||
+    norm === "percakapan baru" ||
+    norm === "percakapan" ||
+    norm === "analisis berkas"
+  );
+}
+
+// Lightweight client-side sidebar history cache (prevents skeleton reload when navigating /panduan -> /)
+const sidebarHistoryMemoryCache = new Map<string, ChatHistoryItem[]>();
+
+function readCachedSidebarHistory(userId: string): ChatHistoryItem[] | null {
+  if (!userId) return null;
+  const inMem = sidebarHistoryMemoryCache.get(userId);
+  if (inMem && inMem.length > 0) return inMem;
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.sessionStorage.getItem(`axiova_sidebar_cache_${userId}`);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed) && parsed.length > 0) {
+      sidebarHistoryMemoryCache.set(userId, parsed);
+      return parsed;
+    }
+  } catch {
+    // Ignore storage read errors
+  }
+  return null;
+}
+
+function writeCachedSidebarHistory(userId: string, items: ChatHistoryItem[]): void {
+  if (!userId) return;
+  sidebarHistoryMemoryCache.set(userId, items);
+  if (typeof window === "undefined") return;
+  try {
+    window.sessionStorage.setItem(
+      `axiova_sidebar_cache_${userId}`,
+      JSON.stringify(items.slice(0, 100))
+    );
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
 const RAW_ENV_BACKEND_URL = (process.env.NEXT_PUBLIC_BACKEND_URL || "").trim();
 const BACKEND_URL = RAW_ENV_BACKEND_URL
   ? RAW_ENV_BACKEND_URL.replace(/\/+$/, "").replace(/\/api$/, "")
@@ -515,6 +614,7 @@ interface Message {
   revisedPrompt?: string;
   detectedLanguage?: string;
   videoJobId?: string;
+  skipUrlBadge?: boolean;
 }
 
 interface ChatSession {
@@ -589,20 +689,6 @@ const DYNAMIC_PLACEHOLDERS = [
   "Tanyakan ide atau kode...",
   "Ketik atau tekan ikon suara...",
 ] as const;
-
-function getContextualGreetingByHour(hour: number, firstName?: string | null): string {
-  const cleanFirst = firstName?.trim();
-  if (cleanFirst) {
-    if (hour >= 4 && hour < 11) return `Selamat pagi, ${cleanFirst}. Mau mulai dari mana?`;
-    if (hour >= 11 && hour < 15) return `Selamat siang, ${cleanFirst}. Ada yang bisa dibantu?`;
-    if (hour >= 15 && hour < 18) return `Selamat sore, ${cleanFirst}. Mau bahas apa hari ini?`;
-    return `Selamat malam, ${cleanFirst}. Lagi fokus ngerjain apa?`;
-  }
-  if (hour >= 4 && hour < 11) return "Selamat pagi, mau mulai dari mana?";
-  if (hour >= 11 && hour < 15) return "Selamat siang, ada yang bisa dibantu?";
-  if (hour >= 15 && hour < 18) return "Selamat sore, mau bahas apa hari ini?";
-  return "Selamat malam, lagi fokus ngerjain apa?";
-}
 
 function triggerHaptic(durationMs = 10): void {
   try {
@@ -844,26 +930,6 @@ function getTimeGroupLabel(timestampMs: number, now: Date): TimeGroupLabel {
   return "Lebih lama";
 }
 
-function resolveAccountDefaultName(user: {
-  email?: string | null;
-  user_metadata?: Record<string, unknown>;
-} | null | undefined): string {
-  if (!user) return "";
-  const explicitMeta =
-    (typeof user.user_metadata?.display_name === "string" && user.user_metadata.display_name.trim()) ||
-    (typeof user.user_metadata?.full_name === "string" && user.user_metadata.full_name.trim()) ||
-    (typeof user.user_metadata?.name === "string" && user.user_metadata.name.trim()) ||
-    "";
-  if (explicitMeta) {
-    return explicitMeta;
-  }
-  const email = typeof user.email === "string" ? user.email.trim() : "";
-  if (/^axi[a-z]{3}myid@gmail\.com$/i.test(email) || email.toLowerCase().endsWith("@axiova.my.id")) {
-    return "Axiova";
-  }
-  return email ? email.split("@")[0] || "" : "";
-}
-
 function toTitleCase(str: string): string {
   if (!str) return "";
   return str
@@ -872,39 +938,6 @@ function toTitleCase(str: string): string {
     .split(/\s+/)
     .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
     .join(" ");
-}
-
-function getRandomGreeting(name?: string | null, isAuth?: boolean): string {
-  const cleanName = name?.trim();
-  const hasValidName = Boolean(
-    isAuth && cleanName && cleanName.toLowerCase() !== "pengguna" && cleanName.toLowerCase() !== "mode tamu"
-  );
-
-  if (hasValidName && cleanName) {
-    const formattedName = toTitleCase(cleanName);
-    const userGreetings = [
-      `Halo ${formattedName}, apa yang bisa saya bantu hari ini?`,
-    ];
-    return userGreetings[0];
-  }
-
-  return "Halo, apa yang bisa saya bantu hari ini?";
-}
-
-function formatGreetingName(fullName: string): string {
-  const trimmed = fullName.trim();
-  if (!trimmed) return "";
-  return toTitleCase(trimmed.split(/\s+/)[0]);
-}
-
-function getAvatarInitials(fullName: string): string {
-  const trimmed = fullName.trim();
-  if (!trimmed) return "P";
-  const parts = trimmed.split(/\s+/).filter(Boolean);
-  if (parts.length === 1) {
-    return parts[0].slice(0, 2).toUpperCase();
-  }
-  return `${parts[0][0] || ""}${parts[parts.length - 1][0] || ""}`.toUpperCase();
 }
 
 function detectMediaIntent(
@@ -1274,18 +1307,18 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
   const avatarUrl = authUser
     ? authUser.user_metadata?.avatar_url || authUser.user_metadata?.picture || null
     : null;
+  const sanitizedStoredName =
+    displayName && !displayName.includes("@") ? displayName.trim() : "";
   const effectiveStoredDisplayName =
     authUser?.email &&
     /^axi[a-z]{3}myid@gmail\.com$/i.test(authUser.email) &&
-    /^axi[a-z]{3}myid$/i.test(displayName.trim())
+    /^axi[a-z]{3}myid$/i.test(sanitizedStoredName)
       ? "Axiova"
-      : displayName;
-  const rawUserName = authUser
-    ? effectiveStoredDisplayName ||
-      resolveAccountDefaultName(authUser) ||
-      "Pengguna"
-    : "Mode Tamu";
-  const userName = toTitleCase(rawUserName);
+      : sanitizedStoredName;
+  const userName = getAccountUsername({
+    user: authUser,
+    profile: effectiveStoredDisplayName ? { display_name: effectiveStoredDisplayName } : null,
+  });
 
   const [defaultAgentId, setDefaultAgentId] = useState<Agent["id"]>("axiova-pro");
   const [selectedAgent, setSelectedAgent] = useState<Agent>(AVAILABLE_AGENTS[0]);
@@ -1333,6 +1366,16 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
   } | null>(null);
   const visionInputRef = useRef<HTMLInputElement>(null);
   const smartPdfInputRef = useRef<HTMLInputElement>(null);
+  // Hybrid Link / Web Analysis state
+  const [detectedUrl, setDetectedUrl] = useState<string | null>(null);
+  const [isUrlFetchDismissed, setIsUrlFetchDismissed] = useState(false);
+  const [isUrlModalOpen, setIsUrlModalOpen] = useState(false);
+  const [urlDraft, setUrlDraft] = useState("");
+  const [urlDraftError, setUrlDraftError] = useState<string | null>(null);
+  const [urlPreset, setUrlPreset] = useState<"summary" | "critique" | "interview" | null>(null);
+  const [readingUrlDomain, setReadingUrlDomain] = useState<string | null>(null);
+  const [isReconnectingStream, setIsReconnectingStream] = useState<boolean>(false);
+  const pendingUrlSendRef = useRef<{ attachedUrl?: string; skipUrlFetch?: boolean } | null>(null);
   const [checklistState, setChecklistState] = useState<
     Record<string, Record<number, boolean>>
   >({});
@@ -1484,12 +1527,31 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
       const resolved = typeof next === "function" ? next(inputTextRef.current) : next;
       inputTextRef.current = resolved;
       composerTextStore.set(resolved);
+      const nextUrl = detectFirstUrl(resolved);
+      setDetectedUrl((prev) => {
+        if (prev === nextUrl) return prev;
+        setIsUrlFetchDismissed(false);
+        return nextUrl;
+      });
     },
     [composerTextStore]
   );
-  const [contextualGreeting, setContextualGreeting] = useState<string>(
-    "Halo, mau bahas apa hari ini?"
-  );
+  const [greetingPrefix, setGreetingPrefix] = useState<GreetingPrefix>("Selamat malam");
+  const [greetingSentence, setGreetingSentence] = useState<string>("");
+  const rollNewGreeting = useCallback(() => {
+    const hour = new Date().getHours();
+    setGreetingPrefix(getGreetingPrefixByHour(hour));
+    setGreetingSentence(pickNonRepeatingGreetingSentence(hour));
+  }, []);
+  const contextualGreeting = useMemo(() => {
+    if (!greetingSentence) return "";
+    return composeRealtimeGreeting({
+      prefix: greetingPrefix,
+      sentence: greetingSentence,
+      username: userName,
+      isAuthenticated: Boolean(authUser),
+    });
+  }, [greetingPrefix, greetingSentence, userName, authUser]);
   const [placeholderIndex, setPlaceholderIndex] = useState<number>(0);
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -1897,13 +1959,13 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
       setCurrentSessionChatId(initialId);
     }
 
-    // Load saved display name (ignore legacy hardcoded "Alex Vance" placeholder if present)
+    // Load saved display name (ignore legacy hardcoded "Alex Vance" placeholder or raw email addresses)
     const savedName = safeGetLocalStorage(STORAGE_KEYS.DISPLAY_NAME);
-    if (savedName && savedName.trim() && savedName.trim() !== "Alex Vance") {
+    if (savedName && savedName.trim() && savedName.trim() !== "Alex Vance" && !savedName.includes("@")) {
       const formatted = toTitleCase(savedName.trim());
       setDisplayName(formatted);
       setSettingsNameInput(formatted);
-    } else if (savedName?.trim() === "Alex Vance") {
+    } else if (savedName?.trim() === "Alex Vance" || savedName?.includes("@")) {
       try {
         window.localStorage.removeItem(STORAGE_KEYS.DISPLAY_NAME);
       } catch {
@@ -2123,12 +2185,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
       if (session) {
         const nextUserId = session.user.id || null;
         const nextToken = session.access_token || null;
-        const explicitDisplayName =
-          typeof session.user.user_metadata?.display_name === "string"
-            ? session.user.user_metadata.display_name.trim()
-            : "";
-        const fallbackName = resolveAccountDefaultName(session.user);
-        const resolvedName = explicitDisplayName || (fallbackName ? toTitleCase(fallbackName) : "");
+        const resolvedName = getAccountUsername({ user: session.user });
         const prev = lastAuthIdentityRef.current;
         if (
           prev.userId !== nextUserId ||
@@ -3010,14 +3067,13 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
             showToastNotice(`Gagal memproses sesi login: ${error.message}`);
           } else if (user) {
             setAuthUser(user);
-            const name = resolveAccountDefaultName(user);
+            const name = getAccountUsername({ user });
             if (name) {
-              const formatted = toTitleCase(name);
-              setDisplayName(formatted);
-              setSettingsNameInput(formatted);
-              safeSetLocalStorage(STORAGE_KEYS.DISPLAY_NAME, formatted);
+              setDisplayName(name);
+              setSettingsNameInput(name);
+              safeSetLocalStorage(STORAGE_KEYS.DISPLAY_NAME, name);
             }
-            showToastNotice(`Selamat datang, ${toTitleCase(name) || "Pengguna"}!`);
+            showToastNotice(`Selamat datang, ${name || "Pengguna"}!`);
             void refreshChatHistory();
           }
         });
@@ -3027,12 +3083,22 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
   useEffect(() => {
     if (!currentUserId) return;
     let cancelled = false;
-    setIsSidebarLoading(true);
+    const cachedHistory = readCachedSidebarHistory(currentUserId);
+    if (cachedHistory && cachedHistory.length > 0) {
+      setClientNow(new Date());
+      setChatHistory(cachedHistory);
+      setIsSidebarLoading(false);
+    } else {
+      setIsSidebarLoading(true);
+    }
     fetchChats()
       .then((data) => {
         if (cancelled) return;
         setClientNow(new Date());
-        if (data) setChatHistory(data);
+        if (data) {
+          setChatHistory(data);
+          writeCachedSidebarHistory(currentUserId, data);
+        }
         setIsSidebarLoading(false);
         // If on the home screen (no initial chat ID in URL), reveal empty state once initial fetch completes (#6)
         const hasInitialChatTarget =
@@ -3052,6 +3118,12 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
       cancelled = true;
     };
   }, [currentUserId, fetchChats, initialChatId]);
+
+  useEffect(() => {
+    if (currentUserId) {
+      writeCachedSidebarHistory(currentUserId, chatHistory);
+    }
+  }, [currentUserId, chatHistory]);
 
   const isLoadingExistingChat =
     isChatAreaLoading &&
@@ -4583,24 +4655,22 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
     }
   }, [currentChatKey, adjustTextareaHeight, setInputText]);
 
-  // Contextual time-based greeting for authenticated users + periodic relative timestamp refresh
-  // Keep SSR guest greeting stable on initial mount so LCP stays locked to SSR paint with zero CLS
+  // Hydration-safe initial greeting pick + 60s real-time clock watcher:
+  // Updates only the prefix (`Selamat sore` -> `Selamat malam`) on hour boundaries without swapping the active sentence mid-typing.
   useEffect(() => {
-    const firstName = authUser ? (userName || "").trim().split(/\s+/)[0] : null;
-    if (firstName) {
-      setContextualGreeting(getContextualGreetingByHour(new Date().getHours(), firstName));
-    }
-    const timer = setInterval(() => {
+    const nowInit = new Date();
+    setClientNow(nowInit);
+    rollNewGreeting();
+    const timer = window.setInterval(() => {
       const now = new Date();
       setClientNow(now);
-      if (firstName) {
-        setContextualGreeting(getContextualGreetingByHour(now.getHours(), firstName));
-      }
+      const nextPrefix = getGreetingPrefixByHour(now.getHours());
+      setGreetingPrefix((prev) => (prev === nextPrefix ? prev : nextPrefix));
     }, 60_000);
-    return () => clearInterval(timer);
-  }, [authUser, userName]);
+    return () => window.clearInterval(timer);
+  }, [rollNewGreeting]);
 
-  // Dynamic browser tab <title> sync
+  // Dynamic browser tab <title> sync (preserves full SEO default title on `/`)
   useEffect(() => {
     if (typeof document === "undefined") return;
     if (desktopSettingsPage) {
@@ -4625,7 +4695,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
     if (activeTitle && activeTitle !== "Percakapan Baru" && currentMessages.length > 0) {
       document.title = `${activeTitle} — Axiova`;
     } else {
-      document.title = "Axiova";
+      document.title = "Axiova — Asisten Cerdas & Studio Visual";
     }
   }, [desktopSettingsPage, activeChatId, activeChat?.title, chatHistory, currentMessages.length]);
 
@@ -5207,6 +5277,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
       }
 
       if (activeChatId === "new-chat" && currentSessionChatId && !hasMessages) {
+        rollNewGreeting();
         setIsMobileSidebarOpen(false);
         if (options?.updateUrl !== false) {
           syncBrowserUrl("new-chat", "push");
@@ -5217,8 +5288,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
       const newSessionId = generateId(true);
       setCurrentSessionChatId(newSessionId);
       setActiveChatId("new-chat");
-      const firstName = authUser ? (userName || "").trim().split(/\s+/)[0] : null;
-      setContextualGreeting(getContextualGreetingByHour(new Date().getHours(), firstName));
+      rollNewGreeting();
       setHasMessages(false);
       setShowEmptyDecorations(true);
       setIsEmptyDecorationsExiting(false);
@@ -5232,7 +5302,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
       currentSessionChatId,
       hasMessages,
       authUser,
-      userName,
+      rollNewGreeting,
       defaultAgentId,
       syncBrowserUrl,
       focusDesktopTextarea,
@@ -5841,6 +5911,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
         if (client) {
           const { data, error } = await client.auth.updateUser({
             data: {
+              username: cleanedName,
               full_name: cleanedName,
               display_name: cleanedName,
             },
@@ -6241,6 +6312,8 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
     lastBackendActivityRef.current = Date.now();
 
     const activeAgentSnapshot = selectedAgent;
+    const urlSendSnapshot = pendingUrlSendRef.current;
+    pendingUrlSendRef.current = null;
     const controller = new AbortController();
     requestControllersByChatRef.current[targetChatId] = controller;
 
@@ -6270,32 +6343,54 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
     preloadMessageItemChunk();
     setVideoRenderProgress(null);
 
-    const promoteChatToTop = (chatId: string, title?: string) => {
+    const promoteChatToTop = (chatId: string, incomingTitle?: string) => {
       const nowIso = new Date().toISOString();
       setClientNow(new Date());
+      let resolvedTitleToSync = incomingTitle;
       setChatHistory((prev) => {
-        const exists = prev.some((c) => c.id === chatId);
-        if (exists) {
-          return prev.map((c) =>
-            c.id === chatId
-              ? {
-                ...c,
-                title: title || c.title,
-                last_activity_at: nowIso,
-              }
-              : c
-          );
+        const existing = prev.find((c) => c.id === chatId);
+        if (existing) {
+          // Lock session title once established on the first substantive message — never overwrite on follow-up turns
+          const keptTitle = !isPlaceholderChatTitle(existing.title)
+            ? existing.title
+            : !isPlaceholderChatTitle(incomingTitle)
+              ? incomingTitle!
+              : existing.title;
+          resolvedTitleToSync = keptTitle;
+          return [
+            {
+              ...existing,
+              title: keptTitle,
+              last_activity_at: nowIso,
+            },
+            ...prev.filter((c) => c.id !== chatId),
+          ];
         }
+        const initialClean =
+          (!isPlaceholderChatTitle(incomingTitle) && incomingTitle) ||
+          userText.trim().slice(0, 40) ||
+          "Percakapan";
+        resolvedTitleToSync = initialClean;
         return [
           {
             id: chatId,
-            title: title || userText.slice(0, 40),
+            title: initialClean,
             created_at: nowIso,
             last_activity_at: nowIso,
           },
           ...prev,
         ];
       });
+      if (resolvedTitleToSync) {
+        const syncTitle = resolvedTitleToSync;
+        setChats((prev) =>
+          prev.map((c) =>
+            c.id === chatId && isPlaceholderChatTitle(c.title)
+              ? { ...c, title: syncTitle }
+              : c
+          )
+        );
+      }
     };
 
     try {
@@ -6339,6 +6434,9 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
       // Attempt sending message with 1 auto-retry if Turnstile verification fails (403 turnstile_failed)
       for (let attempt = 0; attempt < 2; attempt++) {
         const isRetry = attempt > 0;
+        if (isRetry) {
+          setIsReconnectingStream(true);
+        }
         const headers = await buildAuthHeaders();
         headers["Accept"] = "text/event-stream, application/json";
 
@@ -6381,6 +6479,8 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
                 : undefined,
             regenerate: Boolean(options?.regenerate),
             turnstile_token: currentTurnstileToken || undefined,
+            attachedUrl: urlSendSnapshot?.attachedUrl || undefined,
+            skipUrlFetch: urlSendSnapshot?.skipUrlFetch || undefined,
             attachment_ids: options?.attachmentIds?.length ? options.attachmentIds : undefined,
             media_mode: options?.mediaMode || undefined,
             lastMediaContext: contextControl.useHistory ? lastMediaContextPayload : undefined,
@@ -6703,6 +6803,17 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
           }
 
           if (payload.type === "meta") {
+            setIsReconnectingStream(false);
+            const metaChatId =
+              (typeof payload.chatId === "string" && payload.chatId.trim()) ||
+              (typeof payload.chat?.id === "string" && payload.chat.id.trim()) ||
+              "";
+            if (metaChatId && VALID_UUID_REGEX.test(metaChatId)) {
+              setCurrentSessionChatId(metaChatId);
+              if (activeChatId === "new-chat") {
+                setActiveChatId(metaChatId);
+              }
+            }
             if (typeof payload.user_message_id === "string" && payload.user_message_id) {
               if (currentUserMsgId) {
                 replaceMessageIdInState(targetChatId, currentUserMsgId, payload.user_message_id);
@@ -6735,9 +6846,15 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
             if (hasEventMedia) {
               upsertStreamMediaBubble();
             }
-          } else if (payload.type === "chunk" && typeof payload.text === "string") {
+          } else if (
+            (payload.type === "delta" || payload.type === "chunk") &&
+            typeof payload.text === "string"
+          ) {
+            // Concatenate raw delta.text verbatim without .trim() so spaces & newlines never stick
             if (payload.text.length > 0) {
               hasReceivedContent = true;
+              setReadingUrlDomain(null);
+              setIsReconnectingStream(false);
             }
             accumulatedText += payload.text;
             if (!streamBubbleCreated) {
@@ -7343,6 +7460,8 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
     } finally {
       if (initialTimeoutId) clearTimeout(initialTimeoutId);
       if (idleTimeoutId) clearTimeout(idleTimeoutId);
+      setReadingUrlDomain(null);
+      setIsReconnectingStream(false);
       if (requestControllersByChatRef.current[targetChatId] === controller) {
         delete requestControllersByChatRef.current[targetChatId];
       }
@@ -7697,6 +7816,22 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
     if (currentChatKey) {
       safeRemoveChatDraft(currentChatKey);
     }
+    // Snapshot hybrid URL intent before clearing the composer
+    const wasUrlDismissedForSend = isUrlFetchDismissed;
+    {
+      const sendUrl = detectFirstUrl(userText);
+      if (sendUrl) {
+        pendingUrlSendRef.current = wasUrlDismissedForSend
+          ? { skipUrlFetch: true }
+          : { attachedUrl: sendUrl };
+        setReadingUrlDomain(wasUrlDismissedForSend ? null : getUrlDomain(sendUrl));
+      } else {
+        pendingUrlSendRef.current = null;
+        setReadingUrlDomain(null);
+      }
+      setDetectedUrl(null);
+      setIsUrlFetchDismissed(false);
+    }
     setInputText("");
     if (textareaRef.current) {
       textareaRef.current.value = "";
@@ -7716,13 +7851,19 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
       content: userText || "(Lampiran)",
       created_at: nowIso,
       attachments: effectiveAttachments.length > 0 ? effectiveAttachments : undefined,
+      skipUrlBadge: wasUrlDismissedForSend || undefined,
     };
 
     let targetChatId = activeChatId;
-    let sessionPayloadId = currentSessionChatId;
+    let sessionPayloadId =
+      activeChatId !== "new-chat" && VALID_UUID_REGEX.test(activeChatId)
+        ? activeChatId
+        : currentSessionChatId;
 
-    if (!sessionPayloadId) {
+    if (!sessionPayloadId || !VALID_UUID_REGEX.test(sessionPayloadId)) {
       sessionPayloadId = generateId(true);
+    }
+    if (currentSessionChatId !== sessionPayloadId) {
       setCurrentSessionChatId(sessionPayloadId);
     }
 
@@ -8496,6 +8637,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
           onChangeExpandedSection={setExpandedSettingsSection}
           onChangeSettingsView={setSettingsView}
           onClose={() => setIsSettingsModalOpen(false)}
+          onCloseMobileSidebar={() => setIsMobileSidebarOpen(false)}
           onOpenDesktopSettingsPage={openDesktopSettingsPage}
           backendUrl={BACKEND_URL}
           buildAuthHeaders={buildAuthHeaders}
@@ -8621,10 +8763,10 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
                 : "justify-between md:max-lg:justify-center md:max-lg:px-0"
             }`}
         >
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2.5">
             <AxiovaLogoMark className="w-6 h-6 shrink-0" />
             <span
-              className={`font-heading text-[14px] font-bold tracking-[0.06em] uppercase text-zinc-900 dark:text-zinc-100 ${desktopSidebarMode === true
+              className={`text-[16px] font-semibold tracking-tight text-zinc-900 dark:text-zinc-100 ${desktopSidebarMode === true
                   ? "md:hidden"
                   : desktopSidebarMode === false
                     ? ""
@@ -8685,37 +8827,6 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
                 </span>
               </span>
             </button>
-
-            {/* SSR Editorial Hub Link */}
-            <Link
-              href="/panduan"
-              onClick={() => {
-                if (isTouchOrMobile) setIsMobileSidebarOpen(false);
-              }}
-              title="Panduan & Artikel"
-              aria-label="Panduan & Artikel"
-              className={`w-full flex items-center rounded-xl text-zinc-600 hover:text-zinc-900 hover:bg-zinc-200/60 dark:text-zinc-400 dark:hover:text-zinc-100 dark:hover:bg-white/[0.06] h-9 px-3.5 text-[13.5px] font-medium leading-snug transition-colors ${desktopSidebarMode === true
-                  ? "justify-start md:w-10 md:px-0 md:mx-auto md:justify-center"
-                  : desktopSidebarMode === false
-                    ? "justify-between"
-                    : "justify-between md:max-lg:w-10 md:max-lg:px-0 md:max-lg:mx-auto md:max-lg:justify-center"
-                }`}
-            >
-              <span className="inline-flex items-center gap-2">
-                <BookOpen className="w-4 h-4 shrink-0" strokeWidth={1.75} />
-                <span
-                  className={
-                    desktopSidebarMode === true
-                      ? "md:hidden"
-                      : desktopSidebarMode === false
-                        ? ""
-                        : "md:max-lg:hidden"
-                  }
-                >
-                  Panduan &amp; Artikel
-                </span>
-              </span>
-            </Link>
 
             {/* Guest Mode Cloud Sync Prompt Banner */}
             <div
@@ -8790,37 +8901,6 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
               </span>
             </button>
 
-            {/* SSR Editorial Hub Link */}
-            <Link
-              href="/panduan"
-              onClick={() => {
-                if (isTouchOrMobile) setIsMobileSidebarOpen(false);
-              }}
-              title="Panduan & Artikel"
-              aria-label="Panduan & Artikel"
-              className={`w-full flex items-center rounded-xl text-zinc-600 hover:text-zinc-900 hover:bg-zinc-200/60 dark:text-zinc-400 dark:hover:text-zinc-100 dark:hover:bg-white/[0.06] h-9 px-3.5 text-[13.5px] font-medium leading-snug transition-colors ${desktopSidebarMode === true
-                  ? "justify-start md:w-10 md:px-0 md:mx-auto md:justify-center"
-                  : desktopSidebarMode === false
-                    ? "justify-between"
-                    : "justify-between md:max-lg:w-10 md:max-lg:px-0 md:max-lg:mx-auto md:max-lg:justify-center"
-                }`}
-            >
-              <span className="inline-flex items-center gap-2">
-                <BookOpen className="w-4 h-4 shrink-0" strokeWidth={1.75} />
-                <span
-                  className={
-                    desktopSidebarMode === true
-                      ? "md:hidden"
-                      : desktopSidebarMode === false
-                        ? ""
-                        : "md:max-lg:hidden"
-                  }
-                >
-                  Panduan &amp; Artikel
-                </span>
-              </span>
-            </Link>
-
             {/* Real-time Search Filter for Authenticated Users */}
             <div
               className={`relative flex items-center ${desktopSidebarMode === true
@@ -8836,11 +8916,11 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder={isTouchOrMobile ? "Cari percakapan..." : "Cari percakapan..."}
-                aria-label="Cari percakapan"
+                placeholder="Cari chat..."
+                aria-label="Cari chat"
                 disabled={!isMobileSidebarOpen && isTouchOrMobile}
                 tabIndex={isMobileSidebarOpen || !isTouchOrMobile ? 0 : -1}
-                className="w-full pl-8 pr-14 md:pr-14 py-2 min-h-[40px] md:min-h-0 md:py-1.5 rounded-xl bg-white dark:bg-[#161618] border border-zinc-200/80 dark:border-white/[0.08] text-base md:text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:border-zinc-400 dark:focus:border-zinc-600 transition-colors"
+                className="w-full pl-8 pr-16 md:pr-16 py-2 min-h-[40px] md:min-h-0 md:py-1.5 rounded-xl bg-white dark:bg-[#161618] border border-zinc-200/80 dark:border-white/[0.08] text-base md:text-sm text-text-primary placeholder:text-zinc-400 dark:placeholder:text-zinc-400 focus:outline-none focus:border-zinc-400 dark:focus:border-zinc-600 transition-colors"
               />
               {!searchQuery && (
                 <kbd className="hidden md:inline-flex items-center absolute right-2 pointer-events-none border border-zinc-200 dark:border-zinc-800 bg-zinc-100/80 dark:bg-zinc-900 px-1.5 py-0.5 rounded text-[10px] font-mono text-zinc-500">
@@ -9008,7 +9088,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
               {authUser ? (
                 <div className="w-full h-full rounded-xl bg-zinc-200 text-zinc-900 border border-zinc-300 dark:bg-zinc-800 dark:text-zinc-100 dark:border-white/10 flex items-center justify-center">
                   <span className="uppercase font-semibold select-none text-xs">
-                    {(userName || "N").trim().charAt(0).toUpperCase()}
+                    {(userName || "P").trim().charAt(0).toUpperCase()}
                   </span>
                 </div>
               ) : (
@@ -9018,14 +9098,14 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
               )}
             </div>
             <span
-              className={`min-w-0 flex-1 truncate text-left text-[14.5px] font-medium leading-snug text-zinc-900 dark:text-zinc-100 font-sans ${desktopSidebarMode === true
+              className={`min-w-0 flex-1 truncate text-left text-[14px] font-medium leading-snug text-zinc-900 dark:text-zinc-100 font-sans ${desktopSidebarMode === true
                   ? "md:hidden"
                   : desktopSidebarMode === false
                     ? ""
                     : "md:max-lg:hidden"
                 }`}
             >
-              {authUser ? userName || authUser.email || "Pengguna" : "Mode Tamu"}
+              {authUser ? userName || "Pengguna" : "Mode Tamu"}
             </span>
           </button>
 
@@ -9527,48 +9607,60 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
                   const effectiveVideoProgress =
                     activeMediaStatus?.progress ?? videoRenderProgress;
 
-                  let thinkingText = "Menyusun jawaban...";
-                  if (activeLoadingContext === "pdf") {
-                    thinkingText = "Membaca struktur dokumen PDF...";
+                  let thinkingText =
+                    waitingSeconds < 4
+                      ? "Memproses..."
+                      : waitingSeconds < 9
+                        ? "Menganalisis konteks..."
+                        : "Merangkai jawaban...";
+
+                  if (isReconnectingStream) {
+                    thinkingText = "Menghubungkan ulang...";
+                  } else if (activeLoadingContext === "pdf") {
+                    thinkingText =
+                      waitingSeconds < 4 ? "Membaca dokumen..." : "Menyaring poin penting...";
+                  } else if (readingUrlDomain) {
+                    thinkingText =
+                      waitingSeconds < 4 ? "Meninjau halaman..." : "Menganalisis isi sumber...";
                   } else if (activeLoadingContext === "vision") {
                     thinkingText = "Mengekstrak informasi dari gambar...";
                   } else if (isImagePending) {
                     thinkingText = stageMessage;
                   } else if (isVideoPending) {
                     thinkingText = stageMessage;
-                  } else if (waitingSeconds >= 25) {
-                    thinkingText =
-                      "Jawaban panjang butuh waktu lebih lama. Anda bisa menekan Stop kapan saja.";
-                  } else if (waitingSeconds >= 4) {
-                    thinkingText = "Membangunkan server AI, tunggu sebentar...";
                   } else if (activeLoadingContext === "lens" || thinkingMode === "critical") {
-                    thinkingText = "Menganalisis peluang & celah...";
+                    thinkingText =
+                      waitingSeconds < 4 ? "Memproses..." : "Menganalisis peluang & celah...";
                   }
 
                   return (
                     <div
                       role="status"
                       aria-live="polite"
-                      className={`flex flex-col gap-2.5 justify-start transition-[opacity,transform] duration-200 ease-out motion-safe-transform ${isThinkingFadingOut
+                      className={`w-full flex flex-col gap-2.5 justify-start transition-[opacity,transform] duration-200 ease-out motion-safe-transform ${isThinkingFadingOut
                           ? "opacity-0 -translate-y-1 pointer-events-none"
                           : "opacity-100 translate-y-0 animate-axiova-fade-up"
                         }`}
                     >
-                      <div className="flex items-center gap-2.5 px-1 py-1">
-                        {isImagePending ? (
-                          <div className="w-6 h-6 rounded-md bg-zinc-200/70 border border-zinc-300/80 dark:bg-white/[0.06] dark:border-white/10 flex items-center justify-center shrink-0">
-                            <Palette className="w-3.5 h-3.5 text-zinc-700 dark:text-zinc-300 animate-axiova-breathe" strokeWidth={1.5} />
-                          </div>
-                        ) : isVideoPending ? (
-                          <div className="w-6 h-6 rounded-md bg-zinc-200/70 border border-zinc-300/80 dark:bg-white/[0.06] dark:border-white/10 flex items-center justify-center shrink-0">
-                            <Video className="w-3.5 h-3.5 text-zinc-700 dark:text-zinc-400 animate-axiova-breathe" strokeWidth={1.5} />
-                          </div>
-                        ) : (
-                          <AxiovaLogoMark className="w-5 h-5 shrink-0 animate-axiova-breathe" />
-                        )}
-                        <span className="text-xs text-zinc-500 dark:text-zinc-400 animate-pulse select-none">
-                          {thinkingText}
-                        </span>
+                      {/* Zero-Layout-Shift Axiova Message Frame (identical geometry to MessageItem) */}
+                      <div className="w-full space-y-2 sm:space-y-2.5 min-w-0">
+                        <div className="inline-flex items-center gap-2 mb-0.5 select-none">
+                          {isImagePending ? (
+                            <Palette className="w-4 h-4 text-zinc-700 dark:text-zinc-300 animate-axiova-breathe shrink-0" strokeWidth={1.6} />
+                          ) : isVideoPending ? (
+                            <Video className="w-4 h-4 text-zinc-700 dark:text-zinc-400 animate-axiova-breathe shrink-0" strokeWidth={1.6} />
+                          ) : (
+                            <AxiovaLogoMark className="w-4 h-4 shrink-0 animate-axiova-breathe" />
+                          )}
+                          <span className="text-[13px] font-medium text-zinc-900 dark:text-zinc-300">
+                            Axiova
+                          </span>
+                        </div>
+                        <div className="min-h-[24px] flex items-center">
+                          <span className="text-[14px] font-medium axiova-text-shimmer select-none">
+                            {thinkingText}
+                          </span>
+                        </div>
                       </div>
 
                       {/* Clean Aspect-Aware Shimmer Placeholder Card & Progress Bar */}
@@ -9807,6 +9899,37 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
                           )}
                         </div>
                       )}
+
+                    {/* Hybrid Link / Web Analysis: auto-detected URL chip */}
+                    {detectedUrl && (
+                      <div className="pointer-events-auto max-w-[720px] mx-auto w-full mb-2 flex">
+                        <div
+                          className={`inline-flex items-center gap-2 max-w-full rounded-full border px-3 py-1.5 text-[12px] shadow-sm ${isUrlFetchDismissed
+                              ? "border-zinc-200 dark:border-white/[0.06] bg-zinc-50 dark:bg-white/[0.02] text-zinc-400 dark:text-zinc-500 line-through"
+                              : "border-indigo-200 dark:border-indigo-400/30 bg-white dark:bg-indigo-500/10 text-zinc-800 dark:text-indigo-200"
+                            }`}
+                        >
+                          <Link2 className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
+                          <span className="truncate font-medium">{getUrlDomain(detectedUrl)}</span>
+                          <span className="text-zinc-400 dark:text-zinc-500 shrink-0">
+                            {isUrlFetchDismissed ? "tidak dibaca" : "akan dibaca"}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setIsUrlFetchDismissed((prev) => !prev)}
+                            aria-label={isUrlFetchDismissed ? "Aktifkan pembacaan tautan" : "Lewati pembacaan tautan"}
+                            title={isUrlFetchDismissed ? "Baca tautan ini" : "Kirim sebagai teks biasa"}
+                            className="w-5 h-5 rounded-full flex items-center justify-center hover:bg-zinc-200/70 dark:hover:bg-white/10 transition-colors cursor-pointer shrink-0"
+                          >
+                            {isUrlFetchDismissed ? (
+                              <RotateCw className="w-3 h-3" strokeWidth={1.75} />
+                            ) : (
+                              <X className="w-3 h-3" strokeWidth={1.75} />
+                            )}
+                          </button>
+                        </div>
+                      </div>
+                    )}
 
                     {/* Stage 9: Smart PDF Preview & Mode Selector Card */}
                     {pendingPdfDoc && (
@@ -10156,6 +10279,26 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
                                       strokeWidth={1.5}
                                     />
                                     <span className="flex-1 truncate">Bedah Dokumen PDF</span>
+                                  </button>
+
+                                  {/* 2b. Analisis Link / Web */}
+                                  <button
+                                    role="menuitem"
+                                    type="button"
+                                    onClick={() => {
+                                      closeAttachmentMenu(false);
+                                      setUrlDraft(detectedUrl || "");
+                                      setUrlDraftError(null);
+                                      setUrlPreset(null);
+                                      setIsUrlModalOpen(true);
+                                    }}
+                                    className="w-full flex items-center gap-3 px-3 py-2 min-h-[40px] rounded-xl text-[13.5px] font-medium text-zinc-800 hover:bg-zinc-100/90 dark:text-zinc-100 dark:hover:bg-white/[0.06] active:bg-zinc-200/70 dark:active:bg-white/[0.1] transition-colors cursor-pointer text-left focus:outline-none focus:bg-zinc-100 dark:focus:bg-white/[0.06]"
+                                  >
+                                    <Globe
+                                      className="w-4 h-4 text-zinc-600 dark:text-zinc-300 shrink-0"
+                                      strokeWidth={1.5}
+                                    />
+                                    <span className="flex-1 truncate">Analisis Link / Web</span>
                                   </button>
 
                                   {/* 3. Buat Gambar */}
@@ -10848,6 +10991,164 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
         </div>
       )}
 
+      {/* Hybrid Link / Web Analysis Modal */}
+      {isUrlModalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="axiova-url-modal-title"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-[2px] p-0 sm:p-4 animate-in fade-in duration-150"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              setIsUrlModalOpen(false);
+            }
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Escape") {
+              e.stopPropagation();
+              setIsUrlModalOpen(false);
+            }
+          }}
+        >
+          <div className="w-full sm:max-w-[460px] rounded-t-3xl sm:rounded-2xl bg-white dark:bg-[#141418] border border-zinc-200/90 dark:border-white/[0.08] p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pb-5 shadow-2xl space-y-4">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-xl bg-zinc-100 dark:bg-white/[0.06] border border-zinc-200/80 dark:border-white/[0.08] flex items-center justify-center shrink-0">
+                  <Globe className="w-5 h-5 text-zinc-800 dark:text-zinc-200" strokeWidth={1.6} />
+                </div>
+                <div className="min-w-0">
+                  <h2
+                    id="axiova-url-modal-title"
+                    className="text-[15px] font-semibold text-zinc-900 dark:text-zinc-100"
+                  >
+                    Analisis Link / Web
+                  </h2>
+                  <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                    Baca isi artikel, lowongan kerja, atau PDF publik
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsUrlModalOpen(false)}
+                aria-label="Tutup dialog Analisis Link"
+                className="w-8 h-8 rounded-lg flex items-center justify-center text-zinc-400 hover:text-zinc-900 hover:bg-zinc-100 dark:hover:text-zinc-100 dark:hover:bg-white/[0.06] transition-colors cursor-pointer shrink-0"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form
+              className="space-y-4"
+              onSubmit={(e) => {
+                e.preventDefault();
+                const normalized = normalizeUserUrlInput(urlDraft);
+                if (!normalized) {
+                  setUrlDraftError("Masukkan tautan yang valid (contoh: https://contoh.com/artikel)");
+                  return;
+                }
+                const existing = inputTextRef.current.trim();
+                let nextText: string;
+                if (urlPreset) {
+                  nextText = `${URL_PRESET_PROMPTS[urlPreset]}\n${normalized}`;
+                } else if (existing && !existing.includes(normalized)) {
+                  nextText = `${existing}\n${normalized}`;
+                } else if (!existing) {
+                  nextText = normalized;
+                } else {
+                  nextText = existing;
+                }
+                setIsUrlFetchDismissed(false);
+                setInputText(nextText);
+                if (currentChatKeyRef.current) {
+                  scheduleSaveChatDraft(currentChatKeyRef.current, nextText);
+                }
+                setIsUrlModalOpen(false);
+                requestAnimationFrame(() => {
+                  const el = textareaRef.current;
+                  if (el) {
+                    el.focus();
+                    adjustTextareaHeight();
+                  }
+                });
+              }}
+            >
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="axiova-url-input"
+                  className="block text-xs font-medium text-zinc-700 dark:text-zinc-300"
+                >
+                  Alamat URL Halaman
+                </label>
+                <input
+                  id="axiova-url-input"
+                  type="text"
+                  inputMode="url"
+                  autoFocus
+                  value={urlDraft}
+                  onChange={(e) => {
+                    setUrlDraft(e.target.value);
+                    if (urlDraftError) setUrlDraftError(null);
+                  }}
+                  placeholder="https://contoh.com/artikel-atau-lowongan"
+                  className="w-full rounded-xl bg-zinc-50 dark:bg-[#0e0e11] border border-zinc-200 dark:border-white/[0.1] focus:border-zinc-400 dark:focus:border-white/25 px-3.5 py-2.5 text-base sm:text-sm text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:outline-none transition-colors"
+                />
+                {urlDraftError && (
+                  <p className="text-xs text-red-500 dark:text-red-400">{urlDraftError}</p>
+                )}
+              </div>
+
+              <div className="space-y-2">
+                <span className="block text-xs font-medium text-zinc-600 dark:text-zinc-400">
+                  Preset Cepat (opsional)
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {(
+                    [
+                      { id: "summary" as const, label: "Ringkas Cepat" },
+                      { id: "critique" as const, label: "Bedah Poin & Kritik" },
+                      { id: "interview" as const, label: "Simulasi Wawancara dari Lowongan Ini" },
+                    ] as const
+                  ).map((preset) => {
+                    const active = urlPreset === preset.id;
+                    return (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        onClick={() => setUrlPreset((prev) => (prev === preset.id ? null : preset.id))}
+                        className={`px-3 py-1.5 rounded-xl text-xs transition-colors cursor-pointer text-left ${active
+                            ? "bg-zinc-900 text-white dark:bg-white dark:text-zinc-950 font-medium"
+                            : "bg-zinc-100 text-zinc-700 hover:bg-zinc-200/80 dark:bg-white/[0.06] dark:text-zinc-300 dark:hover:bg-white/[0.11]"
+                          }`}
+                      >
+                        {preset.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setIsUrlModalOpen(false)}
+                  className="px-3.5 py-2 rounded-xl text-xs font-medium text-zinc-600 hover:text-zinc-900 bg-zinc-100 hover:bg-zinc-200/80 dark:text-zinc-300 dark:hover:text-white dark:bg-white/[0.06] dark:hover:bg-white/[0.1] transition-colors cursor-pointer"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-zinc-900 text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 transition-colors cursor-pointer"
+                >
+                  <Link2 className="w-3.5 h-3.5" strokeWidth={1.75} />
+                  <span>Tambahkan Link</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
       {/* Supabase Authentication Modal (Hybrid Auth) */}
       <AuthModal
         isOpen={isAuthModalOpen}
@@ -10857,14 +11158,13 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
             setAuthToken(accessToken);
           }
           setAuthUser(user);
-          const fullName = resolveAccountDefaultName(user);
+          const fullName = getAccountUsername({ user });
           if (fullName) {
-            const formatted = toTitleCase(fullName);
-            setDisplayName(formatted);
-            safeSetLocalStorage(STORAGE_KEYS.DISPLAY_NAME, formatted);
+            setDisplayName(fullName);
+            safeSetLocalStorage(STORAGE_KEYS.DISPLAY_NAME, fullName);
           }
           setIsAuthModalOpen(false);
-          showToastNotice(`Selamat datang, ${toTitleCase(fullName) || "Pengguna"}!`);
+          showToastNotice(`Selamat datang, ${fullName || "Pengguna"}!`);
           void fetchUserQuota({ force: true });
           void refreshChatHistory();
         }}

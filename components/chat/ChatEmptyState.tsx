@@ -18,7 +18,7 @@ export function ChatEmptyState({
 }: ChatEmptyStateProps) {
   if (variant === "desktop") {
     return (
-      <div className="hidden md:flex flex-col items-center text-center pointer-events-none select-none w-full mb-7">
+      <div className="hidden md:flex flex-col items-center text-center pointer-events-none select-none w-full mb-6">
         <div className="mb-3.5 flex items-center justify-center">
           <AxiovaLogoMark className="w-10 h-10" />
         </div>
@@ -31,14 +31,13 @@ export function ChatEmptyState({
             <div className="h-8 w-[320px] rounded-xl bg-border-subtle animate-pulse" />
           </div>
         ) : (
-          <>
-            <h1 className="font-heading text-[26px] font-medium leading-[1.3] tracking-[-0.02em] text-zinc-900 dark:text-zinc-100 text-center text-balance min-h-[34px] flex items-center justify-center">
-              {greeting}
-            </h1>
-            <p className="mt-2 max-w-[460px] text-[13.5px] leading-relaxed text-zinc-500 dark:text-zinc-400 text-center text-balance">
-              Axiova — Asisten AI terpadu untuk penalaran analitis, pemrograman, dan sintesis visual.
-            </p>
-          </>
+          <h1
+            className={`font-heading text-[26px] font-medium leading-[1.3] tracking-[-0.02em] text-zinc-900 dark:text-zinc-100 text-center text-balance min-h-[34px] flex items-center justify-center transition-opacity duration-150 ${
+              greeting ? "opacity-100" : "opacity-0"
+            }`}
+          >
+            {greeting || "\u00A0"}
+          </h1>
         )}
       </div>
     );
@@ -54,12 +53,13 @@ export function ChatEmptyState({
         <div className="mb-3.5 flex items-center justify-center select-none">
           <AxiovaLogoMark className="w-10 h-10" />
         </div>
-        <h1 className="font-heading text-[22px] font-medium leading-[1.3] tracking-[-0.02em] text-zinc-900 dark:text-zinc-100 text-center text-balance min-h-[58px] flex items-center justify-center select-none">
-          {greeting}
+        <h1
+          className={`font-heading text-[22px] font-medium leading-[1.3] tracking-[-0.02em] text-zinc-900 dark:text-zinc-100 text-center text-balance min-h-[58px] flex items-center justify-center select-none transition-opacity duration-150 ${
+            greeting ? "opacity-100" : "opacity-0"
+          }`}
+        >
+          {greeting || "\u00A0"}
         </h1>
-        <p className="mt-1.5 max-w-[300px] text-[12.5px] leading-relaxed text-zinc-500 dark:text-zinc-400 text-center text-balance select-none">
-          Axiova — Asisten AI terpadu untuk penalaran analitis, pemrograman, dan sintesis visual.
-        </p>
       </div>
     </div>
   );

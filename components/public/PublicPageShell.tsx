@@ -70,9 +70,9 @@ export function PublicPageShell({
                   key={item.key}
                   href={item.href}
                   aria-current={isActive ? "page" : undefined}
-                  className={`px-2.5 py-1.5 rounded-lg text-[13px] transition-colors ${
+                  className={`relative px-3 py-1.5 rounded-lg text-[13px] transition-colors ${
                     isActive
-                      ? "font-medium text-text-primary bg-bg-surface"
+                      ? "font-semibold text-text-primary bg-bg-surface border border-border-strong/50 shadow-2xs after:content-[''] after:absolute after:inset-x-3 after:-bottom-[13px] after:h-[2px] after:rounded-full after:bg-text-primary"
                       : "text-text-muted hover:text-text-primary hover:bg-bg-surface/60"
                   }`}
                 >
@@ -90,6 +90,30 @@ export function PublicPageShell({
             <ArrowRight className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
           </Link>
         </div>
+
+        {/* Mobile Public Navigation Strip (< sm) with clear active pill */}
+        <nav
+          aria-label="Navigasi halaman publik seluler"
+          className="sm:hidden max-w-3xl mx-auto px-4 pt-2.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar"
+        >
+          {PUBLIC_NAV_ITEMS.map((item) => {
+            const isActive = item.key === activePage;
+            return (
+              <Link
+                key={item.key}
+                href={item.href}
+                aria-current={isActive ? "page" : undefined}
+                className={`shrink-0 px-3 py-1 rounded-full text-[12px] transition-colors ${
+                  isActive
+                    ? "font-semibold text-bg-primary bg-text-primary"
+                    : "text-text-muted bg-bg-surface/60 border border-border-subtle hover:text-text-primary"
+                }`}
+              >
+                {item.shortLabel}
+              </Link>
+            );
+          })}
+        </nav>
       </header>
 
       {/* Main Editorial Reading Area */}

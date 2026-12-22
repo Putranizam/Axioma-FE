@@ -87,19 +87,26 @@ export function stabilizeStreamingMarkdown(text: string, isStreaming: boolean): 
   // Strip incomplete trailing Markdown image syntax (`![alt](url...`) until closing `)` arrives
   tail = tail.replace(/!\[[^\]]*(?:\]\([^)\n]*)?$/, "");
 
+  // Strip incomplete trailing Markdown table separator row (e.g. `| --- |` while still typing header divider)
+  tail = tail.replace(/\n\|[\s:-]*$/, "");
+
   // Strip bare trailing inline markers (`**`, `*`, `` ` ``) that have zero content after them yet
   tail = tail.replace(/(^|[\s(])(\*{1,2}|`)$/, "$1");
 
-  // Auto-close unclosed single inline code backtick in active paragraph
+  // Auto-close unclosed single inline code backtick in active paragraph (preserving trailing spaces outside delimiter)
   const backtickCount = (tail.match(/(?<!`)`(?!`)/g) || []).length;
   if (backtickCount % 2 === 1) {
-    return `${head}${tail}\``;
+    const trailingWs = tail.match(/[ \t]+$/)?.[0] || "";
+    const core = trailingWs ? tail.slice(0, -trailingWs.length) : tail;
+    return `${head}${core}\`${trailingWs}`;
   }
 
-  // Auto-close unclosed bold `**` in active paragraph
+  // Auto-close unclosed bold `**` in active paragraph BEFORE trailing spaces so CommonMark right-flanking rules & spaces stay intact
   const boldCount = (tail.match(/\*\*/g) || []).length;
   if (boldCount % 2 === 1) {
-    return `${head}${tail}**`;
+    const trailingWs = tail.match(/[ \t]+$/)?.[0] || "";
+    const core = trailingWs ? tail.slice(0, -trailingWs.length) : tail;
+    return `${head}${core}**${trailingWs}`;
   }
 
   return `${head}${tail}`;

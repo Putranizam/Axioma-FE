@@ -75,9 +75,9 @@ export default function PrivacyPolicyPage() {
           <li>
             <strong className="text-text-primary">Lampiran Gambar &amp; Dokumen Sementara:</strong>{" "}
             Saat Anda mengunggah gambar (JPG, PNG, WebP, HEIC) atau dokumen PDF untuk dianalisis,
-            berkas gambar diproses terlebih dahulu di peramban untuk kompresi ukuran dan penghapusan
-            metadata lokasi EXIF/GPS. Berkas disimpan pada ruang penyimpanan privat dan diakses
-            menggunakan tautan bertanda tangan (<em>signed URL</em>) berbatas waktu singkat.
+            berkas gambar diproses terlebih dahulu di peramban untuk penyesuaian ukuran dan
+            penghapusan informasi lokasi kamera pada foto secara otomatis. Berkas disimpan pada ruang
+            penyimpanan privat dan diakses menggunakan tautan bertanda tangan berbatas waktu singkat.
           </li>
           <li>
             <strong className="text-text-primary">Log Teknis &amp; Pencatatan Kuota:</strong> Kami
@@ -194,7 +194,8 @@ export default function PrivacyPolicyPage() {
             Anda memegang kendali penuh atas data Anda. Anda dapat mengubah nama tampilan kapan saja,
             menghapus percakapan tertentu beserta berkas lampirannya melalui menu opsi pada daftar
             riwayat, atau menghapus seluruh riwayat percakapan sekaligus melalui menu{" "}
-            <strong>Setelan → Penyimpanan Riwayat → Hapus Semua</strong>. Untuk permintaan
+            <strong>Setelan → Penyimpanan Riwayat → Hapus Semua</strong> (maupun tombol{" "}
+            <strong>Hapus semua percakapan</strong> di bagian bawah Setelan). Untuk permintaan
             penghapusan akun secara menyeluruh, Anda dapat menghubungi tim kami melalui email resmi
             di bawah ini.
           </li>

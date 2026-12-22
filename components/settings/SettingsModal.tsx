@@ -6,6 +6,7 @@ import Link from "next/link";
 import dynamic from "next/dynamic";
 import {
   Bell,
+  BookOpen,
   ChevronRight,
   Clock,
   Cpu,
@@ -48,6 +49,7 @@ export interface SettingsModalProps {
   onChangeExpandedSection: React.Dispatch<React.SetStateAction<string | null>>;
   onChangeSettingsView: (view: "main" | "feedback" | "about") => void;
   onClose: () => void;
+  onCloseMobileSidebar?: () => void;
   onOpenDesktopSettingsPage: (page: DesktopSettingsPageId) => void;
   backendUrl: string;
   buildAuthHeaders: () => Promise<Record<string, string>>;
@@ -118,6 +120,7 @@ export function SettingsModal({
   onChangeExpandedSection,
   onChangeSettingsView,
   onClose,
+  onCloseMobileSidebar,
   onOpenDesktopSettingsPage,
   backendUrl,
   buildAuthHeaders,
@@ -1177,7 +1180,29 @@ export function SettingsModal({
                   Bantuan &amp; Informasi
                 </div>
                 <div className="w-full rounded-none bg-white/80 dark:bg-transparent border-y border-zinc-200/70 dark:border-white/[0.06] divide-y divide-zinc-200/70 dark:divide-white/[0.06] overflow-hidden md:bg-transparent md:dark:bg-transparent md:border-0 md:rounded-none md:divide-y-0 md:space-y-0.5">
-                  {/* 1) Kirim Masukan */}
+                  {/* 1) Panduan & Artikel */}
+                  <Link
+                    href="/panduan"
+                    onClick={() => {
+                      setIsAboutOpen(false);
+                      onCloseMobileSidebar?.();
+                      onClose();
+                    }}
+                    className="w-full px-4 py-4 min-h-[54px] rounded-none flex items-center justify-between gap-3 text-left hover:bg-zinc-50 dark:hover:bg-white/[0.04] transition-colors cursor-pointer group no-underline md:px-3 md:py-2 md:min-h-0 md:rounded-xl md:text-[13.5px] md:text-zinc-800 md:dark:text-zinc-200 md:hover:bg-zinc-100 md:dark:hover:bg-white/[0.06] md:duration-150"
+                  >
+                    <div className="flex items-center min-w-0">
+                      <BookOpen
+                        className="w-5 h-5 text-zinc-600 dark:text-zinc-300 mr-4 md:w-4 md:h-4 md:text-zinc-500 md:dark:text-zinc-400 md:mr-3 shrink-0"
+                        strokeWidth={1.75}
+                      />
+                      <span className="text-[15px] font-medium leading-snug text-zinc-900 dark:text-zinc-100 md:text-[13.5px] md:font-normal md:text-zinc-800 md:dark:text-zinc-200 truncate">
+                        Panduan &amp; Artikel
+                      </span>
+                    </div>
+                    <ChevronRight className="w-5 h-5 md:w-3.5 md:h-3.5 text-zinc-400 group-hover:text-zinc-700 dark:text-zinc-500 dark:group-hover:text-zinc-300 transition-colors shrink-0" />
+                  </Link>
+
+                  {/* 2) Kirim Masukan */}
                   <button
                     type="button"
                     onClick={() => {

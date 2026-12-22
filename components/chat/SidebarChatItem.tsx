@@ -110,7 +110,7 @@ export const SidebarChatItem = memo(function SidebarChatItem({
                 {chat.title}
               </span>
               {relativeTimeLabel && (
-                <span className="text-[11px] text-zinc-400 dark:text-zinc-500 truncate tabular-nums">
+                <span className="text-[11px] text-zinc-500 dark:text-zinc-400 truncate tabular-nums">
                   {relativeTimeLabel}
                 </span>
               )}

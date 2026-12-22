@@ -698,7 +698,11 @@ export default function VoiceModeOverlay({
             text?: unknown;
             data?: unknown;
           };
-          if (payload.type === "chunk" && typeof payload.text === "string" && payload.text) {
+          if (
+            (payload.type === "delta" || payload.type === "chunk") &&
+            typeof payload.text === "string" &&
+            payload.text
+          ) {
             fullAiText += payload.text;
             const partialClean = cleanSpokenDisplayText(fullAiText);
             if (partialClean) {

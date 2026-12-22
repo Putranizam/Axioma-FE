@@ -83,10 +83,11 @@ export function useSmoothStreamText({
     };
   }, []);
 
-  // Drive or synchronize displayedText whenever incomingText, shouldAnimate, or isStopped changes
+  // Drive or synchronize displayedText whenever incomingText, isStreamingNetwork, shouldAnimate, or isStopped changes
   useEffect(() => {
-    // 1. Non-animated messages (history) or user-stopped messages or reduced-motion: sync immediately
-    if (!shouldAnimate || isStopped || prefersReducedMotionRef.current) {
+    // 1. Non-animated messages (history), user-stopped messages, completed network stream (`done`), or reduced-motion:
+    //    flush immediately to full `incomingText` so there is ZERO post-done or post-stop delay.
+    if (!shouldAnimate || isStopped || !isStreamingNetwork || prefersReducedMotionRef.current) {
       stopRafLoop();
       carryCharsRef.current = 0;
       displayedLenRef.current = incomingText.length;
@@ -137,26 +138,27 @@ export function useSmoothStreamText({
 
       const backlog = fullText.length - currentLen;
 
-      // Adaptive catch-up speed (characters per 60Hz frame):
-      // - Small queue: 1–2 chars/frame for smooth, organic reading rhythm
-      // - Larger queue: scales up smoothly to prevent falling far behind fast streams
+      // Real-time adaptive speed (characters per 60Hz frame):
+      // Keeps visual rendering tightly coupled to live network deltas without artificial multi-second buffering.
       let charsPer60HzFrame: number;
-      if (backlog <= 14) {
-        charsPer60HzFrame = 1.5;
+      if (backlog <= 12) {
+        charsPer60HzFrame = 3.2;
       } else if (backlog <= 45) {
-        charsPer60HzFrame = 2.6;
+        charsPer60HzFrame = 6.5;
       } else if (backlog <= 120) {
-        charsPer60HzFrame = Math.max(3.6, backlog * 0.085);
+        charsPer60HzFrame = Math.max(10, backlog * 0.22);
       } else {
-        charsPer60HzFrame = Math.max(10, backlog * 0.14);
+        charsPer60HzFrame = Math.max(24, backlog * 0.35);
       }
 
-      // Once network stream ends, ensure remaining tail drains smoothly within ~18–24 frames
       if (!isStreamingNetworkRef.current) {
-        charsPer60HzFrame = Math.max(
-          charsPer60HzFrame,
-          Math.min(32, Math.max(1.8, backlog / 20))
-        );
+        displayedLenRef.current = fullText.length;
+        carryCharsRef.current = 0;
+        setDisplayedText(fullText);
+        rafIdRef.current = null;
+        lastFrameMsRef.current = 0;
+        onProgressTickRef.current?.();
+        return;
       }
 
       const totalAdvance = carryCharsRef.current + charsPer60HzFrame * frameScale;
@@ -198,7 +200,7 @@ export function useSmoothStreamText({
     };
 
     rafIdRef.current = requestAnimationFrame(tick);
-  }, [incomingText, shouldAnimate, isStopped]);
+  }, [incomingText, isStreamingNetwork, shouldAnimate, isStopped]);
 
   const isBufferDraining = Boolean(
     shouldAnimate && !isStopped && displayedText.length < incomingText.length

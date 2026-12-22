@@ -26,7 +26,6 @@ export const ChatComposer = React.memo(function ChatComposer({
   inputFieldSlot,
   leftToolbarSlot,
   rightToolbarSlot,
-  showDisclaimer,
 }: ChatComposerProps) {
   return (
     <div

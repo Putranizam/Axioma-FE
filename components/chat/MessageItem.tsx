@@ -23,6 +23,7 @@ import {
   Download,
   Eye,
   FileText,
+  Globe,
   Pencil,
   RotateCw,
 } from "lucide-react";
@@ -108,6 +109,33 @@ export interface ChatMessageRecord {
   revisedPrompt?: string;
   detectedLanguage?: string;
   videoJobId?: string;
+  skipUrlBadge?: boolean;
+}
+
+function extractMessageUrlBadges(text: string): Array<{ url: string; domain: string }> {
+  if (!text) return [];
+  const matches = text.match(/https?:\/\/[^\s<>"'`)\]]+/gi);
+  if (!matches) return [];
+  const seen = new Set<string>();
+  const out: Array<{ url: string; domain: string }> = [];
+  for (const raw of matches) {
+    const cleaned = raw.replace(/[.,;:!?)'"]+$/, "");
+    try {
+      const parsed = new URL(cleaned);
+      if (parsed.protocol !== "http:" && parsed.protocol !== "https:") continue;
+      const canonical = parsed.toString();
+      if (seen.has(canonical)) continue;
+      seen.add(canonical);
+      out.push({
+        url: canonical,
+        domain: parsed.hostname.replace(/^www\./i, ""),
+      });
+      if (out.length >= 2) break;
+    } catch {
+      continue;
+    }
+  }
+  return out;
 }
 
 function hasBlockChild(n: any): boolean {
@@ -671,6 +699,28 @@ export const MessageItem = memo(function MessageItem({
             </div>
           )}
 
+          {!message.skipUrlBadge && (() => {
+            const urlBadges = extractMessageUrlBadges(message.content);
+            if (urlBadges.length === 0) return null;
+            return (
+              <div className="flex flex-wrap justify-end gap-1.5 mb-1.5 max-w-full">
+                {urlBadges.map((item) => (
+                  <a
+                    key={item.url}
+                    href={item.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title={item.url}
+                    className="inline-flex items-center gap-1.5 max-w-[240px] px-2.5 py-1 rounded-full bg-bg-surface hover:bg-bg-elevated border border-border-subtle hover:border-border-strong text-[11.5px] font-medium text-text-secondary hover:text-text-primary transition-colors"
+                  >
+                    <Globe className="w-3 h-3 shrink-0" strokeWidth={1.75} />
+                    <span className="truncate">{item.domain}</span>
+                  </a>
+                ))}
+              </div>
+            );
+          })()}
+
           {message.content && message.content !== "(Lampiran)" && (
             <div className="relative min-w-0 max-w-full overflow-hidden px-4 py-2.5 rounded-[20px] rounded-br-[6px] bg-zinc-900 text-zinc-50 dark:bg-zinc-800 dark:text-zinc-100 text-[15.5px] leading-[1.6] tracking-[-0.005em] shadow-[0_1px_4px_rgba(0,0,0,0.06)] dark:shadow-none border border-zinc-900/10 dark:border-white/[0.06] whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
               <span>{message.content}</span>
@@ -954,9 +1004,17 @@ export const MessageItem = memo(function MessageItem({
           onFeedback={handleFeedbackThis}
         />
 
-        {!detectedMediaMeta.kind && isLatestAiReply && !isVisuallyStreaming && !isBusy && (
-          <FollowUpChips onSelectAction={onSelectFollowUpAction} />
-        )}
+        {!detectedMediaMeta.kind &&
+          isLatestAiReply &&
+          !isVisuallyStreaming &&
+          !isBusy &&
+          !message.streamStopped &&
+          (fullSanitizedContent.length >= 180 ||
+            /^(\s*[-*+]|\s*\d+\.)\s+/m.test(fullSanitizedContent) ||
+            /\|\s*:?-{3,}:?\s*\|/.test(fullSanitizedContent) ||
+            /```/.test(fullSanitizedContent)) && (
+            <FollowUpChips onSelectAction={onSelectFollowUpAction} />
+          )}
 
         {isFeedbackCommentOpen && msgFeedback === "down" && (
           <div className="rounded-xl bg-bg-elevated border border-border-subtle p-2.5 space-y-2 max-w-md">

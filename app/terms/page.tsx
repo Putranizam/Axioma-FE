@@ -76,9 +76,11 @@ export default function TermsPage() {
         <p>
           Axiova menyediakan ruang kerja kecerdasan buatan terpadu yang membantu pengguna melakukan
           penalaran analitis, penulisan dan peninjauan kode program, pembacaan lampiran dokumen PDF
-          maupun gambar, percakapan suara dua arah, pengelolaan konteks proyek, serta pembuatan
-          ilustrasi visual. Fitur dan pilihan model dapat berkembang dari waktu ke waktu seiring
-          peningkatan kualitas platform.
+          serta gambar, ekstraksi referensi dari tautan halaman web publik (<em>Analisis Link / Web</em>),
+          simulasi latihan wawancara dan diskusi (<em>Roleplay + Rapor</em>), perbandingan argumen
+          dua sisi (<em>Axiova Lens</em>), pengelolaan konteks proyek, serta penyusunan ringkasan
+          visual berbentuk infografis. Ketersediaan fitur tambahan dan pilihan model dapat berkembang
+          secara bertahap seiring peningkatan kualitas platform.
         </p>
       </section>
 

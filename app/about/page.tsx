@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ArrowUpRight } from "lucide-react";
 import { PublicPageShell } from "@/components/public/PublicPageShell";
 import {
   AXIOVA_APP_VERSION,
@@ -12,7 +13,7 @@ export const metadata: Metadata = {
     absolute: "Tentang Axiova — Ruang Kerja Asisten AI Jernih & Terstruktur",
   },
   description:
-    "Mengenal Axiova: platform asisten kecerdasan buatan berbahasa Indonesia untuk penalaran analitis, pemrograman, analisis dokumen, sintesis visual, dan kolaborasi proyek yang cepat serta transparan.",
+    "Mengenal Axiova: platform asisten kecerdasan buatan berbahasa Indonesia untuk penalaran analitis, pemrograman, bedah dokumen PDF, analisis link web, dan latihan wawancara kerja.",
   alternates: {
     canonical: `${PUBLIC_APP_URL}/about`,
   },
@@ -28,7 +29,7 @@ export const metadata: Metadata = {
         url: `${PUBLIC_APP_URL}/og-image.png`,
         width: 1200,
         height: 630,
-        alt: "Axiova — Asisten Cerdas & Studio Visual",
+        alt: "Axiova — Ruang Kerja Asisten AI",
       },
     ],
   },
@@ -45,26 +46,34 @@ const KEY_CAPABILITIES = [
   {
     title: "Percakapan AI Real-Time (Mode Cepat & Mendalam)",
     description:
-      "Streaming respons instan untuk tanya-jawab harian maupun eksplorasi analitis berlapis melalui pilihan profil Axiova Omni, Axiova Pro, dan Axiova Architect.",
+      "Aliran respons langsung untuk tanya-jawab harian, penulisan kode, maupun eksplorasi analitis berlapis melalui pilihan profil Axiova Omni, Axiova Pro, dan Axiova Architect.",
   },
   {
-    title: "Analisis Dokumen PDF, Gambar, & Pratinjau Kode",
+    title: "Bedah Dokumen PDF, Analisis Link Web, & Gambar",
     description:
-      "Unggah berkas PDF atau foto untuk dirangkum dan dibedah secara kontekstual, lengkap dengan penyorotan sintaks kode dan Live Preview interaktif.",
+      "Unggah berkas PDF, tempel tautan artikel/lowongan publik, atau kirim foto catatan untuk dirangkum dan dibedah secara akurat sesuai isi sumber.",
   },
   {
-    title: "Ruang Proyek & Context Checkpoint",
+    title: "Simulasi Wawancara + Rapor & Axiova Lens",
     description:
-      "Kelola instruksi khusus, kunci syarat wajib proyek, dan titik simpan konteks percakapan agar diskusi teknis panjang tetap konsisten dan terarah.",
+      "Latihan tanya-jawab wawancara kerja atau sidang akademik satu per satu lengkap dengan rapor evaluasi, serta analisis dua sisi pro-kontra untuk keputusan sulit.",
   },
   {
-    title: "Interaksi Suara & Studio Visual Terpadu",
+    title: "Ruang Proyek, Checkpoint, & Infografis Edukasi",
     description:
-      "Dukungan pendiktean suara maupun percakapan lisan dua arah yang natural, serta pembuatan ilustrasi visual langsung dari ruang percakapan.",
+      "Simpan instruksi khusus proyek, kunci syarat wajib percakapan, serta susun ringkasan visual berbentuk infografis vektor tajam bebas teks acak.",
   },
 ] as const;
 
-const CREATOR_TEAM = [
+interface CreatorMember {
+  initials: string;
+  name: string;
+  role: string;
+  linkedinUrl?: string;
+  githubUrl?: string;
+}
+
+const CREATOR_TEAM: ReadonlyArray<CreatorMember> = [
   {
     initials: "NR",
     name: "Muhammad Nizam Putra Rasya",
@@ -80,7 +89,7 @@ const CREATOR_TEAM = [
     name: "Desbellion Seccar Ramis",
     role: "AI Prompt Specialist & Quality Assurance",
   },
-] as const;
+];
 
 export default function AboutPage() {
   return (
@@ -88,7 +97,7 @@ export default function AboutPage() {
       activePage="about"
       eyebrow={`Profil Platform · ${AXIOVA_APP_VERSION}`}
       title="Tentang Axiova"
-      subtitle="Ruang kerja kecerdasan buatan yang dirancang agar proses berpikir, menulis kode, menganalisis dokumen, dan menyusun solusi terasa jernih, ringan, serta terstruktur."
+      subtitle="Ruang kerja kecerdasan buatan yang dirancang agar proses berpikir, menelaah dokumen, berlatih wawancara, dan menulis kode terasa jernih, ringan, serta terstruktur."
     >
       <section className="space-y-3">
         <h2 className="text-lg font-semibold tracking-tight text-text-primary">
@@ -104,15 +113,15 @@ export default function AboutPage() {
         </p>
         <p>
           Melalui domain resmi <strong className="text-text-primary">axiova.my.id</strong>, baik saat
-          Anda sedang merancang arsitektur perangkat lunak, menelaah literatur akademik dalam berkas
-          PDF, menyusun draf tulisan profesional, maupun berdiskusi santai dalam bahasa Indonesia dan
-          bahasa daerah, Axiova menyesuaikan gaya komunikasi secara alami sesuai konteks kebutuhan Anda.
+          Anda sedang merancang perangkat lunak, membedah jurnal akademik dalam berkas PDF, meninjau
+          tautan artikel web, maupun berlatih wawancara kerja dalam bahasa Indonesia dan bahasa
+          daerah, Axiova menyesuaikan gaya komunikasi secara alami sesuai konteks kebutuhan Anda.
         </p>
       </section>
 
       <section className="space-y-4">
         <h2 className="text-lg font-semibold tracking-tight text-text-primary">
-          Kapabilitas Utama
+          Kapabilitas Utama yang Aktif
         </h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           {KEY_CAPABILITIES.map((item) => (
@@ -133,26 +142,25 @@ export default function AboutPage() {
 
       <section className="space-y-3">
         <h2 className="text-lg font-semibold tracking-tight text-text-primary">
-          Komitmen Transparansi, Privasi, &amp; Performa Ringan
+          Komitmen Transparansi, Privasi, &amp; Kenyamanan
         </h2>
         <ul className="list-disc pl-5 space-y-2">
           <li>
             <strong className="text-text-primary">Kuota Token yang Transparan:</strong> Axiova
             menampilkan pemakaian token harian secara terbuka melalui diagram persentase dan rincian
-            komposisi <em>Prompt (Input)</em> dibandingkan <em>Jawaban AI (Output)</em> yang direset
-            otomatis setiap pukul 00.00 WIB.
+            komposisi pertanyaan (<em>Input</em>) dibandingkan jawaban AI (<em>Output</em>) yang
+            direset otomatis setiap pukul 00.00 WIB.
           </li>
           <li>
             <strong className="text-text-primary">Kendali Privasi di Tangan Pengguna:</strong>{" "}
-            Lampiran gambar dibersihkan dari metadata lokasi EXIF langsung di peramban sebelum
-            dikirim, dan seluruh riwayat percakapan dapat dihapus kapan saja secara mandiri melalui
-            menu Setelan.
+            Informasi lokasi kamera pada foto yang Anda lampirkan dihapus otomatis langsung di
+            peramban sebelum dikirim ke peladen, dan seluruh riwayat percakapan dapat dihapus kapan
+            saja secara mandiri melalui menu Setelan.
           </li>
           <li>
-            <strong className="text-text-primary">Cepat di Segala Perangkat:</strong> Antarmuka
-            Axiova dioptimalkan dengan pemuatan komponen bertahap (<em>code-splitting</em>) dan
-            dukungan penuh area aman layar ponsel modern sehingga tetap responsif baik di desktop
-            maupun peramban seluler.
+            <strong className="text-text-primary">Ringan &amp; Cepat di Ponsel Maupun Laptop:</strong>{" "}
+            Tampilan Axiova dirancang agar hemat pemakaian kuota data dan hanya memuat fitur saat
+            dibutuhkan, sehingga tetap lancar dibuka baik di komputer kerja maupun layar ponsel.
           </li>
         </ul>
       </section>
@@ -163,18 +171,50 @@ export default function AboutPage() {
         </h2>
         <div className="divide-y divide-border-subtle rounded-2xl border border-border-subtle bg-bg-elevated px-4 sm:px-5">
           {CREATOR_TEAM.map((member) => (
-            <div key={member.initials} className="py-3.5 flex items-center gap-3.5">
-              <div className="w-9 h-9 rounded-full bg-bg-surface border border-border-subtle text-xs font-semibold text-text-primary flex items-center justify-center shrink-0 select-none">
-                {member.initials}
-              </div>
-              <div className="min-w-0">
-                <div className="text-[14px] font-medium text-text-primary leading-snug">
-                  {member.name}
+            <div
+              key={member.initials}
+              className="py-3.5 flex flex-wrap items-center justify-between gap-3"
+            >
+              <div className="flex items-center gap-3.5 min-w-0">
+                <div className="w-9 h-9 rounded-full bg-bg-surface border border-border-subtle text-xs font-semibold text-text-primary flex items-center justify-center shrink-0 select-none">
+                  {member.initials}
                 </div>
-                <div className="text-xs text-text-muted leading-snug mt-0.5">
-                  {member.role}
+                <div className="min-w-0">
+                  <div className="text-[14px] font-medium text-text-primary leading-snug">
+                    {member.name}
+                  </div>
+                  <div className="text-xs text-text-muted leading-snug mt-0.5">
+                    {member.role}
+                  </div>
                 </div>
               </div>
+
+              {(member.linkedinUrl || member.githubUrl) && (
+                <div className="flex items-center gap-2 shrink-0">
+                  {member.linkedinUrl && (
+                    <a
+                      href={member.linkedinUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-border-subtle bg-bg-surface hover:bg-bg-primary text-xs font-medium text-text-secondary hover:text-text-primary transition-colors"
+                    >
+                      <span>LinkedIn</span>
+                      <ArrowUpRight className="w-3 h-3" />
+                    </a>
+                  )}
+                  {member.githubUrl && (
+                    <a
+                      href={member.githubUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-border-subtle bg-bg-surface hover:bg-bg-primary text-xs font-medium text-text-secondary hover:text-text-primary transition-colors"
+                    >
+                      <span>GitHub</span>
+                      <ArrowUpRight className="w-3 h-3" />
+                    </a>
+                  )}
+                </div>
+              )}
             </div>
           ))}
         </div>
@@ -193,7 +233,7 @@ export default function AboutPage() {
           >
             {PUBLIC_CONTACT_EMAIL}
           </a>{" "}
-          atau kunjungi halaman{" "}
+          atau kirim pesan langsung di halaman{" "}
           <Link href="/contact" className="font-medium text-text-primary underline underline-offset-4">
             Kontak &amp; Bantuan
           </Link>

@@ -266,6 +266,49 @@ html.dark .axiova-logo-mark {
   filter: none;
 }
 
+@keyframes axiovaTextShimmer {
+  0% {
+    background-position: 200% 50%;
+  }
+  100% {
+    background-position: -100% 50%;
+  }
+}
+
+.axiova-text-shimmer {
+  background-image: linear-gradient(
+    90deg,
+    #71717a 0%,
+    #18181b 45%,
+    #71717a 90%
+  );
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: axiovaTextShimmer 2.2s linear infinite;
+}
+
+html.dark .axiova-text-shimmer {
+  background-image: linear-gradient(
+    90deg,
+    #71717a 0%,
+    #f4f4f5 45%,
+    #71717a 90%
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .axiova-text-shimmer {
+    animation: none;
+    background-image: none;
+    color: #71717a;
+  }
+  html.dark .axiova-text-shimmer {
+    color: #a1a1aa;
+  }
+}
+
 /* ==========================================================================
    Message Flow & Streaming Animations (GPU-accelerated: transform & opacity)
    ========================================================================== */
