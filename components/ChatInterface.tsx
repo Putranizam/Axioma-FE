@@ -41,7 +41,11 @@ import {
 import { ChatHeader } from "./chat/ChatHeader";
 import { ChatEmptyState } from "./chat/ChatEmptyState";
 import { ChatComposer } from "./chat/ChatComposer";
-import type { RetryPayloadRecord } from "@/lib/sanitizeMessage";
+import {
+  sanitizeAxiovaMessageContent,
+  sanitizeUserFacingErrorText,
+  type RetryPayloadRecord,
+} from "@/lib/sanitizeMessage";
 import { SidebarChatItem } from "./chat/SidebarChatItem";
 import {
   ComposerTextStore,
@@ -901,13 +905,6 @@ function safeRemovePendingDelete(id: string): void {
   } catch { }
 }
 
-function appendStoppedNotice(rawText: string): string {
-  const trimmed = rawText.trimEnd();
-  if (!trimmed) return "_[Respons dihentikan]_";
-  if (trimmed.includes("[Respons dihentikan]")) return trimmed;
-  return `${trimmed}\n\n_[Respons dihentikan]_`;
-}
-
 function getChatTimestamp(chat: ChatHistoryItem): number {
   const raw = chat.last_activity_at || chat.updated_at || chat.created_at;
   const parsed = raw ? Date.parse(raw) : NaN;
@@ -1319,6 +1316,8 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
     user: authUser,
     profile: effectiveStoredDisplayName ? { display_name: effectiveStoredDisplayName } : null,
   });
+  const sidebarAccountLabel = authUser ? userName || "Pengguna" : "Mode Tamu";
+  const sidebarAvatarInitial = (sidebarAccountLabel.trim().charAt(0) || "P").toUpperCase();
 
   const [defaultAgentId, setDefaultAgentId] = useState<Agent["id"]>("axiova-pro");
   const [selectedAgent, setSelectedAgent] = useState<Agent>(AVAILABLE_AGENTS[0]);
@@ -4136,6 +4135,12 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
 
   // Smooth fade-in and fade-out for the AI thinking indicator (covers Chat, Lens, PDF & Vision)
   useEffect(() => {
+    if (streamingMessageId) {
+      // Unmount loading status row immediately on the exact frame the streaming MessageItem mounts so the logo stays locked in place without a 180ms double-logo jump
+      setShowThinkingIndicator(false);
+      setIsThinkingFadingOut(false);
+      return;
+    }
     if (isLoading || isLensLoading || isVisionLoading) {
       setShowThinkingIndicator(true);
       setIsThinkingFadingOut(false);
@@ -4149,7 +4154,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
       }, 180);
       return () => clearTimeout(timer);
     }
-  }, [isLoading, isLensLoading, isVisionLoading, showThinkingIndicator]);
+  }, [isLoading, isLensLoading, isVisionLoading, showThinkingIndicator, streamingMessageId]);
 
   const textareaResizeRafRef = useRef<number | null>(null);
   const adjustTextareaHeight = useCallback(() => {
@@ -5377,15 +5382,40 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
           return;
         }
 
-        const loadedMessages: Message[] = guestMessagesRaw.map((row: any) => ({
-          id: String(row.id || `msg-${Math.random()}`),
-          sender: row.role === "user" || row.sender === "user" ? "user" : "ai",
-          content: String(row.content || ""),
-          created_at: typeof row.created_at === "string" ? row.created_at : undefined,
-          agentId: typeof row.agent_id === "string" ? row.agent_id : (typeof row.agentId === "string" ? row.agentId : undefined),
-          agentName: typeof row.agent_name === "string" ? row.agent_name : (typeof row.agentName === "string" ? row.agentName : undefined),
-          attachments: Array.isArray(row.attachments) ? row.attachments : undefined,
-        }));
+        const loadedMessages: Message[] = guestMessagesRaw
+          .map((row: any): Message => {
+            const sender: "user" | "ai" =
+              row.role === "user" || row.sender === "user" ? "user" : "ai";
+            const rawContent = String(row.content || "");
+            const cleanedContent =
+              sender === "ai"
+                ? rawContent.replace(/(?:\r?\n)*_*\[\s*Respons\s+dihentikan\s*\]_*\s*$/gi, "")
+                : rawContent;
+            return {
+              id: String(row.id || `msg-${Math.random()}`),
+              sender,
+              content: cleanedContent,
+              created_at: typeof row.created_at === "string" ? row.created_at : undefined,
+              agentId:
+                typeof row.agent_id === "string"
+                  ? row.agent_id
+                  : typeof row.agentId === "string"
+                    ? row.agentId
+                    : undefined,
+              agentName:
+                typeof row.agent_name === "string"
+                  ? row.agent_name
+                  : typeof row.agentName === "string"
+                    ? row.agentName
+                    : undefined,
+              attachments: Array.isArray(row.attachments) ? row.attachments : undefined,
+            };
+          })
+          .filter(
+            (m) =>
+              m.sender === "user" ||
+              Boolean(m.content.trim() || (m.attachments && m.attachments.length > 0))
+          );
 
         const returnedTitle = guestChat?.title || "Percakapan";
         setChats((prev) => {
@@ -5427,19 +5457,30 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
           return;
         }
 
-        const loadedMessages: Message[] = (result.data || []).map((row: any) => {
-          const msgId = String(row.id || `msg-${Math.random()}`);
-          const contentStr = String(row.content || "");
-          return {
-            id: msgId,
-            sender: row.role === "user" ? "user" : "ai",
-            content: contentStr,
-            created_at: typeof row.created_at === "string" ? row.created_at : undefined,
-            agentId: typeof row.agent_id === "string" ? row.agent_id : undefined,
-            agentName: typeof row.agent_name === "string" ? row.agent_name : undefined,
-            attachments: Array.isArray(row.attachments) ? row.attachments : undefined,
-          };
-        });
+        const loadedMessages: Message[] = (result.data || [])
+          .map((row: any): Message => {
+            const msgId = String(row.id || `msg-${Math.random()}`);
+            const sender: "user" | "ai" = row.role === "user" ? "user" : "ai";
+            const rawContent = String(row.content || "");
+            const contentStr =
+              sender === "ai"
+                ? rawContent.replace(/(?:\r?\n)*_*\[\s*Respons\s+dihentikan\s*\]_*\s*$/gi, "")
+                : rawContent;
+            return {
+              id: msgId,
+              sender,
+              content: contentStr,
+              created_at: typeof row.created_at === "string" ? row.created_at : undefined,
+              agentId: typeof row.agent_id === "string" ? row.agent_id : undefined,
+              agentName: typeof row.agent_name === "string" ? row.agent_name : undefined,
+              attachments: Array.isArray(row.attachments) ? row.attachments : undefined,
+            };
+          })
+          .filter(
+            (m: Message) =>
+              m.sender === "user" ||
+              Boolean(m.content.trim() || (m.attachments && m.attachments.length > 0))
+          );
 
         const returnedTitle =
           result.chat?.title ||
@@ -6249,45 +6290,32 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
     setChatGenerating(currentChatKey, false);
     setChatStreamingMsgId(currentChatKey, null);
 
-    // Immediately show "[Respons dihentikan]" in the active chat without waiting for reload (#8)
+    // Clean Stop behavior: preserve partial text as-is if any arrived; drop empty AI placeholder if stopped before first token
     setChats((prev) =>
       prev.map((chat) => {
         if (chat.id !== currentChatKey) return chat;
         if (activeStreamId && chat.messages.some((m) => m.id === activeStreamId)) {
+          const targetMsg = chat.messages.find((m) => m.id === activeStreamId);
+          const hasAnyContent = Boolean(
+            targetMsg?.content.trim() ||
+              targetMsg?.imageUrl ||
+              targetMsg?.videoUrl ||
+              targetMsg?.infographicSvg
+          );
+          if (!hasAnyContent) {
+            return {
+              ...chat,
+              messages: chat.messages.filter((m) => m.id !== activeStreamId),
+            };
+          }
           return {
             ...chat,
             messages: chat.messages.map((m) =>
-              m.id === activeStreamId
-                ? { ...m, streamStopped: true, content: appendStoppedNotice(m.content) }
-                : m
+              m.id === activeStreamId ? { ...m, streamStopped: true } : m
             ),
           };
         }
-        const lastMsg = chat.messages[chat.messages.length - 1];
-        if (lastMsg && lastMsg.sender === "ai" && !lastMsg.isError) {
-          return {
-            ...chat,
-            messages: chat.messages.map((m, idx) =>
-              idx === chat.messages.length - 1
-                ? { ...m, streamStopped: true, content: appendStoppedNotice(m.content) }
-                : m
-            ),
-          };
-        }
-        return {
-          ...chat,
-          messages: [
-            ...chat.messages,
-            {
-              id: activeStreamId || `ai-stopped-${Date.now()}`,
-              streamStopped: true,
-              sender: "ai",
-              content: "_[Respons dihentikan]_",
-              agentId: selectedAgent.id,
-              agentName: selectedAgent.name,
-            },
-          ],
-        };
+        return chat;
       })
     );
   };
@@ -6937,19 +6965,13 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
             ) {
               return;
             }
-            const baseServerErrorMessage =
+            const rawServerErrorMessage =
               (typeof payload.message === "string" && payload.message.trim()) ||
               (typeof payload.error === "string" && payload.error.trim()) ||
-              "Gagal menerima streaming balasan dari server.";
-            const devDebugSuffix =
-              process.env.NODE_ENV !== "production" &&
-                typeof payload.debugReason === "string" &&
-                payload.debugReason.trim()
-                ? ` [Debug: ${payload.debugReason.trim().slice(0, 240)}]`
-                : "";
+              "Layanan AI sedang sangat sibuk. Silakan coba lagi dalam beberapa detik.";
             sseServerErrorCode = typeof payload.code === "string" ? payload.code : null;
             sseServerRequiresAuth = Boolean(payload.requiresAuth);
-            sseServerErrorMessage = `${baseServerErrorMessage}${devDebugSuffix}`;
+            sseServerErrorMessage = sanitizeUserFacingErrorText(rawServerErrorMessage);
             return;
           } else if (hasEventMedia) {
             // Handle untyped SSE media payload gracefully
@@ -7096,13 +7118,25 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
         if (hasStructuredMedia) {
           hasReceivedContent = true;
         }
+        if (stoppedByUserByChatRef.current[targetChatId] && !accumulatedText.trim() && !hasStructuredMedia) {
+          setChatStreamingMsgId(targetChatId, null);
+          setChats((prev) =>
+            prev.map((chat) =>
+              chat.id === targetChatId
+                ? { ...chat, messages: chat.messages.filter((m) => m.id !== activeAiMsgId) }
+                : chat
+            )
+          );
+          return;
+        }
         const finalContent =
-          accumulatedText.trim() ||
-          (hasStructuredMedia
-            ? "Berikut visualisasi untuk permintaan Anda:"
-            : hasReceivedContent
-              ? accumulatedText
-              : "Pesan Anda diterima, tetapi tidak ada balasan yang valid.");
+          accumulatedText.trim()
+            ? accumulatedText
+            : hasStructuredMedia
+              ? "Berikut visualisasi untuk permintaan Anda:"
+              : hasReceivedContent
+                ? accumulatedText
+                : "Pesan Anda diterima, tetapi tidak ada balasan yang valid.";
         const finalMsgId = returnedMessageId || activeAiMsgId;
 
         setChatStreamingMsgId(targetChatId, null);
@@ -7245,10 +7279,11 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
           ) {
             throw new Error("Kuota AI hari ini sudah habis. Tersedia lagi pukul 07.00 WIB.");
           }
-          const errorDetail =
+          const errorDetail = sanitizeUserFacingErrorText(
             result?.error ||
-            result?.message ||
-            `Server mengembalikan error (${response.status}: ${response.statusText})`;
+              result?.message ||
+              "Layanan AI sedang sangat sibuk. Silakan coba lagi dalam beberapa detik."
+          );
           throw new Error(errorDetail);
         }
 
@@ -7315,12 +7350,21 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
       }
     } catch (error: any) {
       setChatStreamingMsgId(targetChatId, null);
-      // If the user explicitly clicked the Stop button for this chat, ensure "[Respons dihentikan]" is displayed (#8)
+      // Clean user Stop: keep partial text verbatim if non-empty; remove empty placeholder if stopped before first token
       if (stoppedByUserByChatRef.current[targetChatId]) {
-        const stoppedContent = appendStoppedNotice(accumulatedText);
+        const hasPartialText = accumulatedText.trim().length > 0;
         setChats((prev) =>
           prev.map((chat) => {
             if (chat.id !== targetChatId) return chat;
+            if (!hasPartialText) {
+              return {
+                ...chat,
+                messages: chat.messages.filter((m) => {
+                  if (m.id !== activeAiMsgId) return true;
+                  return Boolean(m.imageUrl || m.videoUrl || m.infographicSvg);
+                }),
+              };
+            }
             if (chat.messages.some((m) => m.id === activeAiMsgId)) {
               return {
                 ...chat,
@@ -7329,26 +7373,9 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
                     ? {
                       ...m,
                       streamStopped: true,
-                      content: stoppedContent,
+                      content: accumulatedText,
                       agentId: activeAgentSnapshot.id,
                       agentName: activeAgentSnapshot.name,
-                    }
-                    : m
-                ),
-              };
-            }
-            const lastMsg = chat.messages[chat.messages.length - 1];
-            if (lastMsg && lastMsg.sender === "ai" && !lastMsg.isError) {
-              return {
-                ...chat,
-                messages: chat.messages.map((m, idx) =>
-                  idx === chat.messages.length - 1
-                    ? {
-                      ...m,
-                      id: activeAiMsgId,
-                      clientRenderKey: m.clientRenderKey || stableAiRenderKey,
-                      streamStopped: true,
-                      content: appendStoppedNotice(m.content),
                     }
                     : m
                 ),
@@ -7363,7 +7390,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
                   clientRenderKey: stableAiRenderKey,
                   streamStopped: true,
                   sender: "ai",
-                  content: stoppedContent,
+                  content: accumulatedText,
                   agentId: activeAgentSnapshot.id,
                   agentName: activeAgentSnapshot.name,
                 },
@@ -7410,7 +7437,10 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
       ) {
         errorDetail = `Tidak dapat terhubung ke server Axiova (${BACKEND_URL}). Pastikan backend aktif.`;
       } else {
-        errorDetail = error?.message || "Terjadi kesalahan saat memproses pesan.";
+        errorDetail = sanitizeUserFacingErrorText(
+          error?.message,
+          "Terjadi kesalahan saat memproses pesan."
+        );
       }
 
       // If partial text was already streamed before interruption, keep the partial AI message visible above the error retry bubble (#6)
@@ -7542,16 +7572,25 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
   };
 
   const handleRetry = (errorMessageId: string, payload: RetryPayload) => {
-    if (loadingByChat[payload.chatId] || generatingByChat[payload.chatId]) return;
+    const targetChatId = payload.chatId || activeChatId;
+    const targetSessionId = payload.sessionId || targetChatId;
+    if (loadingByChat[targetChatId] || generatingByChat[targetChatId]) return;
+
+    const existingChat = chats.find((c) => c.id === targetChatId);
+    const lastUserMsg = existingChat
+      ? [...existingChat.messages].reverse().find((m) => m.sender === "user")
+      : undefined;
+
     setChats((prev) =>
       prev.map((chat) =>
-        chat.id === payload.chatId
+        chat.id === targetChatId
           ? { ...chat, messages: chat.messages.filter((m) => m.id !== errorMessageId) }
           : chat
       )
     );
-    void requestAiReply(payload.chatId, payload.sessionId, payload.content, {
+    void requestAiReply(targetChatId, targetSessionId, payload.content, {
       regenerate: payload.regenerate,
+      tempUserMsgId: lastUserMsg?.id,
     });
   };
 
@@ -8331,10 +8370,19 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
       if (retryPayload) {
         latestActionHandlersRef.current.handleRetry(messageId, retryPayload);
       } else if (fallbackUserContent) {
-        void latestActionHandlersRef.current.handleSendMessage(fallbackUserContent);
+        const targetChatId = activeChatId;
+        const targetSessionId =
+          activeChatId !== "new-chat" && VALID_UUID_REGEX.test(activeChatId)
+            ? activeChatId
+            : currentSessionChatId || activeChatId;
+        latestActionHandlersRef.current.handleRetry(messageId, {
+          chatId: targetChatId,
+          sessionId: targetSessionId,
+          content: fallbackUserContent,
+        });
       }
     },
-    []
+    [activeChatId, currentSessionChatId]
   );
   const handleAiMessageTextSelectStable = useCallback(
     (messageId: string, content: string) => {
@@ -8706,18 +8754,8 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
           profileAnchor={profileAnchor}
           isAuthenticated={Boolean(authUser)}
           authUserEmail={authUser?.email || null}
-          formattedDisplayName={
-            effectiveStoredDisplayName
-              ? toTitleCase(effectiveStoredDisplayName)
-              : authUser
-                ? userName || "Pengguna"
-                : "Mode Tamu"
-          }
-          avatarInitial={
-            authUser
-              ? (userName || "N").trim().charAt(0).toUpperCase()
-              : toTitleCase(userName)?.charAt(0) || "T"
-          }
+          formattedDisplayName={sidebarAccountLabel}
+          avatarInitial={sidebarAvatarInitial}
           accountTier={accountTier}
           isUnlimited={isSuperAdmin}
           onClose={() => setIsProfileDropdownOpen(false)}
@@ -9088,7 +9126,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
               {authUser ? (
                 <div className="w-full h-full rounded-xl bg-zinc-200 text-zinc-900 border border-zinc-300 dark:bg-zinc-800 dark:text-zinc-100 dark:border-white/10 flex items-center justify-center">
                   <span className="uppercase font-semibold select-none text-xs">
-                    {(userName || "P").trim().charAt(0).toUpperCase()}
+                    {sidebarAvatarInitial}
                   </span>
                 </div>
               ) : (
@@ -9105,7 +9143,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
                     : "md:max-lg:hidden"
                 }`}
             >
-              {authUser ? userName || "Pengguna" : "Mode Tamu"}
+              {sidebarAccountLabel}
             </span>
           </button>
 
@@ -9560,8 +9598,8 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
                   );
                 })}
 
-                {/* AI Thinking Indicator with Wave Dots + Shimmer Skeleton Loader */}
-                {showThinkingIndicator && (() => {
+                {/* AI Thinking Indicator: horizontal [Logo] + Shimmer Status Row */}
+                {showThinkingIndicator && !streamingMessageId && (() => {
                   const currentChat = chats.find((c) => c.id === activeChatId);
                   const lastUserMsgObj = currentChat?.messages
                     ?.filter((m) => m.sender === "user")
@@ -9642,25 +9680,18 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
                           : "opacity-100 translate-y-0 animate-axiova-fade-up"
                         }`}
                     >
-                      {/* Zero-Layout-Shift Axiova Message Frame (identical geometry to MessageItem) */}
-                      <div className="w-full space-y-2 sm:space-y-2.5 min-w-0">
-                        <div className="inline-flex items-center gap-2 mb-0.5 select-none">
-                          {isImagePending ? (
-                            <Palette className="w-4 h-4 text-zinc-700 dark:text-zinc-300 animate-axiova-breathe shrink-0" strokeWidth={1.6} />
-                          ) : isVideoPending ? (
-                            <Video className="w-4 h-4 text-zinc-700 dark:text-zinc-400 animate-axiova-breathe shrink-0" strokeWidth={1.6} />
-                          ) : (
-                            <AxiovaLogoMark className="w-4 h-4 shrink-0 animate-axiova-breathe" />
-                          )}
-                          <span className="text-[13px] font-medium text-zinc-900 dark:text-zinc-300">
-                            Axiova
-                          </span>
-                        </div>
-                        <div className="min-h-[24px] flex items-center">
-                          <span className="text-[14px] font-medium axiova-text-shimmer select-none">
-                            {thinkingText}
-                          </span>
-                        </div>
+                      {/* Single Horizontal Row: [Axiova Logo Icon] + Shimmer Status Text */}
+                      <div className="flex items-center gap-2.5 min-h-[22px] select-none">
+                        {isImagePending ? (
+                          <Palette className="w-5 h-5 text-zinc-700 dark:text-zinc-300 animate-axiova-breathe shrink-0" strokeWidth={1.6} />
+                        ) : isVideoPending ? (
+                          <Video className="w-5 h-5 text-zinc-700 dark:text-zinc-400 animate-axiova-breathe shrink-0" strokeWidth={1.6} />
+                        ) : (
+                          <AxiovaLogoMark className="w-5 h-5 shrink-0 animate-axiova-breathe" />
+                        )}
+                        <span className="text-sm font-medium leading-snug axiova-text-shimmer select-none">
+                          {thinkingText}
+                        </span>
                       </div>
 
                       {/* Clean Aspect-Aware Shimmer Placeholder Card & Progress Bar */}

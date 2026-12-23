@@ -10,6 +10,7 @@ import "katex/dist/katex.min.css";
 import "./markdown.css";
 import {
   sanitizeAxiovaMessageContent,
+  sanitizeUserFacingErrorText,
   stabilizeStreamingMarkdown,
   type RetryPayloadRecord,
 } from "@/lib/sanitizeMessage";
@@ -818,6 +819,14 @@ export const MessageItem = memo(function MessageItem({
       );
     }
 
+    const safeErrorHeading = sanitizeUserFacingErrorText(
+      message.content,
+      "Gagal mendapat balasan, coba lagi."
+    );
+    const safeErrorDetail = message.errorDetail
+      ? sanitizeUserFacingErrorText(message.errorDetail, "")
+      : "";
+
     return (
       <div className="flex justify-start animate-error-shake w-full">
         <div className="w-full max-w-xl rounded-2xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-[#0e0e10] px-4 py-3.5 space-y-2.5 shadow-sm">
@@ -828,11 +837,11 @@ export const MessageItem = memo(function MessageItem({
             />
             <div className="space-y-1 min-w-0">
               <div className="font-medium text-zinc-900 dark:text-zinc-100">
-                <span>{message.content}</span>
+                <span>{safeErrorHeading}</span>
               </div>
-              {message.errorDetail && (
+              {safeErrorDetail && safeErrorDetail !== safeErrorHeading && (
                 <div className="text-xs text-zinc-500 dark:text-zinc-400 font-normal leading-relaxed">
-                  <span>{message.errorDetail}</span>
+                  <span>{safeErrorDetail}</span>
                 </div>
               )}
             </div>
@@ -858,6 +867,18 @@ export const MessageItem = memo(function MessageItem({
   }
 
   // 3. Standard AI Reply
+  if (
+    !isVisuallyStreaming &&
+    !fullSanitizedContent &&
+    !message.lensData &&
+    !detectedMediaMeta.kind &&
+    !message.imageUrl &&
+    !message.videoUrl &&
+    !message.infographicSvg
+  ) {
+    return null;
+  }
+
   checkboxCounterRef.current = 0;
 
   return (
@@ -866,12 +887,9 @@ export const MessageItem = memo(function MessageItem({
       className="w-full flex justify-start animate-axiova-fade-up group relative"
     >
       <div className="w-full space-y-2 sm:space-y-2.5 min-w-0">
-        {/* Axiova Identity Header */}
-        <div className="inline-flex items-center gap-2 mb-1.5 select-none">
-          <AxiovaLogoMark className="w-4 h-4 shrink-0" />
-          <span className="text-[13px] font-medium text-zinc-900 dark:text-zinc-300">
-            Axiova
-          </span>
+        {/* AI Reply Logo Mark (icon only, identical min-h-[22px] row box to loading state for zero layout jump) */}
+        <div className="flex items-center min-h-[22px] mb-1 select-none">
+          <AxiovaLogoMark className="w-5 h-5 shrink-0" />
         </div>
 
         {message.lensData ? (

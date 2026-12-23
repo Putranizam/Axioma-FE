@@ -5,6 +5,31 @@ export interface RetryPayloadRecord {
   regenerate?: boolean;
 }
 
+const FRIENDLY_ERROR_FALLBACK =
+  "Layanan AI sedang sangat sibuk. Silakan coba lagi dalam beberapa detik.";
+
+/**
+ * Defensive sanitizer for error strings shown in the UI:
+ * strips `[Debug: ...]`, `[cause: ...]`, stack traces, and raw JSON payloads.
+ */
+export function sanitizeUserFacingErrorText(
+  raw: string | null | undefined,
+  fallback = FRIENDLY_ERROR_FALLBACK
+): string {
+  if (!raw || typeof raw !== "string") return fallback;
+  let cleaned = raw
+    .replace(/\s*\[(?:Debug|cause):[^\]]*\]/gi, "")
+    .replace(/\r?\n\s*at\s+[^\n]+/g, "")
+    .replace(/\s*\{[\s\S]*"(?:error|code|message|status|attempts)"[\s\S]*\}\s*/g, " ")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+
+  if (!cleaned || cleaned === "{}" || cleaned === "[]") {
+    return fallback;
+  }
+  return cleaned;
+}
+
 export function sanitizeAxiovaMessageContent(
   raw: string,
   options?: { preserveTrailingSpace?: boolean }
@@ -36,6 +61,7 @@ export function sanitizeAxiovaMessageContent(
   text = text.replace(/>\s*\*?Mesin:[^\n]*\n*/gi, "");
   text = text.replace(/>\s*\*?Status Layanan Google Veo[^\n]*\n*(?:[^\n]*\n*)*/gi, "");
   text = text.replace(/💡\s*\*?Tips:[^\n]*\n*/gi, "");
+  text = text.replace(/(?:\r?\n)*_*\[\s*Respons\s+dihentikan\s*\]_*\s*$/gi, "");
 
   text = text.replace(/\n{3,}/g, "\n\n");
   if (options?.preserveTrailingSpace) {
