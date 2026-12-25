@@ -10,8 +10,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     .replace(/\/+$/, "");
 
   const staticEntries: MetadataRoute.Sitemap = PUBLIC_PATHS.map((route) => ({
-    url: `${baseUrl}${route}`,
-    lastModified: PUBLIC_LEGAL_UPDATED_ISO,
+    url: route === "" ? `${baseUrl}/` : `${baseUrl}${route}`,
+    lastModified: route === "" ? new Date() : PUBLIC_LEGAL_UPDATED_ISO,
     changeFrequency: route === "" || route === "/panduan" ? "daily" : "monthly",
     priority:
       route === "" ? 1.0 : route === "/panduan" ? 0.9 : route === "/about" ? 0.8 : 0.7,
