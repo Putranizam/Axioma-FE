@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import Script from "next/script";
+import { Analytics } from "@vercel/analytics/next";
 import { Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
 import { ViewportEnvSync } from "@/components/ViewportEnvSync";
 import "./globals.css";
@@ -188,6 +189,7 @@ function gtag(){dataLayer.push(arguments);}
 gtag('js', new Date());
 gtag('config', 'G-5H6ELJG0F3');`}
         </Script>
+        <Analytics />
       </body>
     </html>
   );
