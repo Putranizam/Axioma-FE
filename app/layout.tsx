@@ -21,7 +21,7 @@ const jetbrainsMono = JetBrains_Mono({
   weight: ["400", "500"],
 });
 
-const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://axiova.my.id")
+const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://www.axiova.my.id")
   .trim()
   .replace(/\/+$/, "");
 
@@ -63,7 +63,7 @@ const WEBSITE_JSON_LD = {
 };
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://axiova.my.id"),
+  metadataBase: new URL("https://www.axiova.my.id"),
   robots: {
     index: true,
     follow: true,
@@ -73,7 +73,7 @@ export const metadata: Metadata = {
     },
   },
   alternates: {
-    canonical: SITE_URL,
+    canonical: "/",
   },
   title: {
     default: "Axiova — Asisten Cerdas & Studio Visual",
@@ -81,6 +81,17 @@ export const metadata: Metadata = {
   },
   description:
     "Platform asisten AI terpadu untuk penalaran analitis, pemrograman, sintesis visual, dan interaksi suara real-time.",
+  keywords: [
+    "Axiova",
+    "Axiova AI",
+    "asisten AI Indonesia",
+    "chatbot AI bahasa Indonesia",
+    "analisis PDF AI",
+    "pemrograman AI",
+    "studio visual AI",
+    "infografis AI",
+    "simulasi wawancara AI",
+  ],
   applicationName: "Axiova",
   appleWebApp: {
     capable: true,

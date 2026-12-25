@@ -5,7 +5,7 @@ import { ALL_GUIDES } from "@/constants/guides";
 const PUBLIC_PATHS = ["", "/panduan", "/about", "/privacy-policy", "/terms", "/contact"] as const;
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const baseUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://axiova.my.id")
+  const baseUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://www.axiova.my.id")
     .trim()
     .replace(/\/+$/, "");
 
