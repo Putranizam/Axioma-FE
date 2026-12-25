@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useEffect, useCallback, useMemo } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { AxiovaLogoMark } from "./AxiovaLogoMark";
@@ -1561,12 +1562,14 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
   const [pendingAttachments, setPendingAttachments] = useState<PendingAttachment[]>([]);
   const [isDraggingOver, setIsDraggingOver] = useState<boolean>(false);
   const [isAttachmentMenuOpen, setIsAttachmentMenuOpen] = useState<boolean>(false);
+  const [attachmentPopoverStyle, setAttachmentPopoverStyle] = useState<React.CSSProperties | undefined>(undefined);
   const [lightboxImage, setLightboxImage] = useState<{ url: string; name: string } | null>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
   const pdfInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
   const attachmentTriggerRef = useRef<HTMLButtonElement>(null);
   const attachmentMenuRef = useRef<HTMLDivElement>(null);
+  const attachmentPopoverPortalRef = useRef<HTMLDivElement>(null);
   const attachmentItemRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const refreshedAttachmentsRef = useRef<Set<string>>(new Set());
 
@@ -4971,13 +4974,60 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
     }
   }, []);
 
-  useEffect(() => {
-    if (isAttachmentMenuOpen) {
-      requestAnimationFrame(() => {
-        attachmentItemRefs.current[0]?.focus();
+  const updateAttachmentPopoverPosition = useCallback(() => {
+    if (typeof window === "undefined" || window.innerWidth < 768) {
+      setAttachmentPopoverStyle(undefined);
+      return;
+    }
+    const triggerEl = attachmentTriggerRef.current;
+    if (!triggerEl) return;
+
+    const rect = triggerEl.getBoundingClientRect();
+    const viewportW = window.innerWidth;
+    const viewportH = window.innerHeight;
+    const margin = 12;
+    const offset = 12;
+    const menuWidth = Math.min(280, viewportW - margin * 2);
+
+    // Horizontal shift so popover never clips past left/right viewport edges
+    const rawLeft = rect.left - 4;
+    const clampedLeft = Math.max(margin, Math.min(rawLeft, viewportW - menuWidth - margin));
+
+    const spaceAbove = Math.max(0, rect.top - offset - margin);
+    const spaceBelow = Math.max(0, viewportH - rect.bottom - offset - margin);
+    const hardMax = Math.min(Math.round(viewportH * 0.7), 520, Math.max(200, viewportH - 140));
+
+    const shouldFlipBelow = spaceAbove < 240 && spaceBelow > spaceAbove;
+    if (shouldFlipBelow) {
+      setAttachmentPopoverStyle({
+        left: clampedLeft,
+        top: rect.bottom + offset,
+        maxHeight: Math.min(hardMax, spaceBelow),
+      });
+    } else {
+      setAttachmentPopoverStyle({
+        left: clampedLeft,
+        bottom: viewportH - rect.top + offset,
+        maxHeight: Math.min(hardMax, spaceAbove),
       });
     }
-  }, [isAttachmentMenuOpen]);
+  }, []);
+
+  useEffect(() => {
+    if (!isAttachmentMenuOpen) return;
+    updateAttachmentPopoverPosition();
+    const onResize = () => updateAttachmentPopoverPosition();
+    const onScroll = () => updateAttachmentPopoverPosition();
+    window.addEventListener("resize", onResize);
+    window.addEventListener("scroll", onScroll, true);
+    requestAnimationFrame(() => {
+      attachmentItemRefs.current[0]?.focus();
+    });
+    return () => {
+      window.removeEventListener("resize", onResize);
+      window.removeEventListener("scroll", onScroll, true);
+    };
+  }, [isAttachmentMenuOpen, updateAttachmentPopoverPosition]);
 
   const handleStartEditUserMessage = useCallback((msg: Message) => {
     setEditingUserMsgId(msg.id);
@@ -5155,6 +5205,7 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
     if (
       isAttachmentMenuOpen &&
       !attachmentMenuRef.current?.contains(target) &&
+      !attachmentPopoverPortalRef.current?.contains(target) &&
       !attachmentTriggerRef.current?.contains(target)
     ) {
       closeAttachmentMenu(false);
@@ -10245,24 +10296,26 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
                             </span>
                           )}
 
-                          {/* Attachment Popover Menu */}
-                          {shouldRenderAttachmentMenu && (
-                            <>
+                          {/* Attachment Popover Menu (Desktop: Fixed Portal with collision detection / Mobile: anchored above composer) */}
+                          {shouldRenderAttachmentMenu && (() => {
+                            const isDesktopViewport =
+                              typeof window !== "undefined" && window.innerWidth >= 768;
+                            const popoverMenuNode = (
                               <div
-                                className={`fixed top-0 left-0 right-0 h-[var(--app-height)] z-30 bg-black/70 md:hidden transition-opacity duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${isAttachmentMenuEntered ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
-                                  }`}
-                                onClick={() => closeAttachmentMenu(true)}
-                                aria-hidden="true"
-                              />
-                              <div
+                                ref={attachmentPopoverPortalRef}
                                 role="menu"
                                 aria-label="Pilihan lampiran dan aksi cepat"
+                                style={isDesktopViewport ? attachmentPopoverStyle : undefined}
                                 onKeyDown={(e) =>
                                   handleMenuArrowKeyDown(e, attachmentItemRefs.current, () =>
                                     closeAttachmentMenu(true)
                                   )
                                 }
-                                className={`absolute -left-2 bottom-full mb-2 md:mb-2.5 z-40 w-[264px] sm:w-72 max-w-[calc(100vw-2rem)] max-h-[70vh] overflow-y-auto overscroll-contain scrollbar-none rounded-2xl bg-white dark:bg-[#18181d] border border-zinc-200/90 dark:border-white/[0.08] p-1.5 shadow-xl dark:shadow-2xl origin-bottom-left transition-[opacity,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] focus:outline-none ${isAttachmentMenuEntered
+                                className={`${
+                                  isDesktopViewport
+                                    ? "fixed z-[70]"
+                                    : "absolute -left-2 bottom-full mb-2.5 z-40 max-h-[min(70vh,520px)]"
+                                } w-[264px] sm:w-[280px] min-w-[264px] max-w-[calc(100vw-24px)] overflow-y-auto overscroll-contain scrollbar-none rounded-2xl bg-white dark:bg-[#18181d] border border-zinc-200/90 dark:border-white/[0.08] py-2 px-1.5 shadow-xl dark:shadow-2xl origin-bottom-left transition-[opacity,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] focus:outline-none ${isAttachmentMenuEntered
                                     ? "scale-100 opacity-100 translate-y-0"
                                     : "scale-95 opacity-0 translate-y-1 pointer-events-none"
                                   }`}
@@ -10486,8 +10539,23 @@ export default function ChatInterface({ initialChatId }: ChatInterfaceProps = {}
                                   </p>
                                 </div>
                               </div>
-                            </>
-                          )}
+                            );
+                            return (
+                              <>
+                                {!isDesktopViewport && (
+                                  <div
+                                    className={`fixed top-0 left-0 right-0 h-[var(--app-height)] z-30 bg-black/70 md:hidden transition-opacity duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${isAttachmentMenuEntered ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
+                                      }`}
+                                    onClick={() => closeAttachmentMenu(true)}
+                                    aria-hidden="true"
+                                  />
+                                )}
+                                {isDesktopViewport && typeof document !== "undefined"
+                                  ? createPortal(popoverMenuNode, document.body)
+                                  : popoverMenuNode}
+                              </>
+                            );
+                          })()}
                         </div>
                       );
                     })()}

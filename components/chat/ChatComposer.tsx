@@ -86,7 +86,7 @@ export const ChatComposer = React.memo(function ChatComposer({
 
             {/* Bottom Row: Minimalist Left (+, Mode) | Right (Model, Mic, Voice/Send) */}
             <div className="relative z-10 w-full flex flex-nowrap items-center justify-between gap-1.5 sm:gap-2 min-w-0">
-              <div className="flex items-center gap-1 min-w-0 shrink">
+              <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 shrink">
                 {leftToolbarSlot}
               </div>
               <div className="flex items-center gap-1 sm:gap-1.5 min-w-0 shrink-0">
